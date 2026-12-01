@@ -2,17 +2,93 @@
 <html lang="mn">
 <head>
   <meta charset="utf-8" />
-  <title>Candle UI Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Candle &amp; Indicator Stream UI</title>
   <style>
-    body { margin: 0; background: #0b0f17; color: #e2e8f0; font-family: Segoe UI, sans-serif; padding: 16px; }
-    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    select, input, button { background: #161e2e; color: #f8fafc; border: 1px solid #2b3852; padding: 6px 10px; border-radius: 6px; }
-    button { cursor: pointer; background: #2563eb; border-color: #3b82f6; }
-    button.secondary { background: #1e293b; border-color: #334155; }
-    .meta { display: flex; gap: 18px; font-size: 14px; margin-bottom: 12px; color: #94a3b8; flex-wrap: wrap; }
-    .meta strong { color: #f8fafc; }
-    .panel { background: #111827; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; border: 1px solid #1e293b; }
-    pre { background: #111827; padding: 12px; border-radius: 8px; overflow: auto; max-height: 300px; font-size: 12px; margin: 0; border: 1px solid #1e293b; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b0f17;
+      color: #e2e8f0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      padding: 16px;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    select, input, button {
+      background: #161e2e;
+      color: #f8fafc;
+      border: 1px solid #2b3852;
+      padding: 7px 11px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    button {
+      cursor: pointer;
+      background: #2563eb;
+      border-color: #3b82f6;
+      font-weight: 600;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary {
+      background: #1e293b;
+      border-color: #334155;
+      font-weight: 500;
+    }
+    button.secondary:hover { background: #273549; }
+    .grid-meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: #111827;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+    }
+    .card .label {
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .card .val {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f8fafc;
+      word-break: break-word;
+    }
+    .val.live { color: #34d399; }
+    .val.err { color: #f87171; }
+    .val.warn { color: #fbbf24; }
+    .panel {
+      background: #111827;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      border: 1px solid #1e293b;
+      overflow-x: auto;
+    }
+    pre {
+      background: #111827;
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+      max-height: 280px;
+      font-size: 12px;
+      margin: 0;
+      border: 1px solid #1e293b;
+      line-height: 1.45;
+    }
   </style>
 </head>
 <body>
@@ -22,171 +98,376 @@
       <option value="binance">binance (Futures)</option>
       <option value="spot">spot (Binance)</option>
     </select>
-    <input id="symbol" value="GOLD" style="width:110px;" />
+    <input id="symbol" value="GOLD" style="width: 120px;" autocomplete="off" />
     <select id="interval">
       <option value="M1">M1</option>
       <option value="M5">M5</option>
       <option value="M15">M15</option>
+      <option value="M30">M30</option>
       <option value="H1">H1</option>
+      <option value="H4">H4</option>
+      <option value="D1">D1</option>
     </select>
-    <button id="connectBtn">Холбогдох</button>
-    <button id="inspectBtn" class="secondary">Сүүлийн JSON харах</button>
+    <button id="connectBtn" type="button">Холбогдох</button>
+    <button id="inspectBtn" type="button" class="secondary">Сүүлийн JSON харах</button>
+    <button id="clearLogBtn" type="button" class="secondary">Лог цэвэрлэх</button>
   </div>
 
-  <div class="meta">
-    <div>Status: <strong id="status">Disconnected</strong></div>
-    <div>Alias: <strong id="alias">-</strong></div>
-    <div>Count: <strong id="count">0</strong></div>
-    <div>Last Close: <strong id="close">-</strong></div>
-    <div>Spread: <strong id="spread">-</strong></div>
-    <div>RSI / MACD: <strong id="ind">-</strong></div>
-    <div>Calc RSI0 / MACD: <strong id="calcInd">-</strong></div>
+  <div class="grid-meta">
+    <div class="card">
+      <div class="label">Status / Mode</div>
+      <div class="val" id="status">Disconnected</div>
+    </div>
+    <div class="card">
+      <div class="label">Alias / Count</div>
+      <div class="val" id="aliasCount">- / 0</div>
+    </div>
+    <div class="card">
+      <div class="label">Last Close / Spread</div>
+      <div class="val" id="closeSpread">- / -</div>
+    </div>
+    <div class="card">
+      <div class="label">Candle RSI / MACD (Sig)</div>
+      <div class="val" id="ind">-</div>
+    </div>
+    <div class="card">
+      <div class="label">Calculated Latest (RSI / MACD / Hist)</div>
+      <div class="val" id="calcInd">-</div>
+    </div>
+    <div class="card">
+      <div class="label">Trends &amp; Weight</div>
+      <div class="val" id="trendsWeight">-</div>
+    </div>
+    <div class="card">
+      <div class="label">OHLC Tracker Limits</div>
+      <div class="val" id="ohlcLimits">-</div>
+    </div>
   </div>
 
   <div class="panel" id="lastCandleBox">Last candle: -</div>
+  <div class="panel" id="calcDetailBox">Calculated summary: -</div>
 
   <pre id="log"></pre>
 
   <script>
     const POLL_MS = 1500;
     let pollTimer = null;
+    let ws = null;
     let candles = [];
     let lastPayload = null;
     let prevSig = "";
     let isFetching = false;
+    let activeSessionId = 0;
 
     const logEl = document.getElementById("log");
     const log = (msg) => {
-      logEl.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + logEl.textContent;
+      const line = `[${new Date().toLocaleTimeString()}] ${msg}\n`;
+      logEl.textContent = line + logEl.textContent;
     };
 
-    function extractCalculatedSummary(calc) {
-      if (!calc || typeof calc !== "object") return null;
-      const latest = calc.latest || {};
-      const rsiVal = latest.rsi ?? calc.rsi?.rsi0 ?? null;
-      const macdVal = latest.macd ?? calc.macd?.latest_macd_line ?? null;
-      const sigVal = latest.signal ?? calc.macd?.latest_macd_signal ?? null;
-      return { rsiVal, macdVal, sigVal };
+    function getParams() {
+      const market = document.getElementById("market").value;
+      const symbol = (document.getElementById("symbol").value || "GOLD").trim().toUpperCase();
+      const interval = document.getElementById("interval").value;
+      return { market, symbol, interval };
     }
 
-    function renderStats(data = null) {
-      document.getElementById("count").textContent = candles.length;
-      const boxEl = document.getElementById("lastCandleBox");
+    function setStatus(text, kind = "") {
+      const el = document.getElementById("status");
+      el.textContent = text;
+      el.className = "val" + (kind ? ` ${kind}` : "");
+    }
+
+    function fmtNum(val, digits = 5) {
+      if (val === null || val === undefined || val === "") return "-";
+      const n = Number(val);
+      return Number.isFinite(n) ? n.toFixed(digits) : String(val);
+    }
+
+    function extractCalculated(calc) {
+      if (!calc || typeof calc !== "object") return null;
+      const latest = calc.latest || {};
+      const rsiObj = calc.rsi || {};
+      const macdObj = calc.macd || {};
+      const ohlcObj = calc.ohlc || {};
+
+      const rsiVal = latest.rsi ?? rsiObj.rsi0 ?? null;
+      const macdVal = latest.macd ?? macdObj.latest_macd_line ?? null;
+      const sigVal = latest.signal ?? macdObj.latest_macd_signal ?? null;
+      const histVal = latest.histogram ?? macdObj.latest_macd_histogram ?? null;
+
+      return {
+        rsiVal,
+        macdVal,
+        sigVal,
+        histVal,
+        rsiTrend: rsiObj.trend ?? "-",
+        rsiLastStatus: rsiObj.last_status ?? "-",
+        macdTrend: macdObj.macd_trend ?? "-",
+        cumWeight: macdObj.cumulative_weight ?? "-",
+        openup: ohlcObj.openup ?? "-",
+        opendown: ohlcObj.opendown ?? "-",
+        openupLimit: ohlcObj.openup_limit ?? "-",
+        opendownLimit: ohlcObj.opendown_limit ?? "-",
+      };
+    }
+
+    function renderAll(payload = null) {
+      const data = payload || lastPayload || {};
+      const alias = data.symbol || getParams().symbol;
+      document.getElementById("aliasCount").textContent = `${alias} / ${candles.length}`;
+
+      const candleBox = document.getElementById("lastCandleBox");
+      const calcBox = document.getElementById("calcDetailBox");
 
       if (!candles.length) {
-        document.getElementById("close").textContent = "-";
-        document.getElementById("spread").textContent = "-";
+        document.getElementById("closeSpread").textContent = "- / -";
         document.getElementById("ind").textContent = "-";
         document.getElementById("calcInd").textContent = "-";
-        boxEl.textContent = "Last candle: -";
+        document.getElementById("trendsWeight").textContent = "-";
+        document.getElementById("ohlcLimits").textContent = "-";
+        candleBox.textContent = "Last candle: -";
+        calcBox.textContent = "Calculated summary: -";
         return;
       }
 
       const last = candles[candles.length - 1];
-      // [t, o, h, l, close, vol, customSpread, rsi, macd, signal]
-      const [ts, , , , close, , spread, rsi, macd, signal] = last;
-      document.getElementById("close").textContent = close ?? "-";
-      document.getElementById("spread").textContent = spread ?? "-";
-      document.getElementById("ind").textContent = `${rsi ?? "-"} / ${macd ?? "-"} (${signal ?? "-"})`;
+      // [t, o, h, l, close, vol, ask_or_spread, bid_or_null, rsi, macd, signal]
+      const [ts, , , , close, , col6, col7, rsi, macd, signal] = last;
+      let spreadText = "-";
+      if (typeof col6 === "number" && typeof col7 === "number") {
+        spreadText = fmtNum(col6 - col7, 2);
+      } else if (col6 !== null && col6 !== undefined) {
+        spreadText = String(col6);
+      }
 
-      const calcInfo = extractCalculatedSummary(data?.calculated ?? lastPayload?.calculated);
-      if (calcInfo && (calcInfo.rsiVal !== null || calcInfo.macdVal !== null)) {
+      document.getElementById("closeSpread").textContent = `${fmtNum(close, 2)} / ${spreadText}`;
+      document.getElementById("ind").textContent =
+        `${fmtNum(rsi, 2)} / ${fmtNum(macd, 5)} (${fmtNum(signal, 5)})`;
+
+      const info = extractCalculated(data.calculated);
+      if (info) {
         document.getElementById("calcInd").textContent =
-          `${calcInfo.rsiVal ?? "-"} / ${calcInfo.macdVal ?? "-"} (${calcInfo.sigVal ?? "-"})`;
+          `${fmtNum(info.rsiVal, 2)} / ${fmtNum(info.macdVal, 5)} (${fmtNum(info.histVal, 5)})`;
+        document.getElementById("trendsWeight").textContent =
+          `RSI:${info.rsiTrend}(${info.rsiLastStatus}) | MACD:${info.macdTrend} | W:${info.cumWeight}`;
+        document.getElementById("ohlcLimits").textContent =
+          `Up:${info.openup} (${info.openupLimit}) / Dn:${info.opendown} (${info.opendownLimit})`;
+
+        calcBox.textContent =
+          `Calculated: RSI0=${fmtNum(info.rsiVal, 2)} | MACD=${fmtNum(info.macdVal, 6)} | ` +
+          `Signal=${fmtNum(info.sigVal, 6)} | Hist=${fmtNum(info.histVal, 6)} | ` +
+          `RSI Trend=${info.rsiTrend} (${info.rsiLastStatus}) | MACD Trend=${info.macdTrend} | ` +
+          `Weight=${info.cumWeight} | OHLC UpLim=${info.openupLimit}, DnLim=${info.opendownLimit}`;
       } else {
         document.getElementById("calcInd").textContent = "none";
+        document.getElementById("trendsWeight").textContent = "-";
+        document.getElementById("ohlcLimits").textContent = "-";
+        calcBox.textContent = "Calculated summary: none";
       }
 
       const timeStr = ts ? new Date(ts).toLocaleTimeString() : "-";
-      boxEl.textContent = `Last candle (${timeStr}): ${JSON.stringify(last)}`;
+      candleBox.textContent = `Last candle (${timeStr}): ${JSON.stringify(last)}`;
     }
 
-    async function fetchCandles(isInitial = false) {
+    function applyPayload(data, isInitial = false) {
+      lastPayload = data;
+      const prevCount = candles.length;
+
+      if (Array.isArray(data.candles)) {
+        candles = data.candles;
+      } else if (Array.isArray(data.candle)) {
+        const incoming = data.candle;
+        if (!candles.length) {
+          candles = [incoming];
+        } else {
+          const lastTs = candles[candles.length - 1][0];
+          if (incoming[0] === lastTs) {
+            candles[candles.length - 1] = incoming;
+          } else if (incoming[0] > lastTs) {
+            candles.push(incoming);
+            if (candles.length > 10000) candles.shift();
+          }
+        }
+      }
+
+      renderAll(data);
+
+      const last = candles[candles.length - 1] || [];
+      const info = extractCalculated(data.calculated);
+      const sig = `${candles.length}|${last[0]}|${last[4]}|${last[8]}|${last[9]}|${info?.rsiVal}|${info?.macdVal}|${info?.openupLimit}|${info?.opendownLimit}`;
+
+      if (isInitial || prevCount === 0) {
+        log(`Initial/Snapshot: ${candles.length} candles | alias=${data.symbol || "-"} | keys=${Object.keys(data).join(",")}`);
+        prevSig = sig;
+      } else if (sig !== prevSig) {
+        log(`Update: count=${candles.length} | close=${fmtNum(last[4], 2)} | rsi=${fmtNum(info?.rsiVal ?? last[8], 2)} | macd=${fmtNum(info?.macdVal ?? last[9], 5)} | w=${info?.cumWeight ?? "-"}`);
+        prevSig = sig;
+      }
+    }
+
+    async function fetchRest(isInitial = false, sessionId = activeSessionId) {
       if (isFetching) return;
       isFetching = true;
-
-      const market = document.getElementById("market").value;
-      const symbol = document.getElementById("symbol").value.trim() || "GOLD";
-      const interval = document.getElementById("interval").value;
-
-      if (isInitial) {
-        document.getElementById("status").textContent = "Loading...";
-      }
+      const { market, symbol, interval } = getParams();
 
       try {
         const qs = new URLSearchParams({ market, symbol, interval });
         const res = await fetch(`/api/candles?${qs.toString()}`, { cache: "no-store" });
-        const data = await res.json();
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(`Invalid JSON (${res.status}): ${rawText.slice(0, 60)}`);
+        }
+
+        if (sessionId !== activeSessionId) return;
 
         if (!res.ok || data.error) {
-          document.getElementById("status").textContent = "Error";
+          setStatus(`Error (${res.status})`, "err");
           log(`Error (${res.status}): ${data.error || res.statusText}`);
           return;
         }
 
-        lastPayload = data;
-        const prevCount = candles.length;
-        candles = Array.isArray(data.candles) ? data.candles : [];
-        document.getElementById("alias").textContent = data.symbol || symbol;
-        document.getElementById("status").textContent = "Live";
-        renderStats(data);
-
-        const last = candles[candles.length - 1] || [];
-        const calcInfo = extractCalculatedSummary(data.calculated);
-        const sig = `${candles.length}|${last[0]}|${last[4]}|${last[6]}|${last[7]}|${last[8]}|${calcInfo?.rsiVal}|${calcInfo?.macdVal}`;
-
-        if (isInitial || prevCount === 0) {
-          log(`Initial load: ${candles.length} candles | alias=${data.symbol || symbol} | keys=${Object.keys(data).join(",")}`);
-          prevSig = sig;
-        } else if (sig !== prevSig) {
-          log(`Updated: count=${candles.length} | close=${last[4]} | spread=${last[6]} | ind=${last[7]}/${last[8]} | calc=${calcInfo?.rsiVal ?? "-"}/${calcInfo?.macdVal ?? "-"}`);
-          prevSig = sig;
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          setStatus("Live (REST)", "live");
         }
+        applyPayload(data, isInitial);
       } catch (err) {
-        document.getElementById("status").textContent = "Disconnected";
+        if (sessionId !== activeSessionId) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          setStatus("Disconnected", "err");
+        }
         log(`Fetch failed: ${err.message || err}`);
       } finally {
         isFetching = false;
       }
     }
 
-    function startStream() {
+    function startPolling(sessionId) {
       if (pollTimer) {
         clearInterval(pollTimer);
         pollTimer = null;
       }
+      fetchRest(true, sessionId);
+      pollTimer = setInterval(() => {
+        if (sessionId !== activeSessionId) return;
+        if (!ws || ws.readyState !== WebSocket.OPEN) {
+          fetchRest(false, sessionId);
+        }
+      }, POLL_MS);
+    }
+
+    function connectStream() {
+      activeSessionId += 1;
+      const sessionId = activeSessionId;
+
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (ws) {
+        try { ws.close(); } catch {}
+        ws = null;
+      }
+
       candles = [];
       lastPayload = null;
       prevSig = "";
-      renderStats();
-      fetchCandles(true);
-      pollTimer = setInterval(() => fetchCandles(false), POLL_MS);
+      renderAll();
+      setStatus("Connecting...", "warn");
+
+      const { market, symbol, interval } = getParams();
+      startPolling(sessionId);
+
+      // Хэрэв хуудас шууд VPS (HTTP/HTTPS) дээр ажиллаж байвал WS холболт давхар нээнэ
+      const isLocalOrProxy = location.hostname.endsWith("vercel.app") || location.hostname === "mglsignal.com";
+      if (!isLocalOrProxy && typeof WebSocket !== "undefined") {
+        const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+        const qs = new URLSearchParams({ market, symbol, interval });
+        const wsUrl = `${wsProto}//${location.host}/ws/candles?${qs.toString()}`;
+        try {
+          const socket = new WebSocket(wsUrl);
+          ws = socket;
+          socket.onopen = () => {
+            if (sessionId !== activeSessionId) return;
+            setStatus("Live (WS)", "live");
+            log(`WebSocket connected: ${wsUrl}`);
+          };
+          socket.onmessage = (ev) => {
+            if (sessionId !== activeSessionId) return;
+            try {
+              const msg = JSON.parse(ev.data);
+              if (msg.type === "error") {
+                log(`WS Error: ${msg.error}`);
+                return;
+              }
+              setStatus("Live (WS)", "live");
+              applyPayload(msg, msg.type === "snapshot");
+            } catch (e) {
+              log(`WS parse error: ${e.message}`);
+            }
+          };
+          socket.onclose = () => {
+            if (sessionId !== activeSessionId) return;
+            setStatus("Live (REST fallback)", "warn");
+          };
+          socket.onerror = () => {
+            if (sessionId !== activeSessionId) return;
+            setStatus("Live (REST fallback)", "warn");
+          };
+        } catch {}
+      }
     }
 
-    document.getElementById("connectBtn").addEventListener("click", startStream);
+    document.getElementById("connectBtn").addEventListener("click", connectStream);
+    document.getElementById("market").addEventListener("change", connectStream);
+    document.getElementById("interval").addEventListener("change", connectStream);
+    document.getElementById("symbol").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") connectStream();
+    });
+
+    document.getElementById("clearLogBtn").addEventListener("click", () => {
+      logEl.textContent = "";
+    });
+
     document.getElementById("inspectBtn").addEventListener("click", () => {
       if (!lastPayload) {
         log("No payload received yet.");
         return;
       }
+      const calc = lastPayload.calculated || {};
       const preview = {
         symbol: lastPayload.symbol,
         interval: lastPayload.interval,
-        count: lastPayload.count,
+        count: lastPayload.count ?? candles.length,
         keys: Object.keys(lastPayload),
-        lastCandle: Array.isArray(lastPayload.candles) ? lastPayload.candles[lastPayload.candles.length - 1] : null,
-        calculatedSummary: lastPayload.calculated ? {
-          hasMacd: Boolean(lastPayload.calculated.macd),
-          hasRsi: Boolean(lastPayload.calculated.rsi),
-          hasOhlc: Boolean(lastPayload.calculated.ohlc),
-          hasSeries: Boolean(lastPayload.calculated.series),
-          latest: lastPayload.calculated.latest || null,
+        lastCandle: candles.length ? candles[candles.length - 1] : null,
+        latest: calc.latest || null,
+        macdSummary: calc.macd ? {
+          latest_macd_line: calc.macd.latest_macd_line,
+          latest_macd_signal: calc.macd.latest_macd_signal,
+          latest_macd_histogram: calc.macd.latest_macd_histogram,
+          macd_trend: calc.macd.macd_trend,
+          cumulative_weight: calc.macd.cumulative_weight,
+        } : null,
+        rsiSummary: calc.rsi ? {
+          rsi0: calc.rsi.rsi0,
+          trend: calc.rsi.trend,
+          last_status: calc.rsi.last_status,
+        } : null,
+        ohlcSummary: calc.ohlc ? {
+          openup: calc.ohlc.openup,
+          opendown: calc.ohlc.opendown,
+          openup_limit: calc.ohlc.openup_limit,
+          opendown_limit: calc.ohlc.opendown_limit,
         } : null,
       };
       log("Payload inspect: " + JSON.stringify(preview));
     });
 
-    startStream();
+    connectStream();
   </script>
 </body>
 </html>
