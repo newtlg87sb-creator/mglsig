@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#05070a">
+    <meta name="description" content="Bitcoin Investment Intelligence — SMA 50/200 Golden/Death Cross signals, Fear & Greed index, BTC dominance, PnL tracker, болон Top 30 market heatmap.">
+    <meta name="keywords" content="bitcoin investment, BTC signal, golden cross, death cross, SMA, fear greed index, crypto heatmap, MGL Signal">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/btc_invest.html">
+    <title>Bitcoin Intelligence | MGL Signal</title>
+
+    <meta property="og:title" content="Bitcoin Intelligence | MGL Signal">
+    <meta property="og:description" content="BTC Golden/Death Cross signals, Fear & Greed, dominance, PnL tracker.">
+    <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/btc_invest.html">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            'dark':      '#05070a',
+                            'dark-blue': '#0d1117',
+                            'panel':     '#0f1520',
+                            'gold':      '#c5a059',
+                            'gold-dim':  '#a07840',
+                            'border':    '#1e2630',
+                            'border-hi': '#2d3a4a'
+                        }
+                    },
+                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="/static/main_style.css">
+
+    <!-- Chart libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark:    #05070a;
+            --bg-panel:   #0d1117;
+            --bg-card:    #0f1520;
+            --border:     #1e2630;
+            --border-hi:  #2d3a4a;
+            --gold:       #c5a059;
+            --gold-dim:   #a07840;
+            --green:      #10b981;
+            --red:        #ef4444;
+            --text-muted: #4a5568;
+            --text-dim:   #6b7280;
+        }
+
+        body { background: var(--bg-dark); font-family: 'Inter', sans-serif; }
+
+        /* ── Page hero ─────────────────────────────── */
+        .page-hero {
+            background: linear-gradient(135deg, #0d1117 0%, #0a0f18 60%, #050709 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .page-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 80% at 50% -20%, rgba(197,160,89,0.09) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(197,160,89,0.1);
+            border: 1px solid rgba(197,160,89,0.25);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* ── Stat chips ────────────────────────────── */
+        .stat-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 18px;
+            gap: 2px;
+            min-width: 90px;
+        }
+        .stat-chip-value { font-size: 16px; font-weight: 700; color: #e2e8f0; }
+        .stat-chip-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+
+        /* ── Controls bar ──────────────────────────── */
+        .controls-bar {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .ctrl-group { display: flex; align-items: center; gap: 8px; }
+        .ctrl-label {
+            font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-muted); white-space: nowrap;
+        }
+        .ctrl-select, .ctrl-input {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px; font-weight: 500;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+            appearance: none; -webkit-appearance: none;
+        }
+        .ctrl-select:focus, .ctrl-input:focus {
+            border-color: var(--gold-dim);
+            box-shadow: 0 0 0 2px rgba(197,160,89,0.12);
+        }
+        .ctrl-input { width: 120px; text-transform: uppercase; }
+        .ctrl-divider { width: 1px; height: 28px; background: var(--border); }
+        .select-wrapper { position: relative; }
+        .select-wrapper::after {
+            content: '▾'; position: absolute; right: 8px; top: 50%;
+            transform: translateY(-50%); color: var(--text-muted);
+            font-size: 10px; pointer-events: none;
+        }
+
+        /* ── WS badge ──────────────────────────────── */
+        .ws-badge {
+            margin-left: auto; display: flex; align-items: center;
+            gap: 7px; background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border); border-radius: 8px; padding: 5px 12px;
+        }
+        .ws-dot { width: 7px; height: 7px; border-radius: 50%; background: #374151; flex-shrink: 0; }
+        .ws-dot.live  { background: var(--green); animation: pulse-dot 1.5s ease-in-out infinite; }
+        .ws-dot.error { background: var(--red); }
+        .ws-text { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+        .ws-text.live  { color: var(--green); }
+        .ws-text.error { color: var(--red); }
+        @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.85)} }
+
+        /* ── Chart container ───────────────────────── */
+        .chart-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+        }
+        .chart-loading {
+            position: absolute; inset: 0; display: flex;
+            align-items: center; justify-content: center;
+            background: rgba(13,17,23,0.85);
+            font-size: 13px; font-weight: 600;
+            color: var(--gold); z-index: 10;
+            gap: 8px;
+        }
+
+        /* ── Signal badge ──────────────────────────── */
+        .signal-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 3px 10px; border-radius: 999px;
+            font-size: 11px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.06em;
+        }
+        .signal-pill.buy  { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+        .signal-pill.sell { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+        /* ── Dashboard cards ───────────────────────── */
+        .dash-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+            transition: border-color .2s;
+        }
+        .dash-card:hover { border-color: var(--border-hi); }
+        .dash-card-title {
+            font-size: 10px; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            color: var(--text-muted); margin-bottom: 20px;
+        }
+        .section-title {
+            font-size: 14px; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            color: #e2e8f0;
+            border-left: 3px solid var(--gold);
+            padding-left: 12px;
+            margin-bottom: 16px;
+        }
+
+        /* ── Fear & Greed gauge ────────────────────── */
+        .gauge-wrap {
+            position: relative; width: 200px; height: 100px;
+            overflow: hidden; margin: 0 auto;
+        }
+        .gauge-bg {
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            background: conic-gradient(from 180deg at 50% 50%,
+                #ef4444 0deg 60deg,
+                #f59e0b 60deg 120deg,
+                #eab308 120deg 150deg,
+                #10b981 150deg 180deg,
+                transparent 180deg 360deg
+            );
+            position: absolute; top: 0; left: 0;
+        }
+        .gauge-inner {
+            width: 140px; height: 140px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            position: absolute;
+            top: 30px; left: 30px;
+        }
+        .gauge-needle {
+            position: absolute; bottom: 0; left: 50%;
+            width: 2px; height: 85px;
+            background: white;
+            transform-origin: bottom center;
+            transform: translateX(-50%) rotate(-90deg);
+            transition: transform 1s ease;
+            border-radius: 2px 2px 0 0;
+        }
+        .gauge-center-dot {
+            position: absolute; bottom: -4px; left: 50%;
+            transform: translateX(-50%);
+            width: 10px; height: 10px;
+            background: white; border-radius: 50%;
+        }
+
+        /* ── Dominance ring ────────────────────────── */
+        .dom-ring {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(var(--gold) 0%, var(--gold) var(--pct, 60%), #1e2630 var(--pct, 60%) 100%);
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+        }
+        .dom-ring-inner {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 900; color: var(--gold);
+        }
+
+        /* ── PnL card ──────────────────────────────── */
+        .pnl-glow { box-shadow: 0 0 40px rgba(197,160,89,0.06) inset; }
+        .pnl-profit { font-size: 42px; font-weight: 900; line-height: 1; }
+        .pnl-pct    { font-size: 13px; font-weight: 600; opacity: .8; }
+
+        /* ── Heatmap tiles ─────────────────────────── */
+        .tile {
+            position: absolute;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            border: 1px solid var(--bg-dark);
+            color: white; overflow: hidden;
+            cursor: pointer;
+            transition: filter .15s, transform .15s;
+        }
+        .tile:hover { filter: brightness(1.18); transform: scale(0.97); z-index: 5; }
+
+        /* ── Signal history table ──────────────────── */
+        .sig-table { width: 100%; border-collapse: collapse; }
+        .sig-table th {
+            font-size: 10px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .06em; color: var(--text-muted);
+            padding: 8px 12px; text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        .sig-table td {
+            font-size: 12px; padding: 10px 12px;
+            border-bottom: 1px solid rgba(30,38,48,.5);
+            color: #cbd5e0;
+        }
+        .sig-table tr:last-child td { border-bottom: none; }
+        .sig-table tr:hover td { background: rgba(255,255,255,.02); }
+
+        /* ── Misc ──────────────────────────────────── */
+        .loader-spin {
+            width: 18px; height: 18px; border-radius: 50%;
+            border: 2px solid rgba(197,160,89,.2);
+            border-top-color: var(--gold);
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        @media (max-width: 640px) {
+            .ctrl-divider { display: none; }
+            .ctrl-input { width: 100px; }
+            .ws-badge { margin-left: 0; }
+        }
+    </style>
+</head>
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+
+    <script>
+        const pageTranslations = {
+            mn: {
+                "page-title":        "Bitcoin <span class='text-brand-gold'>Intelligence</span>",
+                "page-subtitle":     "SMA 50/200 Golden/Death Cross дохио, Fear & Greed индекс, PnL тооцоологч",
+                "lbl-market":        "Зах зээл",
+                "lbl-time":          "Хугацаа",
+                "lbl-pair":          "Хослол",
+                "lbl-range":         "Хүрээ",
+                "ws-live":           "ШУУД",
+                "ws-disconnected":   "Салсан",
+                "ws-error":          "Алдаа",
+                "ws-offline":        "Оффлайн",
+                "loading-data":      "Дата ачаалж байна...",
+                "fear-greed-title":  "Айдас &탐욕 Индекс",
+                "dom-title":         "Биткойны давамгайлал",
+                "dom-desc":          "Нийт крипто зах зээлийн хэдэн хувийг BTC эзэлж буй.",
+                "pnl-title":         "Сүүлийн дохионы гүйцэтгэл",
+                "pnl-wait":          "Дохио хүлээж байна...",
+                "pnl-entry":         "Орох үнэ",
+                "pnl-note":          "$1,000 Маржин · 20x Хөшүүрэг",
+                "heatmap-title":     "Топ 30 Зах зээлийн Heatmap",
+                "signals-title":     "Golden / Death Cross Дохионууд",
+                "sig-type":          "Төрөл",
+                "sig-price":         "Үнэ",
+                "sig-date":          "Огноо",
+                "sig-pnl":           "PnL (20x)"
+            },
+            en: {
+                "page-title":        "Bitcoin <span class='text-brand-gold'>Intelligence</span>",
+                "page-subtitle":     "SMA 50/200 Golden/Death Cross signals, Fear & Greed index, PnL tracker",
+                "lbl-market":        "Market",
+                "lbl-time":          "Timeframe",
+                "lbl-pair":          "Pair",
+                "lbl-range":         "Range",
+                "ws-live":           "LIVE",
+                "ws-disconnected":   "Disconnected",
+                "ws-error":          "Error",
+                "ws-offline":        "Offline",
+                "loading-data":      "Loading data...",
+                "fear-greed-title":  "Fear & Greed Index",
+                "dom-title":         "Bitcoin Dominance",
+                "dom-desc":          "Percentage of total crypto market cap held by Bitcoin.",
+                "pnl-title":         "Last Signal Performance",
+                "pnl-wait":          "Waiting for signal...",
+                "pnl-entry":         "Entry Price",
+                "pnl-note":          "$1,000 Margin · 20x Leverage",
+                "heatmap-title":     "Top 30 Market Heatmap",
+                "signals-title":     "Golden / Death Cross Signals",
+                "sig-type":          "Type",
+                "sig-price":         "Price",
+                "sig-date":          "Date",
+                "sig-pnl":           "PnL (20x)"
+            }
+        };
+        if (typeof window.translations === 'undefined') window.translations = { mn: {}, en: {} };
+        Object.keys(pageTranslations).forEach(l => {
+            window.translations[l] = { ...window.translations[l], ...pageTranslations[l] };
+        });
+    </script>
+
+    <script src="/static/js/header.js"></script>
+
+    <!-- ── Hero ─────────────────────────────────────────── -->
+    <section class="page-hero pt-24 pb-8 px-4 md:px-8">
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="flex flex-col gap-3">
+                <div>
+                    <span class="hero-badge">
+                        <i class="fas fa-bitcoin" style="font-size:10px"></i>
+                        Investment Tool
+                    </span>
+                </div>
+                <h1 data-i18n="page-title" class="text-2xl md:text-3xl font-black tracking-tight">
+                    Bitcoin <span class="text-brand-gold">Intelligence</span>
+                </h1>
+                <p data-i18n="page-subtitle" class="text-sm text-gray-500 max-w-xl">
+                    SMA 50/200 Golden/Death Cross signals, Fear &amp; Greed index, PnL tracker
+                </p>
+                <!-- Live stat chips -->
+                <div class="flex flex-wrap gap-3 mt-1">
+                    <div class="stat-chip">
+                        <span id="chip-symbol" class="stat-chip-value" style="font-size:13px;color:var(--gold)">BTCUSDT</span>
+                        <span class="stat-chip-label">Pair</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="chip-price" class="stat-chip-value">—</span>
+                        <span class="stat-chip-label">Live Price</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="chip-change" class="stat-chip-value">—</span>
+                        <span class="stat-chip-label">24h Change</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="chip-signals" class="stat-chip-value">0</span>
+                        <span class="stat-chip-label">Signals</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="chip-last-sig" class="stat-chip-value" style="font-size:12px">—</span>
+                        <span class="stat-chip-label">Last Signal</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Main ──────────────────────────────────────────── -->
+    <main class="flex-grow pb-16 px-4 md:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col gap-5 mt-5">
+
+            <!-- Controls -->
+            <div class="controls-bar">
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-market">Market</span>
+                    <div class="select-wrapper">
+                        <select id="market" class="ctrl-select pr-6">
+                            <option value="spot" selected>Spot</option>
+                            <option value="futures">Futures</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-time">Timeframe</span>
+                    <div class="select-wrapper">
+                        <select id="interval" class="ctrl-select pr-6">
+                            <option value="1h">1h</option>
+                            <option value="4h">4h</option>
+                            <option value="1d" selected>1d</option>
+                            <option value="3d">3d</option>
+                            <option value="1w">1w</option>
+                            <option value="1M">1M</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-pair">Pair</span>
+                    <input type="text" id="coin" value="BTCUSDT" list="coin-list"
+                        placeholder="Search..." class="ctrl-input" autocomplete="off" spellcheck="false"/>
+                    <datalist id="coin-list"></datalist>
+                </div>
+                <div class="ctrl-divider"></div>
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-range">Range</span>
+                    <div class="select-wrapper">
+                        <select id="range-select" class="ctrl-select pr-6">
+                            <option value="1">1 Month</option>
+                            <option value="3">3 Months</option>
+                            <option value="6">6 Months</option>
+                            <option value="12" selected>1 Year</option>
+                            <option value="all">All</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- WS status -->
+                <div class="ws-badge">
+                    <span class="ws-dot" id="ws-dot"></span>
+                    <span class="ws-text" id="ws-text">Disconnected</span>
+                </div>
+            </div>
+
+            <!-- Price Chart -->
+            <div class="chart-panel" style="height:500px;">
+                <div class="chart-loading" id="chart-loading">
+                    <span class="loader-spin"></span>
+                    <span data-i18n="loading-data">Loading data...</span>
+                </div>
+                <canvas id="price-chart" style="width:100%;height:100%;padding:16px;box-sizing:border-box;"></canvas>
+            </div>
+
+            <!-- Signal history table -->
+            <div class="dash-card">
+                <div class="section-title" data-i18n="signals-title">Golden / Death Cross Signals</div>
+                <div id="signal-table-wrap" style="overflow-x:auto;">
+                    <table class="sig-table">
+                        <thead>
+                            <tr>
+                                <th data-i18n="sig-type">Type</th>
+                                <th data-i18n="sig-price">Price</th>
+                                <th data-i18n="sig-date">Date</th>
+                                <th data-i18n="sig-pnl">PnL (20x)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="signal-table-body">
+                            <tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:20px;">Loading signals...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Dashboard cards row -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+                <!-- Fear & Greed -->
+                <div class="dash-card flex flex-col items-center">
+                    <div class="dash-card-title w-full" data-i18n="fear-greed-title">Fear & Greed Index</div>
+                    <div id="fg-loader" class="flex items-center gap-2 text-gray-500 text-sm py-6">
+                        <span class="loader-spin"></span> Loading...
+                    </div>
+                    <div id="fg-content" style="display:none;" class="flex flex-col items-center gap-4 w-full">
+                        <div class="gauge-wrap">
+                            <div class="gauge-bg"></div>
+                            <div class="gauge-inner"></div>
+                            <div class="gauge-needle" id="gauge-needle"></div>
+                            <div class="gauge-center-dot"></div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-5xl font-black text-white" id="fg-value">—</div>
+                            <div class="text-sm font-bold text-brand-gold uppercase tracking-widest mt-1" id="fg-label">—</div>
+                        </div>
+                        <div class="flex gap-2 text-xs text-gray-600 mt-1">
+                            <span style="color:#ef4444">■</span> Extreme Fear
+                            <span style="color:#f59e0b">■</span> Fear
+                            <span style="color:#10b981">■</span> Greed
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BTC Dominance -->
+                <div class="dash-card flex flex-col items-center">
+                    <div class="dash-card-title w-full" data-i18n="dom-title">Bitcoin Dominance</div>
+                    <div id="dom-loader" class="flex items-center gap-2 text-gray-500 text-sm py-6">
+                        <span class="loader-spin"></span> Loading...
+                    </div>
+                    <div id="dom-content" style="display:none;" class="flex flex-col items-center gap-5 w-full">
+                        <div class="dom-ring" id="dom-ring">
+                            <div class="dom-ring-inner" id="dom-value">—</div>
+                        </div>
+                        <p data-i18n="dom-desc" class="text-xs text-gray-500 text-center max-w-xs">
+                            Percentage of total crypto market cap held by Bitcoin.
+                        </p>
+                        <div class="flex gap-4 text-xs">
+                            <div class="flex flex-col items-center">
+                                <span id="dom-eth" class="text-sm font-bold text-blue-400">—</span>
+                                <span class="text-gray-600">ETH</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <span id="dom-others" class="text-sm font-bold text-gray-400">—</span>
+                                <span class="text-gray-600">Others</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PnL Tracker -->
+                <div class="dash-card pnl-glow flex flex-col" style="border-color:rgba(197,160,89,0.2);">
+                    <!-- live dot -->
+                    <span class="absolute top-3 right-3 flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    </span>
+                    <div class="dash-card-title" data-i18n="pnl-title">Last Signal Performance</div>
+                    <div id="pnl-loader" class="flex items-center gap-2 text-gray-500 text-sm py-6">
+                        <span class="loader-spin"></span>
+                        <span data-i18n="pnl-wait">Waiting for signal...</span>
+                    </div>
+                    <div id="pnl-content" style="display:none;" class="flex flex-col h-full gap-4">
+                        <div class="flex justify-between items-center">
+                            <span id="pnl-badge" class="signal-pill">—</span>
+                            <div class="text-right">
+                                <div class="text-xs text-gray-500 uppercase font-bold" data-i18n="pnl-entry">Entry Price</div>
+                                <div id="pnl-entry" class="text-sm font-mono font-bold text-white">—</div>
+                            </div>
+                        </div>
+                        <div class="text-center flex-1 flex flex-col items-center justify-center">
+                            <div id="pnl-profit" class="pnl-profit">—</div>
+                            <div id="pnl-pct" class="pnl-pct mt-1">—</div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-600 border-t pt-3" style="border-color:var(--border)">
+                            <span>Margin: <b class="text-gray-400">$1,000</b></span>
+                            <span>Leverage: <b class="text-gray-400">20x</b></span>
+                        </div>
+                        <p data-i18n="pnl-note" class="text-xs text-gray-600 text-center italic">$1,000 Margin · 20x Leverage</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Heatmap -->
+            <div class="dash-card" style="padding:0;overflow:hidden;">
+                <div class="px-6 pt-5 pb-3">
+                    <div class="section-title" data-i18n="heatmap-title">Top 30 Market Heatmap</div>
+                </div>
+                <div id="heatmap-wrap" class="relative w-full" style="height:460px;">
+                    <div id="heatmap-loading" class="chart-loading">
+                        <span class="loader-spin"></span>
+                        <span>Loading market data...</span>
+                    </div>
+                    <div id="heatmap-content" class="w-full h-full relative"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+
+    <!-- ── App logic ─────────────────────────────────────── -->
+    <script>
+    (function () {
+        'use strict';
+
+        /* ── i18n helper ─────────────────────────── */
+        function t(key) {
+            const lang = localStorage.getItem('lang') || 'en';
+            return window.translations?.[lang]?.[key] || key;
+        }
+        function applyTranslations() {
+            const lang = localStorage.getItem('lang') || 'en';
+            const tr = window.translations?.[lang] || {};
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const k = el.getAttribute('data-i18n');
+                if (tr[k]) el.innerHTML = tr[k];
+            });
+        }
+
+        /* ── DOM refs ────────────────────────────── */
+        const marketEl   = document.getElementById('market');
+        const intervalEl = document.getElementById('interval');
+        const coinEl     = document.getElementById('coin');
+        const coinList   = document.getElementById('coin-list');
+        const rangeEl    = document.getElementById('range-select');
+        const wsDot      = document.getElementById('ws-dot');
+        const wsText     = document.getElementById('ws-text');
+        const chartLoading = document.getElementById('chart-loading');
+        const chartCanvas  = document.getElementById('price-chart');
+
+        /* ── State ───────────────────────────────── */
+        let chartInstance  = null;
+        let priceSocket    = null;
+        let currentPrice   = 0;
+        let lastSignal     = null;
+        let allSignals     = [];
+        const MARGIN       = 1000;
+        const LEVERAGE     = 20;
+
+        /* ── Helpers ─────────────────────────────── */
+        function fmtPrice(p) {
+            if (!p) return '—';
+            if (p >= 1000) return '$' + p.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (p >= 1)    return '$' + p.toFixed(4);
+            return '$' + p.toPrecision(4);
+        }
+        function fmtDate(ts) {
+            return new Date(ts).toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' });
+        }
+        function fmtPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(2) + '%'; }
+
+        /* ── WS status ───────────────────────────── */
+        function setWS(state) {
+            const labels = { live: t('ws-live'), error: t('ws-error'), offline: t('ws-offline'), disconnected: t('ws-disconnected') };
+            wsDot.className  = 'ws-dot' + (state === 'live' ? ' live' : state === 'error' ? ' error' : '');
+            wsText.className = 'ws-text' + (state === 'live' ? ' live' : state === 'error' ? ' error' : '');
+            wsText.textContent = labels[state] || state;
+        }
+
+        /* ── Fetch symbols ───────────────────────── */
+        async function fetchSymbols() {
+            coinList.innerHTML = '';
+            const isFut = marketEl.value === 'futures';
+            const url   = isFut
+                ? 'https://fapi.binance.com/fapi/v1/exchangeInfo'
+                : 'https://api.binance.com/api/v3/exchangeInfo';
+            try {
+                const r = await fetch(url);
+                const d = await r.json();
+                const syms = isFut
+                    ? d.symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && s.contractType === 'PERPETUAL').map(s => s.symbol)
+                    : d.symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && !/UP$|DOWN$|BEAR$|BULL$/.test(s.symbol)).map(s => s.symbol);
+                syms.sort().forEach(sym => {
+                    const opt = document.createElement('option');
+                    opt.value = sym;
+                    coinList.appendChild(opt);
+                });
+            } catch(e) { console.error('fetchSymbols', e); }
+        }
+
+        /* ── SMA calculation ─────────────────────── */
+        function calcSMA(arr, period) {
+            const out = [];
+            for (let i = period - 1; i < arr.length; i++) {
+                const sum = arr.slice(i - period + 1, i + 1).reduce((a, b) => a + b.y, 0);
+                out.push({ x: arr[i].x, y: sum / period });
+            }
+            return out;
+        }
+
+        /* ── Detect signals ──────────────────────── */
+        function detectSignals(priceData, sma50, sma200) {
+            const signals = [];
+            const sma200Start = priceData.findIndex(p => sma200[0] && p.x === sma200[0].x);
+            if (sma200Start < 1) return signals;
+
+            for (let i = 1; i < sma200.length; i++) {
+                const pi   = sma200Start + i;
+                const s50  = sma50[pi], s50p = sma50[pi - 1];
+                const s200 = sma200[i],  s200p = sma200[i - 1];
+                if (!s50 || !s50p) continue;
+
+                const prev50 = s50p.y, cur50 = s50.y;
+                const prev200 = s200p.y, cur200 = s200.y;
+
+                if (prev50 < prev200 && cur50 >= cur200) {
+                    signals.push({ type: 'BUY', price: priceData[pi].y, time: priceData[pi].x });
+                } else if (prev50 > prev200 && cur50 <= cur200) {
+                    signals.push({ type: 'SELL', price: priceData[pi].y, time: priceData[pi].x });
+                }
+            }
+            return signals;
+        }
+
+        /* ── Render signal table ─────────────────── */
+        function renderSignalTable(signals, latestPrice) {
+            const tbody = document.getElementById('signal-table-body');
+            if (!signals.length) {
+                tbody.innerHTML = `<tr><td colspan="4" style="color:var(--text-muted);text-align:center;padding:20px;">No signals detected in this range</td></tr>`;
+                return;
+            }
+            const rows = [...signals].reverse().slice(0, 20).map(sig => {
+                const isBuy = sig.type === 'BUY';
+                const pct  = ((latestPrice - sig.price) / sig.price) * (isBuy ? 1 : -1) * LEVERAGE * 100;
+                const usd  = (MARGIN * pct / 100);
+                const col  = pct >= 0 ? '#34d399' : '#f87171';
+                const badge = isBuy
+                    ? `<span class="signal-pill buy">▲ Golden Cross</span>`
+                    : `<span class="signal-pill sell">▼ Death Cross</span>`;
+                return `<tr>
+                    <td>${badge}</td>
+                    <td class="font-mono">${fmtPrice(sig.price)}</td>
+                    <td>${fmtDate(sig.time)}</td>
+                    <td style="color:${col};font-weight:700">${pct >= 0 ? '+' : ''}$${usd.toFixed(0)} (${fmtPct(pct)})</td>
+                </tr>`;
+            }).join('');
+            tbody.innerHTML = rows;
+        }
+
+        /* ── Update PnL card ─────────────────────── */
+        function updatePnL() {
+            if (!lastSignal || !currentPrice) return;
+            const isBuy = lastSignal.type === 'BUY';
+            const pct   = ((currentPrice - lastSignal.price) / lastSignal.price) * (isBuy ? 1 : -1) * LEVERAGE * 100;
+            const usd   = MARGIN * pct / 100;
+            const col   = pct >= 0 ? '#34d399' : '#f87171';
+
+            document.getElementById('pnl-loader').style.display  = 'none';
+            document.getElementById('pnl-content').style.display = 'flex';
+
+            document.getElementById('pnl-profit').textContent = `${usd >= 0 ? '+' : ''}$${usd.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}`;
+            document.getElementById('pnl-pct').textContent    = `${fmtPct(pct)} (20x Leverage)`;
+            document.getElementById('pnl-profit').style.color = col;
+            document.getElementById('pnl-pct').style.color    = col;
+            document.getElementById('pnl-entry').textContent  = fmtPrice(lastSignal.price);
+
+            const badge = document.getElementById('pnl-badge');
+            if (isBuy) {
+                badge.textContent  = '▲ Golden Cross';
+                badge.className    = 'signal-pill buy';
+            } else {
+                badge.textContent  = '▼ Death Cross';
+                badge.className    = 'signal-pill sell';
+            }
+        }
+
+        /* ── Main chart ──────────────────────────── */
+        async function loadChart() {
+            chartLoading.style.display = 'flex';
+            const sym  = coinEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+            const iv   = intervalEl.value;
+            const mkt  = marketEl.value;
+            const base = mkt === 'futures'
+                ? 'https://fapi.binance.com/fapi/v1/klines'
+                : 'https://api.binance.com/api/v3/klines';
+
+            /* Auto-adjust interval for range */
+            const rangeVal = rangeEl.value;
+            const curIv    = intervalEl.value;
+            if (rangeVal === 'all' && !['1w','1M','3d'].includes(curIv)) intervalEl.value = '1w';
+            if (rangeVal === '12' && ['1m','3m','5m','15m','30m'].includes(curIv)) intervalEl.value = '1d';
+
+            try {
+                const res  = await fetch(`${base}?symbol=${sym}&interval=${intervalEl.value}&limit=1000`);
+                if (!res.ok) throw new Error(`${res.status} — symbol not found`);
+                const raw  = await res.json();
+                const priceData = raw.map(k => ({ x: +k[0], y: +k[4] }));
+
+                currentPrice = priceData[priceData.length - 1].y;
+                document.getElementById('chip-price').textContent  = fmtPrice(currentPrice);
+                document.getElementById('chip-symbol').textContent = sym;
+
+                const startClose = priceData[0].y;
+                const changePct  = ((currentPrice - startClose) / startClose) * 100;
+                document.getElementById('chip-change').textContent = fmtPct(changePct);
+                document.getElementById('chip-change').style.color = changePct >= 0 ? '#34d399' : '#f87171';
+
+                /* SMA */
+                const sma50  = calcSMA(priceData, 50);
+                const sma200 = calcSMA(priceData, 200);
+
+                /* Signals */
+                allSignals = detectSignals(priceData, sma50, sma200);
+                lastSignal = allSignals.length ? allSignals[allSignals.length - 1] : null;
+                document.getElementById('chip-signals').textContent = allSignals.length;
+                if (lastSignal) {
+                    const lsEl = document.getElementById('chip-last-sig');
+                    lsEl.textContent = lastSignal.type === 'BUY' ? '▲ Golden Cross' : '▼ Death Cross';
+                    lsEl.style.color = lastSignal.type === 'BUY' ? '#34d399' : '#f87171';
+                }
+
+                renderSignalTable(allSignals, currentPrice);
+                updatePnL();
+
+                /* Range filter */
+                let minX;
+                if (rangeVal === 'all') {
+                    minX = priceData[0].x;
+                } else {
+                    const d = new Date();
+                    d.setMonth(d.getMonth() - parseInt(rangeVal));
+                    minX = Math.max(d.getTime(), priceData[0].x);
+                }
+                const maxX = priceData[priceData.length - 1].x * 1.015;
+
+                /* Signal annotations */
+                const annotations = {};
+                allSignals.forEach((sig, i) => {
+                    annotations[`sig${i}`] = {
+                        type: 'label',
+                        xValue: sig.time, yValue: sig.price,
+                        backgroundColor: sig.type === 'BUY' ? 'rgba(16,185,129,0.9)' : 'rgba(239,68,68,0.9)',
+                        content: [sig.type === 'BUY' ? '▲ BUY' : '▼ SELL'],
+                        font: { size: 11, weight: 'bold' },
+                        color: '#fff',
+                        yAdjust: sig.type === 'BUY' ? 20 : -20,
+                        borderRadius: 4,
+                        padding: { x: 6, y: 3 }
+                    };
+                });
+
+                if (chartInstance) chartInstance.destroy();
+                chartInstance = new Chart(chartCanvas.getContext('2d'), {
+                    type: 'line',
+                    data: {
+                        datasets: [
+                            {
+                                label: sym + ' Close',
+                                data: priceData,
+                                borderColor: 'rgba(255,255,255,0.85)',
+                                borderWidth: 1.5,
+                                pointRadius: 0,
+                                fill: true,
+                                segment: {
+                                    backgroundColor: ctx =>
+                                        ctx.p1.raw.y >= ctx.p0.raw.y
+                                            ? 'rgba(16,185,129,0.08)'
+                                            : 'rgba(239,68,68,0.08)'
+                                }
+                            },
+                            {
+                                label: 'SMA 50',
+                                data: sma50,
+                                borderColor: 'rgba(59,130,246,0.75)',
+                                borderWidth: 1.5, pointRadius: 0, fill: false
+                            },
+                            {
+                                label: 'SMA 200',
+                                data: sma200,
+                                borderColor: 'rgba(249,115,22,0.75)',
+                                borderWidth: 1.5, pointRadius: 0, fill: false
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: {
+                                type: 'time', min: minX, max: maxX,
+                                time: { unit: (rangeVal === '1' || rangeVal === '3') ? 'day' : 'month' },
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { color: '#4a5568', font: { size: 11 } }
+                            },
+                            y: {
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: {
+                                    color: '#4a5568', font: { size: 11 },
+                                    callback: v => v >= 1000 ? '$' + (v/1000).toFixed(0) + 'k' : '$' + v
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: true, labels: { color: '#6b7280', font: { size: 11 }, boxWidth: 24 } },
+                            annotation: { annotations },
+                            tooltip: {
+                                backgroundColor: 'rgba(13,17,23,0.95)',
+                                titleColor: '#c5a059', bodyColor: '#e2e8f0',
+                                borderColor: '#1e2630', borderWidth: 1,
+                                callbacks: {
+                                    label: ctx => {
+                                        let lbl = ctx.dataset.label + ': ';
+                                        return lbl + fmtPrice(ctx.parsed.y);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+
+                chartLoading.style.display = 'none';
+                connectWS(sym);
+
+            } catch(e) {
+                chartLoading.innerHTML = `<span style="color:#f87171">❌ ${e.message}</span>`;
+            }
+        }
+
+        /* ── WebSocket ───────────────────────────── */
+        function connectWS(sym) {
+            if (priceSocket) { priceSocket.onclose = null; priceSocket.close(); }
+            setWS('disconnected');
+            const url = marketEl.value === 'futures'
+                ? `wss://fstream.binance.com/ws/${sym.toLowerCase()}@kline_1m`
+                : `wss://stream.binance.com/ws/${sym.toLowerCase()}@kline_1m`;
+            priceSocket = new WebSocket(url);
+            priceSocket.onopen  = () => setWS('live');
+            priceSocket.onerror = () => setWS('error');
+            priceSocket.onclose = () => setWS('offline');
+            priceSocket.onmessage = e => {
+                const msg = JSON.parse(e.data);
+                if (!msg.k) return;
+                currentPrice = parseFloat(msg.k.c);
+                document.getElementById('chip-price').textContent = fmtPrice(currentPrice);
+                updatePnL();
+            };
+        }
+
+        /* ── Debounced reload ────────────────────── */
+        let debounce = null;
+        function triggerReload() {
+            clearTimeout(debounce);
+            debounce = setTimeout(() => { fetchSymbols(); loadChart(); }, 300);
+        }
+        marketEl.addEventListener('change',   triggerReload);
+        intervalEl.addEventListener('change', triggerReload);
+        rangeEl.addEventListener('change',    triggerReload);
+        coinEl.addEventListener('change',     triggerReload);
+        coinEl.addEventListener('keydown', e => { if (e.key === 'Enter') triggerReload(); });
+
+        /* ── Fear & Greed ────────────────────────── */
+        async function loadFearGreed() {
+            try {
+                const r = await fetch('https://api.alternative.me/fng/?limit=1');
+                const d = await r.json();
+                const v = parseInt(d.data[0].value);
+                const lbl = d.data[0].value_classification;
+
+                document.getElementById('fg-value').textContent = v;
+                document.getElementById('fg-label').textContent = lbl;
+
+                const deg = (v / 100) * 180 - 90;
+                document.getElementById('gauge-needle').style.transform = `translateX(-50%) rotate(${deg}deg)`;
+
+                document.getElementById('fg-loader').style.display  = 'none';
+                document.getElementById('fg-content').style.display = 'flex';
+            } catch(e) {
+                document.getElementById('fg-loader').innerHTML = '<span style="color:#f87171">Failed to load</span>';
+            }
+        }
+
+        /* ── BTC Dominance ───────────────────────── */
+        async function loadDominance() {
+            try {
+                const r = await fetch('https://api.coingecko.com/api/v3/global');
+                const d = await r.json();
+                const pct = d.data.market_cap_percentage;
+                const btc = pct.btc.toFixed(2);
+                const eth = pct.eth?.toFixed(2) || '—';
+                const others = (100 - pct.btc - (pct.eth || 0)).toFixed(2);
+
+                document.getElementById('dom-value').textContent  = btc + '%';
+                document.getElementById('dom-eth').textContent    = eth + '%';
+                document.getElementById('dom-others').textContent = others + '%';
+
+                /* ring gradient */
+                const ring = document.getElementById('dom-ring');
+                ring.style.setProperty('--pct', btc + '%');
+                ring.style.background = `conic-gradient(var(--gold) 0% ${btc}%, #1e2630 ${btc}% 100%)`;
+
+                document.getElementById('dom-loader').style.display  = 'none';
+                document.getElementById('dom-content').style.display = 'flex';
+            } catch(e) {
+                document.getElementById('dom-loader').innerHTML = '<span style="color:#f87171">Failed to load</span>';
+            }
+        }
+
+        /* ── Heatmap ─────────────────────────────── */
+        async function loadHeatmap() {
+            try {
+                const r = await fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&sparkline=false');
+                if (!r.ok) throw new Error(r.status);
+                const data = await r.json();
+                renderHeatmap(data);
+            } catch(e) {
+                document.getElementById('heatmap-loading').innerHTML = `<span style="color:#f87171">❌ ${e.message}</span>`;
+            }
+        }
+
+        function renderHeatmap(data) {
+            const wrap   = document.getElementById('heatmap-wrap');
+            const content = document.getElementById('heatmap-content');
+            content.innerHTML = '';
+            document.getElementById('heatmap-loading').style.display = 'none';
+
+            const W = wrap.clientWidth, H = wrap.clientHeight;
+            const colorScale = d3.scaleLinear()
+                .domain([-8, -2, 0, 2, 8])
+                .range(['#7f1d1d','#991b1b','#374151','#065f46','#064e3b'])
+                .clamp(true);
+
+            const root = d3.hierarchy({ children: data.map(c => ({ symbol: c.symbol.toUpperCase(), market_cap: c.market_cap, change: c.price_change_percentage_24h || 0 })) })
+                .sum(d => d.market_cap).sort((a, b) => b.value - a.value);
+
+            d3.treemap().size([W, H]).padding(2).round(true)(root);
+
+            d3.select('#heatmap-content')
+                .selectAll('.tile')
+                .data(root.leaves())
+                .enter()
+                .append('div')
+                .attr('class', 'tile')
+                .style('left',   d => d.x0 + 'px')
+                .style('top',    d => d.y0 + 'px')
+                .style('width',  d => (d.x1 - d.x0) + 'px')
+                .style('height', d => (d.y1 - d.y0) + 'px')
+                .style('background-color', d => colorScale(d.data.change))
+                .html(d => {
+                    const w = d.x1 - d.x0, h = d.y1 - d.y0;
+                    const fs1 = Math.max(8, Math.min(w / 4, h / 3.5, 18));
+                    const fs2 = Math.max(7, fs1 * 0.65);
+                    const pct = d.data.change;
+                    const col = pct >= 0 ? '#86efac' : '#fca5a5';
+                    return `<span style="font-size:${fs1}px;font-weight:700;line-height:1">${d.data.symbol}</span>
+                            <span style="font-size:${fs2}px;margin-top:2px;color:${col};font-weight:600">${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%</span>`;
+                });
+        }
+
+        let hmResizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(hmResizeTimer);
+            hmResizeTimer = setTimeout(() => loadHeatmap(), 250);
+        });
+
+        /* ── Boot ────────────────────────────────── */
+        document.addEventListener('DOMContentLoaded', () => {
+            applyTranslations();
+            fetchSymbols();
+            loadChart();
+            loadFearGreed();
+            loadDominance();
+            loadHeatmap();
+        });
+
+    })();
+    </script>
+
+</body>
+</html>

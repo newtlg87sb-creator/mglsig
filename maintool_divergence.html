@@ -11,20 +11,18 @@
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://mglsignal.com/maintool_divergence.html">
 
-    <!-- Open Graph / Facebook -->
+    <!-- Open Graph -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://mglsignal.com/maintool_divergence.html">
     <meta property="og:title" content="RSI Divergence Scanner - MGL Signal">
     <meta property="og:description" content="Automatically detect and draw RSI Divergence on any crypto pair. A powerful indicator for predicting market reversals.">
     <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
-    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
     <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -32,7 +30,15 @@
             theme: {
                 extend: {
                     colors: {
-                        brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' }
+                        brand: {
+                            'dark':      '#05070a',
+                            'dark-blue': '#0d1117',
+                            'panel':     '#0f1520',
+                            'gold':      '#c5a059',
+                            'gold-dim':  '#a07840',
+                            'border':    '#1e2630',
+                            'border-hi': '#2d3a4a'
+                        }
                     },
                     fontFamily: { 'inter': ['Inter', 'sans-serif'] }
                 }
@@ -46,37 +52,41 @@
     <script>
         const pageTranslations = {
             mn: {
-                "div-expl-title": "Улаан/Ногоон шугам гэж юу вэ? (Зөрүү)",
-                "div-bull-title": "Өсөх зөрүү (Ногоон шугам)",
-                "div-bull-desc": "Энэ нь үнэ шинэ доод цэгт хүрсэн ч RSI индикатор эсрэгээрээ дээшилж байх үед гарч ирдэг. Энэ нь уналтын эрч суларч, удахгүй үнэ өсөлт рүү эргэж магадгүйг илтгэнэ. Энэ бол 'авах' боломжит дохио юм.",
-                "div-bear-title": "Унах зөрүү (Улаан шугам)",
-                "div-bear-desc": "Энэ нь үнэ шинэ дээд цэгт хүрсэн ч RSI индикатор эсрэгээрээ доошилж байх үед гарч ирдэг. Энэ нь өсөлтийн эрч суларч, удахгүй үнэ уналт руу эргэж магадгүйг илтгэнэ. Энэ бол 'зарах' боломжит дохио юм.",
-                "lbl-market": "Зах зээл:",
-                "lbl-time": "Хугацаа:",
-                "lbl-pair": "Хослол:",
-                "lbl-search": "Хайх...",
-                "ws-disconnected": "Салсан",
-                "ws-live": "ШУУД",
-                "ws-error": "Алдаа",
-                "ws-offline": "Оффлайн",
-                "rsi-label": "RSI (14)",
-                "error-fetching": "Өгөгдөл татахад алдаа гарлаа:"
+                "page-title":     "RSI Зөрүү Скэйнер",
+                "page-subtitle":  "Binance-ын аль ч криптод bullish & bearish зөрүүг автоматаар олно",
+                "div-expl-title": "Зөрүү (Divergence) гэж юу вэ?",
+                "div-bull-title": "Өсөх зөрүү (Bullish) — Ногоон шугам",
+                "div-bull-desc":  "Үнэ шинэ доод цэгт хүрсэн ч RSI дээшилж байвал: уналтын хүч суларч, эргэлт болох магадлалтай. Боломжит авах дохио.",
+                "div-bear-title": "Унах зөрүү (Bearish) — Улаан шугам",
+                "div-bear-desc":  "Үнэ шинэ дээд цэгт хүрсэн ч RSI доошилж байвал: өсөлтийн хүч суларч, уналт болох магадлалтай. Боломжит зарах дохио.",
+                "lbl-market":     "Зах зээл",
+                "lbl-time":       "Хугацаа",
+                "lbl-pair":       "Хослол",
+                "lbl-search":     "Хайх...",
+                "ws-disconnected":"Салсан",
+                "ws-live":        "ШУУД",
+                "ws-error":       "Алдаа",
+                "ws-offline":     "Оффлайн",
+                "rsi-label":      "RSI (14)",
+                "error-fetching": "Өгөгдөл татахад алдаа:"
             },
             en: {
-                "div-expl-title": "What are the Red/Green Lines? (Divergence)",
-                "div-bull-title": "Bullish Divergence (Green Line)",
-                "div-bull-desc": "This appears when the price makes a new low, but the RSI indicator makes a higher low. It suggests that the downward momentum is weakening and the price may soon reverse to the upside. It's a potential 'buy' signal.",
-                "div-bear-title": "Bearish Divergence (Red Line)",
-                "div-bear-desc": "This appears when the price makes a new high, but the RSI indicator makes a lower high. It suggests that the upward momentum is weakening and the price may soon reverse to the downside. It's a potential 'sell' signal.",
-                "lbl-market": "Market:",
-                "lbl-time": "Time:",
-                "lbl-pair": "Pair:",
-                "lbl-search": "Search...",
-                "ws-disconnected": "Disconnected",
-                "ws-live": "LIVE",
-                "ws-error": "Error",
-                "ws-offline": "Offline",
-                "rsi-label": "RSI (14)",
+                "page-title":     "RSI Divergence Scanner",
+                "page-subtitle":  "Automatically detect bullish & bearish divergences on any Binance crypto pair",
+                "div-expl-title": "What is Divergence?",
+                "div-bull-title": "Bullish Divergence — Green Line",
+                "div-bull-desc":  "Price makes a lower low but RSI makes a higher low. Downward momentum is weakening — potential reversal upward. A possible buy signal.",
+                "div-bear-title": "Bearish Divergence — Red Line",
+                "div-bear-desc":  "Price makes a higher high but RSI makes a lower high. Upward momentum is weakening — potential reversal downward. A possible sell signal.",
+                "lbl-market":     "Market",
+                "lbl-time":       "Timeframe",
+                "lbl-pair":       "Pair",
+                "lbl-search":     "Search...",
+                "ws-disconnected":"Disconnected",
+                "ws-live":        "LIVE",
+                "ws-error":       "Error",
+                "ws-offline":     "Offline",
+                "rsi-label":      "RSI (14)",
                 "error-fetching": "Error fetching data:"
             }
         };
@@ -85,31 +95,314 @@
             window.translations[lang] = { ...window.translations[lang], ...pageTranslations[lang] };
         });
     </script>
+
+    <style>
+        :root {
+            --bg-dark:      #05070a;
+            --bg-panel:     #0d1117;
+            --bg-card:      #0f1520;
+            --border:       #1e2630;
+            --border-hi:    #2d3a4a;
+            --gold:         #c5a059;
+            --gold-dim:     #a07840;
+            --text-muted:   #4a5568;
+            --text-dim:     #6b7280;
+            --green:        #10b981;
+            --red:          #ef4444;
+        }
+
+        body { background: var(--bg-dark); font-family: 'Inter', sans-serif; }
+
+        /* ── Page hero header ─────────────────────────────── */
+        .page-hero {
+            background: linear-gradient(135deg, #0d1117 0%, #0a0f18 60%, #050709 100%);
+            border-bottom: 1px solid var(--border);
+            position: relative;
+            overflow: hidden;
+        }
+        .page-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse 60% 80% at 50% -20%, rgba(197,160,89,0.08) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(197,160,89,0.1);
+            border: 1px solid rgba(197,160,89,0.25);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gold);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        /* ── Controls bar ─────────────────────────────────── */
+        .controls-bar {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .ctrl-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ctrl-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .ctrl-select, .ctrl-input {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        .ctrl-select:focus, .ctrl-input:focus {
+            border-color: var(--gold-dim);
+            box-shadow: 0 0 0 2px rgba(197,160,89,0.12);
+        }
+        .ctrl-input { width: 120px; text-transform: uppercase; }
+        .ctrl-divider {
+            width: 1px;
+            height: 28px;
+            background: var(--border);
+        }
+        .ws-badge {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 12px;
+        }
+        .ws-dot { width: 7px; height: 7px; border-radius: 50%; background: #374151; }
+        .ws-dot.live  { background: var(--green); animation: pulse-dot 1.5s ease-in-out infinite; }
+        .ws-dot.error { background: var(--red); }
+        .ws-text { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); }
+        .ws-text.live  { color: var(--green); }
+        .ws-text.error { color: var(--red); }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%       { opacity: 0.5; transform: scale(0.85); }
+        }
+
+        /* ── Chart panels ─────────────────────────────────── */
+        .chart-panel {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            position: relative;
+        }
+        .chart-panel-label {
+            position: absolute;
+            top: 10px;
+            left: 14px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: var(--text-muted);
+            z-index: 2;
+            pointer-events: none;
+        }
+        .chart-panel-label .sym { color: var(--gold); }
+
+        /* ── Info / legend cards ──────────────────────────── */
+        .div-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            transition: border-color .2s;
+        }
+        .div-card:hover { border-color: var(--border-hi); }
+        .div-card-bar {
+            width: 3px;
+            min-height: 48px;
+            border-radius: 999px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .div-card-bar.bull { background: linear-gradient(180deg, #34d399, #10b981); }
+        .div-card-bar.bear { background: linear-gradient(180deg, #f87171, #ef4444); }
+        .div-card-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .div-card-title.bull { color: #34d399; }
+        .div-card-title.bear { color: #f87171; }
+        .div-card-desc { font-size: 12px; line-height: 1.65; color: #6b7280; }
+
+        /* ── Explanation section ──────────────────────────── */
+        .expl-section {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+        }
+        .expl-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .expl-title i { opacity: .8; }
+
+        /* ── Stat chips ───────────────────────────────────── */
+        .stat-chip {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 16px;
+            gap: 2px;
+            min-width: 80px;
+        }
+        .stat-chip-value { font-size: 16px; font-weight: 700; color: #e2e8f0; }
+        .stat-chip-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+
+        /* ── Tooltip overlay ──────────────────────────────── */
+        #chart-tooltip {
+            position: absolute;
+            pointer-events: none;
+            background: rgba(13,17,23,0.95);
+            border: 1px solid var(--border-hi);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 11px;
+            font-family: 'Inter', sans-serif;
+            color: #cbd5e0;
+            white-space: nowrap;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity .15s;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        #chart-tooltip.visible { opacity: 1; }
+        #chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 14px; }
+        #chart-tooltip .tt-label { color: var(--text-dim); }
+        #chart-tooltip .tt-bull { color: #34d399; }
+        #chart-tooltip .tt-bear { color: #f87171; }
+        #chart-tooltip .tt-gold { color: var(--gold); }
+
+        /* ── Misc ─────────────────────────────────────────── */
+        canvas { display: block; cursor: crosshair; }
+        .select-wrapper { position: relative; }
+        .select-wrapper::after {
+            content: '▾';
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 10px;
+            pointer-events: none;
+        }
+
+        @media (max-width: 640px) {
+            .ctrl-divider { display: none; }
+            .ctrl-input { width: 100px; }
+            .ws-badge { margin-left: 0; }
+        }
+    </style>
 </head>
 <body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
 
     <script src="/static/js/header.js"></script>
 
-    <main class="flex-grow pt-20 pb-12 px-4 md:px-6">
-        <div class="max-w-7xl mx-auto flex flex-col gap-4">
-            <script>
-            (function() {
-                const currentScript = document.currentScript;
-                if (!currentScript) return;
+    <!-- ── Page hero ────────────────────────────────────── -->
+    <section class="page-hero pt-24 pb-8 px-4 md:px-8">
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="flex flex-col gap-3">
+                <div>
+                    <span class="hero-badge">
+                        <i class="fas fa-chart-line" style="font-size:10px"></i>
+                        Live Tool
+                    </span>
+                </div>
+                <h1 data-i18n="page-title" class="text-2xl md:text-3xl font-bold text-white tracking-tight">
+                    RSI Divergence Scanner
+                </h1>
+                <p data-i18n="page-subtitle" class="text-sm text-gray-500 max-w-xl">
+                    Automatically detect bullish &amp; bearish divergences on any Binance crypto pair
+                </p>
+                <!-- Live stats row -->
+                <div class="flex flex-wrap gap-3 mt-2">
+                    <div class="stat-chip">
+                        <span id="stat-symbol" class="stat-chip-value text-brand-gold" style="font-size:13px">BTCUSDT</span>
+                        <span class="stat-chip-label">Pair</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="stat-price" class="stat-chip-value">—</span>
+                        <span class="stat-chip-label">Price</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="stat-change" class="stat-chip-value">—</span>
+                        <span class="stat-chip-label">Change</span>
+                    </div>
+                    <div class="stat-chip">
+                        <span id="stat-divs" class="stat-chip-value">0</span>
+                        <span class="stat-chip-label">Divergences</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
-                const controlHTML = `
-                <div class="controls-container flex flex-wrap items-center gap-4 p-4 bg-brand-dark-blue border border-brand-border rounded-xl shadow-lg">
-                    <div class="control-item flex items-center space-x-2">
-                        <label for="market" data-i18n="lbl-market" class="text-gray-500 font-bold uppercase text-[10px]">Market:</label>
-                        <select id="market" class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 text-xs shadow-inner">
+    <!-- ── Main content ──────────────────────────────────── -->
+    <main class="flex-grow pb-16 px-4 md:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col gap-4 mt-4">
+
+            <!-- Controls bar -->
+            <div class="controls-bar" id="controls-bar">
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-market">Market</span>
+                    <div class="select-wrapper">
+                        <select id="market" class="ctrl-select pr-6">
                             <option value="futures" selected>Futures</option>
                             <option value="spot">Spot</option>
                         </select>
                     </div>
+                </div>
 
-                    <div class="control-item flex items-center space-x-2">
-                        <label for="interval" data-i18n="lbl-time" class="text-gray-500 font-bold uppercase text-[10px]">Time:</label>
-                        <select id="interval" class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 text-xs shadow-inner">
+                <div class="ctrl-divider"></div>
+
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-time">Timeframe</span>
+                    <div class="select-wrapper">
+                        <select id="interval" class="ctrl-select pr-6">
                             <option value="1s">1s</option>
                             <option value="1m" selected>1m</option>
                             <option value="3m">3m</option>
@@ -128,342 +421,772 @@
                             <option value="1M">1M</option>
                         </select>
                     </div>
+                </div>
 
-                    <div id="pair-container" class="control-item flex items-center space-x-2">
-                        <label for="coin" data-i18n="lbl-pair" class="text-gray-500 font-bold uppercase text-[10px]">Pair:</label>
-                        <input type="text" id="coin" value="BTCUSDT" list="coin-list" data-i18n-placeholder="lbl-search" placeholder="Search..." class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 w-32 uppercase font-bold text-xs shadow-inner transition-colors" />
-                        <datalist id="coin-list"></datalist>
+                <div class="ctrl-divider"></div>
+
+                <div class="ctrl-group">
+                    <span class="ctrl-label" data-i18n="lbl-pair">Pair</span>
+                    <input
+                        type="text"
+                        id="coin"
+                        value="BTCUSDT"
+                        list="coin-list"
+                        placeholder="Search..."
+                        data-i18n-placeholder="lbl-search"
+                        class="ctrl-input"
+                    />
+                    <datalist id="coin-list"></datalist>
+                </div>
+
+                <!-- WS status badge -->
+                <div class="ws-badge" id="ws-status">
+                    <span class="ws-dot" id="ws-dot"></span>
+                    <span class="ws-text" id="ws-text" data-i18n="ws-disconnected">Disconnected</span>
+                </div>
+            </div>
+
+            <!-- Price chart -->
+            <div class="chart-panel" style="height: 500px;">
+                <div class="chart-panel-label">
+                    <span class="sym" id="chart-symbol-label">BTCUSDT</span>
+                    &nbsp;· Candlestick
+                </div>
+                <canvas id="chart" style="width:100%;height:100%;"></canvas>
+                <!-- Tooltip -->
+                <div id="chart-tooltip">
+                    <div class="tt-row"><span class="tt-label">O</span><span id="tt-open">—</span></div>
+                    <div class="tt-row"><span class="tt-label">H</span><span id="tt-high">—</span></div>
+                    <div class="tt-row"><span class="tt-label">L</span><span id="tt-low">—</span></div>
+                    <div class="tt-row"><span class="tt-label">C</span><span id="tt-close">—</span></div>
+                    <div class="tt-row" style="margin-top:4px;border-top:1px solid #1e2630;padding-top:4px;">
+                        <span class="tt-label">RSI</span><span id="tt-rsi" class="tt-gold">—</span>
                     </div>
                 </div>
-                `;
+            </div>
 
-                currentScript.insertAdjacentHTML('beforebegin', controlHTML);
+            <!-- RSI chart -->
+            <div class="chart-panel" style="height: 160px;">
+                <div class="chart-panel-label" data-i18n="rsi-label">RSI (14)</div>
+                <canvas id="rsi-chart" style="width:100%;height:100%;"></canvas>
+            </div>
 
-                const controls = document.querySelector('.controls-container');
-                controls.insertAdjacentHTML('beforeend', `<div id="ws-status" class="ml-auto flex items-center space-x-2 bg-black/40 px-3 py-1.5 rounded-lg border border-brand-border"><span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" id="ws-dot"></span><span class="text-[9px] font-black uppercase text-gray-500" id="ws-text" data-i18n="ws-disconnected">Disconnected</span></div>`);
-
-                async function fetchAndPopulateSymbols() {
-                    const marketEl = document.getElementById("market");
-                    const coinList = document.getElementById('coin-list');
-                    
-                    if (coinList) coinList.innerHTML = '';
-
-                    const market = marketEl ? marketEl.value : 'spot';
-                    
-                    const url = market === 'futures' 
-                        ? 'https://fapi.binance.com/fapi/v1/exchangeInfo' 
-                        : 'https://api.binance.com/api/v3/exchangeInfo';
-                    
-                    try {
-                        const response = await fetch(url);
-                        const data = await response.json();
-                        if (!document.getElementById('coin-list')) return;
-
-                        const symbols = data.symbols || [];
-                        let usdtSymbols = [];
-
-                        if (market === 'futures') {
-                            usdtSymbols = symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && s.contractType === 'PERPETUAL').map(s => s.symbol);
-                        } else {
-                            usdtSymbols = symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && !s.symbol.endsWith('UP') && !s.symbol.endsWith('DOWN') && !s.symbol.endsWith('BEAR') && !s.symbol.endsWith('BULL')).map(s => s.symbol);
-                        }
-
-                        usdtSymbols.sort().forEach(symbol => {
-                            const option = document.createElement('option');
-                            option.value = symbol;
-                            coinList.appendChild(option);
-                        });
-                    } catch (error) {
-                        console.error("Failed to fetch symbol list:", error);
-                    }
-                }
-
-                document.addEventListener('DOMContentLoaded', () => {
-                    const marketEl = document.getElementById("market");
-                    const intervalEl = document.getElementById("interval");
-
-                    window.syncControlsAndFetch = function() {
-                        if (!marketEl || !intervalEl) return;
-                        
-                        const isFutures = marketEl.value === 'futures';
-                        const option1s = intervalEl.querySelector('option[value="1s"]');
-
-                        if (isFutures) {
-                            if (option1s) option1s.style.display = 'none';
-                            if (intervalEl.value === '1s') intervalEl.value = '1m';
-                        } else {
-                            if (option1s) option1s.style.display = 'block';
-                        }
-
-                        fetchAndPopulateSymbols();
-                    }
-
-                    syncControlsAndFetch();
-                });
-            })();
-            </script>
-
-            <script>
-            (function() {
-                const currentScript = document.currentScript;
-                if (!currentScript) return;
-
-                const chartHTML = `
-                <div id="chart-container" class="flex flex-col gap-2">
-                    <div id="chart-wrapper" class="relative w-full h-[500px] bg-[#05070a] border border-brand-border rounded-xl overflow-hidden">
-                        <canvas id="chart" class="block w-full h-full cursor-crosshair"></canvas>
-                    </div>
-                    <div id="rsi-chart-wrapper" class="relative w-full h-[150px] bg-[#05070a] border border-brand-border rounded-xl overflow-hidden">
-                        <div data-i18n="rsi-label" class="absolute top-2 left-4 text-[10px] font-bold text-gray-500 uppercase">RSI (14)</div>
-                        <canvas id="rsi-chart" class="block w-full h-full cursor-crosshair"></canvas>
-                    </div>
+            <!-- Divergence explanation -->
+            <div class="expl-section">
+                <div class="expl-title">
+                    <i class="fas fa-info-circle"></i>
+                    <span data-i18n="div-expl-title">What is Divergence?</span>
                 </div>
-                `;
-                currentScript.insertAdjacentHTML('beforebegin', chartHTML);
-
-                const explanationHTML = `
-                <div class="mt-8 bg-brand-dark-blue border border-brand-border rounded-xl p-6">
-                    <h3 data-i18n="div-expl-title" class="text-lg font-bold text-brand-gold mb-4 flex items-center">
-                        <i class="fas fa-lightbulb mr-3"></i> Улаан/Ногоон шугам гэж юу вэ? (Зөрүү)
-                    </h3>
-                    <div class="space-y-4 text-sm text-gray-400">
-                        <div class="flex items-start gap-4">
-                            <div class="w-1 h-12 bg-green-500 rounded-full mt-1 shrink-0"></div>
-                            <div>
-                                <strong data-i18n="div-bull-title" class="text-green-400">Өсөх зөрүү (Ногоон шугам)</strong>
-                                <p data-i18n="div-bull-desc" class="text-xs mt-1">Энэ нь үнэ шинэ доод цэгт хүрсэн ч RSI индикатор эсрэгээрээ дээшилж байх үед гарч ирдэг. Энэ нь уналтын эрч суларч, удахгүй үнэ өсөлт рүү эргэж магадгүйг илтгэнэ. Энэ бол 'авах' боломжит дохио юм.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="div-card">
+                        <div class="div-card-bar bull"></div>
+                        <div>
+                            <div class="div-card-title bull" data-i18n="div-bull-title">Bullish Divergence — Green Line</div>
+                            <div class="div-card-desc" data-i18n="div-bull-desc">
+                                Price makes a lower low but RSI makes a higher low. Downward momentum is weakening — potential reversal upward. A possible buy signal.
                             </div>
                         </div>
-                        <div class="flex items-start gap-4">
-                            <div class="w-1 h-12 bg-red-500 rounded-full mt-1 shrink-0"></div>
-                            <div>
-                                <strong data-i18n="div-bear-title" class="text-red-400">Унах зөрүү (Улаан шугам)</strong>
-                                <p data-i18n="div-bear-desc" class="text-xs mt-1">Энэ нь үнэ шинэ дээд цэгт хүрсэн ч RSI индикатор эсрэгээрээ доошилж байх үед гарч ирдэг. Энэ нь өсөлтийн эрч суларч, удахгүй үнэ уналт руу эргэж магадгүйг илтгэнэ. Энэ бол 'зарах' боломжит дохио юм.</p>
+                    </div>
+                    <div class="div-card">
+                        <div class="div-card-bar bear"></div>
+                        <div>
+                            <div class="div-card-title bear" data-i18n="div-bear-title">Bearish Divergence — Red Line</div>
+                            <div class="div-card-desc" data-i18n="div-bear-desc">
+                                Price makes a higher high but RSI makes a lower high. Upward momentum is weakening — potential reversal downward. A possible sell signal.
                             </div>
                         </div>
                     </div>
                 </div>
-                `;
-                document.getElementById('chart-container').insertAdjacentHTML('afterend', explanationHTML);
-            })();
+            </div>
 
-            window.dispatchChartUpdate = function() { /* Placeholder */ }
-
-            document.addEventListener('DOMContentLoaded', () => {
-                const canvas = document.getElementById("chart");
-                const rsiCanvas = document.getElementById("rsi-chart");
-                if (!canvas) return;
-                
-                const ctx = canvas.getContext("2d");
-                let socket;
-                
-                const marketEl = document.getElementById("market");
-                const intervalEl = document.getElementById("interval");
-                const coinEl = document.getElementById("coin");
-
-                let symbol = coinEl?.value.toUpperCase() || "BTCUSDT";
-                let interval = intervalEl?.value || "1m";
-                let allData = [];
-                let visibleCount = 80;
-                let offset = 0;
-                const minVisible = 20, maxVisible = 200;
-                let mouse = { x:null, y:null }, dragging = false, lastX = 0;
-                let priceScale = 1, priceOffset = 0, draggingPrice = false, lastY = 0, lastPriceRange = 0, lastChartHeight = 0;
-
-                const rsiCtx = rsiCanvas.getContext("2d");
-                let rsiValues = [];
-
-                function resize() {
-                    if (canvas.parentElement) {
-                        canvas.width = canvas.parentElement.clientWidth;
-                        canvas.height = canvas.parentElement.clientHeight;
-                        rsiCanvas.width = rsiCanvas.parentElement.clientWidth;
-                        rsiCanvas.height = rsiCanvas.parentElement.clientHeight;
-                    }
-                    draw();
-                }
-                
-                window.addEventListener("resize", resize);
-                setTimeout(resize, 100);
-
-                function calculateRSI(closes, period = 14) {
-                    const rsi = new Array(closes.length).fill(null);
-                    if (closes.length <= period) return rsi;
-                    let gains = 0, losses = 0;
-                    for (let i = 1; i <= period; i++) {
-                        const change = closes[i] - closes[i - 1];
-                        if (change >= 0) gains += change; else losses -= change;
-                    }
-                    let avgGain = gains / period, avgLoss = losses / period;
-                    rsi[period] = 100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss));
-                    for (let i = period + 1; i < closes.length; i++) {
-                        const change = closes[i] - closes[i - 1];
-                        avgGain = (avgGain * (period - 1) + (change > 0 ? change : 0)) / period;
-                        avgLoss = (avgLoss * (period - 1) + (change < 0 ? -change : 0)) / period;
-                        rsi[i] = 100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss));
-                    }
-                    return rsi;
-                }
-
-                function findPivots(data, lookback) {
-                    const highs = [], lows = [];
-                    if (!data || data.length < lookback * 2 + 1) return { highs, lows };
-                    for (let i = lookback; i < data.length - lookback; i++) {
-                        const window = data.slice(i - lookback, i + lookback + 1);
-                        if (window.every(val => val === null || data[i] >= val) && data[i] !== null) highs.push({ index: i, value: data[i] });
-                        if (window.every(val => val === null || data[i] <= val) && data[i] !== null) lows.push({ index: i, value: data[i] });
-                    }
-                    return { highs, lows };
-                }
-
-                function findDivergences(priceData, rsiData, lookback = 5) {
-                    const priceCloses = priceData.map(d => d[4]);
-                    const pricePivots = findPivots(priceCloses, lookback);
-                    const rsiPivots = findPivots(rsiData, lookback);
-                    const divergences = [];
-                    if (pricePivots.lows.length >= 2 && rsiPivots.lows.length >= 2) {
-                        for (let i = pricePivots.lows.length - 1; i > 0; i--) {
-                            const pLow2 = pricePivots.lows[i], pLow1 = pricePivots.lows[i - 1];
-                            const rsiLow2 = rsiPivots.lows.find(rl => Math.abs(rl.index - pLow2.index) <= 2);
-                            const rsiLow1 = rsiPivots.lows.find(rl => Math.abs(rl.index - pLow1.index) <= 2);
-                            if (rsiLow1 && rsiLow2 && pLow2.value < pLow1.value && rsiLow2.value > rsiLow1.value) {
-                                divergences.push({ type: 'bullish', p1: pLow1, p2: pLow2, r1: rsiLow1, r2: rsiLow2 });
-                            }
-                        }
-                    }
-                    if (pricePivots.highs.length >= 2 && rsiPivots.highs.length >= 2) {
-                        for (let i = pricePivots.highs.length - 1; i > 0; i--) {
-                            const pHigh2 = pricePivots.highs[i], pHigh1 = pricePivots.highs[i - 1];
-                            const rsiHigh2 = rsiPivots.highs.find(rh => Math.abs(rh.index - pHigh2.index) <= 2);
-                            const rsiHigh1 = rsiPivots.highs.find(rh => Math.abs(rh.index - pHigh1.index) <= 2);
-                            if (rsiHigh1 && rsiHigh2 && pHigh2.value > pHigh1.value && rsiHigh2.value < rsiHigh1.value) {
-                                divergences.push({ type: 'bearish', p1: pHigh1, p2: pHigh2, r1: rsiHigh1, r2: rsiHigh2 });
-                            }
-                        }
-                    }
-                    return divergences;
-                }
-
-                function formatPrice(price) {
-                    if (price >= 100) return price.toFixed(2);
-                    if (price >= 1) return price.toFixed(4);
-                    if (price >= 0.001) return price.toFixed(6);
-                    return price.toPrecision(4);
-                }
-
-                async function fetchCandles() {
-                    if (!marketEl || !coinEl) return;
-                    if (!symbol) symbol = "BTCUSDT";
-                    let url = marketEl.value === "futures" ? `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=500` : `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=500`;
-                    try {
-                        const res = await fetch(url);
-                        if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                        allData = (await res.json()).map(d => [Number(d[0]), Number(d[1]), Number(d[2]), Number(d[3]), Number(d[4]), Number(d[5])]);
-                        rsiValues = calculateRSI(allData.map(d => d[4]));
-                        draw();
-                        dispatchChartUpdate();
-                        startWebSocket();
-                    } catch (e) {
-                        console.error("Error fetching candles:", e);
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        ctx.fillStyle = "red"; ctx.font = "16px Arial"; ctx.textAlign = "center";
-                        const lang = localStorage.getItem('lang') || 'en';
-                        const errorText = window.translations[lang]['error-fetching'] || 'Error fetching data:';
-                        ctx.fillText(`${errorText} ${e.message}`, canvas.width / 2, canvas.height / 2);
-                        if (socket) { socket.onclose = null; socket.close(); socket = null; }
-                    }
-                }
-
-                function draw() {
-                    if (!allData || !allData.length) return;
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    rsiCtx.clearRect(0, 0, rsiCanvas.width, rsiCanvas.height);
-                    const padding = 40, priceScaleWidth = 80, timeScaleHeight = 30, chartHeight = canvas.height - padding * 2 - timeScaleHeight;
-                    lastChartHeight = chartHeight;
-                    const chartWidth = canvas.width - padding * 2 - priceScaleWidth;
-                    const end = allData.length - offset, start = Math.max(0, end - visibleCount), data = allData.slice(start, end);
-                    if (!data.length) return;
-                    const prices = data.flatMap(d => [d[2], d[3]]);
-                    let maxPrice = Math.max(...prices), minPrice = Math.min(...prices);
-                    if (maxPrice === minPrice) { maxPrice += maxPrice * 0.001; minPrice -= minPrice * 0.001; }
-                    if (priceScale !== 1) { const mid = (maxPrice + minPrice) / 2, halfRange = (maxPrice - minPrice) / 2; maxPrice = mid + halfRange * priceScale; minPrice = mid - halfRange * priceScale; }
-                    lastPriceRange = maxPrice - minPrice;
-                    maxPrice += priceOffset; minPrice += priceOffset;
-                    const priceToY = p => padding + (maxPrice - p) / (maxPrice - minPrice) * chartHeight;
-                    const yToPrice = y => maxPrice - ((y - padding) / chartHeight) * (maxPrice - minPrice);
-                    const candleWidth = chartWidth / data.length;
-                    ctx.font = "12px Arial"; ctx.strokeStyle = "#1f2630"; ctx.fillStyle = "#aaa";
-                    for (let i = 0; i <= 6; i++) { const price = minPrice + (i / 6) * (maxPrice - minPrice), y = priceToY(price); ctx.beginPath(); ctx.moveTo(padding, y); ctx.lineTo(padding + chartWidth, y); ctx.stroke(); ctx.fillText(formatPrice(price), padding + chartWidth + 5, y + 4); }
-                    const numTicks = Math.max(2, Math.floor(chartWidth / 100)), step = Math.ceil(data.length / numTicks);
-                    ctx.textAlign = "center";
-                    for (let i = 0; i < data.length; i += step) { const x = padding + i * candleWidth + candleWidth / 2, ts = data[i][0], date = new Date(ts); let label = interval.endsWith('d') || interval.endsWith('w') || interval.endsWith('M') ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) : date.getHours().toString().padStart(2, '0') + ':' + date.getMinutes().toString().padStart(2, '0'); ctx.strokeStyle = "#1f2630"; ctx.beginPath(); ctx.moveTo(x, padding); ctx.lineTo(x, padding + chartHeight); ctx.stroke(); ctx.fillStyle = "#aaa"; ctx.fillText(label, x, padding + chartHeight + 20); }
-                    ctx.textAlign = "left";
-                    data.forEach((d, i) => { const [o, h, l, c] = [d[1], d[2], d[3], d[4]], x = padding + i * candleWidth, yO = priceToY(o), yC = priceToY(c), yH = priceToY(h), yL = priceToY(l), bull = c >= o; const grd = ctx.createLinearGradient(x, yH, x, yL); if (bull) { grd.addColorStop(0, "#3ee69b"); grd.addColorStop(1, "#0ecb81"); } else { grd.addColorStop(0, "#ffffff"); grd.addColorStop(1, "#ffffff"); } ctx.fillStyle = grd; ctx.strokeStyle = bull ? "#0ecb81" : "#ffffff"; ctx.shadowColor = bull ? "#0ecb81" : "#ffffff"; ctx.shadowBlur = 1; ctx.beginPath(); ctx.moveTo(x + candleWidth / 2, yH); ctx.lineTo(x + candleWidth / 2, yL); ctx.stroke(); ctx.fillRect(x + candleWidth * 0.2, Math.min(yO, yC), candleWidth * 0.6, Math.max(1, Math.abs(yO - yC))); ctx.shadowBlur = 0; });
-                    const lastClose = data[data.length - 1][4], yLast = priceToY(lastClose);
-                    ctx.setLineDash([5, 5]); ctx.strokeStyle = "#f0b90b"; ctx.beginPath(); ctx.moveTo(padding, yLast); ctx.lineTo(padding + chartWidth, yLast); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = "#f0b90b"; ctx.fillText(formatPrice(lastClose), padding + chartWidth + 5, yLast - 4);
-                    if (mouse.x && mouse.y && mouse.x > padding && mouse.x < padding + chartWidth && mouse.y > padding && mouse.y < padding + chartHeight) { const index = Math.floor((mouse.x - padding) / candleWidth), candle = data[index]; if (candle) { const candleX = padding + index * candleWidth + candleWidth / 2; ctx.strokeStyle = "#888"; ctx.beginPath(); ctx.moveTo(candleX, padding); ctx.lineTo(candleX, padding + chartHeight); ctx.stroke(); ctx.beginPath(); ctx.moveTo(padding, mouse.y); ctx.lineTo(padding + chartWidth, mouse.y); ctx.stroke(); const price = yToPrice(mouse.y); ctx.fillStyle = "#111"; ctx.fillRect(padding + chartWidth, mouse.y - 10, priceScaleWidth, 20); ctx.fillStyle = "#fff"; ctx.fillText(formatPrice(price), padding + chartWidth + 5, mouse.y + 4); } }
-                    const divergences = findDivergences(allData, rsiValues, 5);
-                    divergences.forEach(div => { const startIdx = Math.max(0, allData.length - visibleCount - offset), p1VisibleIdx = div.p1.index - startIdx, p2VisibleIdx = div.p2.index - startIdx; if (p1VisibleIdx >= 0 && p2VisibleIdx < visibleCount) { const p1x = padding + p1VisibleIdx * candleWidth + candleWidth / 2, p2x = padding + p2VisibleIdx * candleWidth + candleWidth / 2, p1y = priceToY(div.p1.value), p2y = priceToY(div.p2.value); ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.strokeStyle = div.type === 'bullish' ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)'; ctx.lineWidth = 2; ctx.stroke(); const lookForward = 10, startIndex = div.p2.index + 1, endIndex = Math.min(startIndex + lookForward, allData.length), subsequentCandles = allData.slice(startIndex, endIndex); if (subsequentCandles.length > 0) { let targetIndex, targetPrice; if (div.type === 'bullish') { let highestHigh = -1; subsequentCandles.forEach((candle, i) => { const high = candle[2]; if (high > highestHigh) { highestHigh = high; targetIndex = startIndex + i; targetPrice = highestHigh; } }); } else { let lowestLow = Infinity; subsequentCandles.forEach((candle, i) => { const low = candle[3]; if (low < lowestLow) { lowestLow = low; targetIndex = startIndex + i; targetPrice = lowestLow; } }); } if (targetIndex !== undefined) { const targetVisibleIdx = targetIndex - startIdx, targetX = padding + targetVisibleIdx * candleWidth + candleWidth / 2, targetY = priceToY(targetPrice); drawArrow(ctx, p2x, p2y, targetX, targetY, div.type === 'bullish' ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)'); } } } });
-                    const rsiChartHeight = rsiCanvas.height, rsiChartWidth = rsiCanvas.width - padding * 2 - priceScaleWidth, rsiCandleWidth = rsiChartWidth / data.length;
-                    rsiCtx.strokeStyle = "#1f2630"; rsiCtx.fillStyle = "#aaa"; rsiCtx.font = "10px Arial";
-                    [30, 50, 70].forEach(level => { const y = rsiChartHeight - (level / 100 * rsiChartHeight); rsiCtx.beginPath(); rsiCtx.moveTo(padding, y); rsiCtx.lineTo(padding + rsiChartWidth, y); rsiCtx.stroke(); rsiCtx.fillText(level, padding + rsiChartWidth + 5, y + 4); });
-                    rsiCtx.beginPath(); rsiCtx.strokeStyle = "#c5a059"; rsiCtx.lineWidth = 1.5; let firstPoint = true;
-                    for (let i = 0; i < data.length; i++) { const rsiVal = rsiValues[start + i]; if (rsiVal !== null) { const x = padding + i * rsiCandleWidth + rsiCandleWidth / 2, y = rsiChartHeight - (rsiVal / 100 * rsiChartHeight); if (firstPoint) { rsiCtx.moveTo(x, y); firstPoint = false; } else { rsiCtx.lineTo(x, y); } } }
-                    rsiCtx.stroke();
-                    divergences.forEach(div => { const startIdx = Math.max(0, allData.length - visibleCount - offset); const r1x = padding + (div.r1.index - startIdx) * rsiCandleWidth + rsiCandleWidth / 2, r2x = padding + (div.r2.index - startIdx) * rsiCandleWidth + rsiCandleWidth / 2, r1y = rsiChartHeight - (div.r1.value / 100 * rsiChartHeight), r2y = rsiChartHeight - (div.r2.value / 100 * rsiChartHeight); rsiCtx.beginPath(); rsiCtx.moveTo(r1x, r1y); rsiCtx.lineTo(r2x, r2y); rsiCtx.strokeStyle = div.type === 'bullish' ? 'rgba(16, 185, 129, 0.8)' : 'rgba(239, 68, 68, 0.8)'; rsiCtx.lineWidth = 2; rsiCtx.stroke(); });
-                }
-
-                function drawArrow(ctx, fromx, fromy, tox, toy, color) {
-                    const headlen = 10, dx = tox - fromx, dy = toy - fromy, angle = Math.atan2(dy, dx);
-                    ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(fromx, fromy); ctx.lineTo(tox, toy); ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6)); ctx.moveTo(tox, toy); ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6)); ctx.stroke(); ctx.restore();
-                }
-
-                function startWebSocket() {
-                    if (socket) { socket.onclose = null; socket.close(); }
-                    let currentCoin = coinEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || "BTCUSDT";
-                    const wsUrl = `wss://stream.binance.com/ws/${currentCoin.toLowerCase()}@kline_1m`;
-                    socket = new WebSocket(wsUrl);
-                    const dot = document.getElementById('ws-dot'), text = document.getElementById('ws-text');
-                    const lang = localStorage.getItem('lang') || 'en';
-                    const t = window.translations[lang];
-                    socket.onopen = () => { if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"; if (text) { text.innerText = `${marketEl.value.toUpperCase()} ${t['ws-live']}`; text.className = "text-[9px] font-black uppercase text-green-500"; } };
-                    socket.onerror = () => { if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-red-500"; if (text) text.innerText = t['ws-error']; };
-                    socket.onclose = () => { if (dot) dot.className = "w-1.5 h-1.5 rounded-full bg-gray-600"; if (text) text.innerText = t['ws-offline']; };
-                    socket.onmessage = e => { const res = JSON.parse(e.data); if (res.k) { const k = res.k, currentCandle = [k.t, Number(k.o), Number(k.h), Number(k.l), Number(k.c), Number(k.v)]; if (allData && allData.length > 0) { const lastCandle = allData[allData.length - 1]; if (lastCandle && lastCandle[0] === currentCandle[0]) { allData[allData.length - 1] = currentCandle; } else { allData.push(currentCandle); if (allData.length > 500) allData.shift(); } rsiValues = calculateRSI(allData.map(d => d[4])); draw(); if (typeof window.dispatchChartUpdate === 'function') window.dispatchChartUpdate(); } } };
-                }
-
-                let updateTimer = null;
-                const triggerAutoUpdate = () => {
-                    if (updateTimer) clearTimeout(updateTimer);
-                    updateTimer = setTimeout(() => {
-                        if (!coinEl || !intervalEl || !marketEl) return;
-                        if (typeof window.syncControlsAndFetch === 'function') window.syncControlsAndFetch();
-                        interval = intervalEl.value;
-                        symbol = coinEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || "BTCUSDT";
-                        if (socket) { socket.onclose = null; socket.close(); }
-                        fetchCandles();
-                    }, 300);
-                };
-
-                if (marketEl) marketEl.addEventListener("change", triggerAutoUpdate);
-                if (intervalEl) intervalEl.addEventListener("change", triggerAutoUpdate);
-                if (coinEl) { coinEl.addEventListener("change", triggerAutoUpdate); coinEl.addEventListener("keydown", (e) => { if (e.key === "Enter") triggerAutoUpdate(); }); }
-                canvas.addEventListener("mousemove", e => { const rect = canvas.getBoundingClientRect(); mouse.x = e.clientX - rect.left; mouse.y = e.clientY - rect.top; if (draggingPrice) { const dy = e.clientY - lastY; lastY = e.clientY; priceScale *= (1 + dy * 0.005); priceScale = Math.max(0.1, Math.min(priceScale, 10)); draw(); return; } if (dragging) { const dx = e.clientX - lastX; const move = Math.round(dx / 10); offset = Math.max(0, Math.min(allData.length - visibleCount, offset + move)); lastX = e.clientX; const dy = e.clientY - lastY; if (lastChartHeight > 0) { const pricePerPixel = lastPriceRange / lastChartHeight; priceOffset += dy * pricePerPixel; } lastY = e.clientY; } const padding = 40, priceScaleWidth = 80; if (mouse.x > canvas.width - padding - priceScaleWidth) { canvas.style.cursor = "ns-resize"; } else { canvas.style.cursor = "crosshair"; } draw(); });
-                canvas.addEventListener("mousedown", e => { const padding = 40, priceScaleWidth = 80, scaleStartX = canvas.width - padding - priceScaleWidth; if (mouse.x > scaleStartX) { draggingPrice = true; lastY = e.clientY; canvas.style.cursor = "ns-resize"; } else { dragging = true; lastX = e.clientX; lastY = e.clientY; } });
-                canvas.addEventListener("mouseup", () => { dragging = false; draggingPrice = false; canvas.style.cursor = "crosshair"; });
-                canvas.addEventListener("mouseleave", () => { dragging = false; draggingPrice = false; mouse.x = null; canvas.style.cursor = "default"; draw(); });
-                canvas.addEventListener("dblclick", () => { priceScale = 1; priceOffset = 0; draw(); });
-                canvas.addEventListener("wheel", e => { e.preventDefault(); visibleCount += e.deltaY > 0 ? 10 : -10; visibleCount = Math.max(minVisible, Math.min(maxVisible, visibleCount)); offset = Math.min(offset, allData.length - visibleCount); draw(); }, { passive:false });
-
-                fetchCandles();
-            });
-            </script>
-            
         </div>
     </main>
 
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
+
+    <!-- ── Chart engine ────────────────────────────────── -->
+    <script>
+    (function () {
+        'use strict';
+
+        /* ── DOM refs ──────────────────────────────────────── */
+        const marketEl   = document.getElementById('market');
+        const intervalEl = document.getElementById('interval');
+        const coinEl     = document.getElementById('coin');
+        const coinList   = document.getElementById('coin-list');
+
+        const canvas    = document.getElementById('chart');
+        const rsiCanvas = document.getElementById('rsi-chart');
+        const ctx       = canvas.getContext('2d');
+        const rsiCtx    = rsiCanvas.getContext('2d');
+
+        const wsDot   = document.getElementById('ws-dot');
+        const wsText  = document.getElementById('ws-text');
+        const tooltip = document.getElementById('chart-tooltip');
+
+        const statSymbol = document.getElementById('stat-symbol');
+        const statPrice  = document.getElementById('stat-price');
+        const statChange = document.getElementById('stat-change');
+        const statDivs   = document.getElementById('stat-divs');
+        const symLabel   = document.getElementById('chart-symbol-label');
+
+        /* ── State ─────────────────────────────────────────── */
+        let allData    = [];
+        let rsiValues  = [];
+        let socket     = null;
+
+        let visibleCount = 100;
+        let offset       = 0;
+        const MIN_VISIBLE = 20;
+        const MAX_VISIBLE = 300;
+
+        let mouse        = { x: null, y: null };
+        let dragging     = false;
+        let lastX        = 0, lastY = 0;
+        let priceScale   = 1;
+        let priceOffset  = 0;
+        let draggingPrice = false;
+        let lastPriceRange = 0;
+        let lastChartHeight = 0;
+
+        const PAD   = 8;
+        const PRICE_W = 72;
+        const TIME_H  = 24;
+
+        /* ── Helpers ───────────────────────────────────────── */
+        function t(key) {
+            const lang = localStorage.getItem('lang') || 'en';
+            return (window.translations?.[lang]?.[key]) || key;
+        }
+
+        function formatPrice(p) {
+            if (!p && p !== 0) return '—';
+            if (p >= 1000) return p.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (p >= 10)   return p.toFixed(3);
+            if (p >= 1)    return p.toFixed(4);
+            if (p >= 0.01) return p.toFixed(5);
+            if (p >= 0.001)return p.toFixed(6);
+            return p.toPrecision(4);
+        }
+
+        function formatLabel(ts) {
+            const iv = intervalEl.value;
+            const d = new Date(ts);
+            if (iv.endsWith('d') || iv.endsWith('w') || iv === '1M') {
+                return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            }
+            return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+        }
+
+        /* ── RSI calculation ───────────────────────────────── */
+        function calculateRSI(closes, period = 14) {
+            const rsi = new Array(closes.length).fill(null);
+            if (closes.length <= period) return rsi;
+            let gains = 0, losses = 0;
+            for (let i = 1; i <= period; i++) {
+                const ch = closes[i] - closes[i - 1];
+                if (ch >= 0) gains += ch; else losses -= ch;
+            }
+            let avgG = gains / period, avgL = losses / period;
+            rsi[period] = 100 - 100 / (1 + (avgL === 0 ? 1e9 : avgG / avgL));
+            for (let i = period + 1; i < closes.length; i++) {
+                const ch = closes[i] - closes[i - 1];
+                avgG = (avgG * (period - 1) + Math.max(ch, 0)) / period;
+                avgL = (avgL * (period - 1) + Math.max(-ch, 0)) / period;
+                rsi[i] = 100 - 100 / (1 + (avgL === 0 ? 1e9 : avgG / avgL));
+            }
+            return rsi;
+        }
+
+        /* ── Pivot detection ───────────────────────────────── */
+        function findPivots(arr, lb) {
+            const highs = [], lows = [];
+            for (let i = lb; i < arr.length - lb; i++) {
+                if (arr[i] === null) continue;
+                const slice = arr.slice(i - lb, i + lb + 1).filter(v => v !== null);
+                if (slice.every(v => arr[i] >= v)) highs.push({ index: i, value: arr[i] });
+                if (slice.every(v => arr[i] <= v)) lows.push({ index: i, value: arr[i] });
+            }
+            return { highs, lows };
+        }
+
+        /* ── Divergence detection ──────────────────────────── */
+        function findDivergences(priceData, rsiData, lb = 5) {
+            const closes = priceData.map(d => d[4]);
+            const pp = findPivots(closes, lb);
+            const rp = findPivots(rsiData, lb);
+            const divs = [];
+
+            /* Bullish */
+            for (let i = pp.lows.length - 1; i > 0; i--) {
+                const pL2 = pp.lows[i], pL1 = pp.lows[i - 1];
+                const rL2 = rp.lows.find(r => Math.abs(r.index - pL2.index) <= 3);
+                const rL1 = rp.lows.find(r => Math.abs(r.index - pL1.index) <= 3);
+                if (rL1 && rL2 && pL2.value < pL1.value && rL2.value > rL1.value) {
+                    divs.push({ type: 'bullish', p1: pL1, p2: pL2, r1: rL1, r2: rL2 });
+                }
+            }
+            /* Bearish */
+            for (let i = pp.highs.length - 1; i > 0; i--) {
+                const pH2 = pp.highs[i], pH1 = pp.highs[i - 1];
+                const rH2 = rp.highs.find(r => Math.abs(r.index - pH2.index) <= 3);
+                const rH1 = rp.highs.find(r => Math.abs(r.index - pH1.index) <= 3);
+                if (rH1 && rH2 && pH2.value > pH1.value && rH2.value < rH1.value) {
+                    divs.push({ type: 'bearish', p1: pH1, p2: pH2, r1: rH1, r2: rH2 });
+                }
+            }
+            return divs;
+        }
+
+        /* ── Draw arrow ────────────────────────────────────── */
+        function drawArrow(c, fx, fy, tx, ty, color) {
+            const hl = 9, angle = Math.atan2(ty - fy, tx - fx);
+            c.save();
+            c.strokeStyle = color;
+            c.lineWidth = 1.5;
+            c.setLineDash([]);
+            c.beginPath();
+            c.moveTo(fx, fy);
+            c.lineTo(tx, ty);
+            c.lineTo(tx - hl * Math.cos(angle - Math.PI / 6), ty - hl * Math.sin(angle - Math.PI / 6));
+            c.moveTo(tx, ty);
+            c.lineTo(tx - hl * Math.cos(angle + Math.PI / 6), ty - hl * Math.sin(angle + Math.PI / 6));
+            c.stroke();
+            c.restore();
+        }
+
+        /* ── Resize ────────────────────────────────────────── */
+        function resize() {
+            const setSize = (c) => {
+                const r = c.parentElement.getBoundingClientRect();
+                c.width  = r.width;
+                c.height = r.height;
+            };
+            setSize(canvas);
+            setSize(rsiCanvas);
+            draw();
+        }
+        window.addEventListener('resize', () => { clearTimeout(resize._t); resize._t = setTimeout(resize, 60); });
+
+        /* ── Main draw ─────────────────────────────────────── */
+        function draw() {
+            if (!allData || !allData.length) return;
+
+            const W  = canvas.width, H = canvas.height;
+            const cW = W - PAD * 2 - PRICE_W;
+            const cH = H - PAD * 2 - TIME_H;
+            lastChartHeight = cH;
+
+            ctx.clearRect(0, 0, W, H);
+
+            const end   = allData.length - offset;
+            const start = Math.max(0, end - visibleCount);
+            const data  = allData.slice(start, end);
+            if (!data.length) return;
+
+            /* Price range */
+            const prices = data.flatMap(d => [d[2], d[3]]);
+            let maxP = Math.max(...prices), minP = Math.min(...prices);
+            if (maxP === minP) { maxP += maxP * 0.001; minP -= minP * 0.001; }
+            if (priceScale !== 1) {
+                const mid = (maxP + minP) / 2, half = (maxP - minP) / 2;
+                maxP = mid + half * priceScale;
+                minP = mid - half * priceScale;
+            }
+            lastPriceRange = maxP - minP;
+            maxP += priceOffset; minP += priceOffset;
+
+            const pToY = p => PAD + (maxP - p) / (maxP - minP) * cH;
+            const yToP = y => maxP - ((y - PAD) / cH) * (maxP - minP);
+
+            const cW_per = cW / data.length;
+
+            /* ── Grid ── */
+            ctx.lineWidth = 1;
+            const gridLines = 7;
+            for (let i = 0; i <= gridLines; i++) {
+                const p = minP + (i / gridLines) * (maxP - minP);
+                const y = pToY(p);
+                ctx.strokeStyle = 'rgba(30,38,48,0.8)';
+                ctx.beginPath();
+                ctx.moveTo(PAD, y);
+                ctx.lineTo(PAD + cW, y);
+                ctx.stroke();
+                ctx.fillStyle = '#4a5568';
+                ctx.font = '10px Inter';
+                ctx.textAlign = 'left';
+                ctx.fillText(formatPrice(p), PAD + cW + 5, y + 3);
+            }
+
+            /* ── Time axis ── */
+            const tickStep = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(cW / 90))));
+            ctx.textAlign = 'center';
+            for (let i = 0; i < data.length; i += tickStep) {
+                const x = PAD + i * cW_per + cW_per / 2;
+                ctx.strokeStyle = 'rgba(30,38,48,0.5)';
+                ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(x, PAD); ctx.lineTo(x, PAD + cH); ctx.stroke();
+                ctx.fillStyle = '#374151';
+                ctx.font = '10px Inter';
+                ctx.fillText(formatLabel(data[i][0]), x, PAD + cH + 15);
+            }
+            ctx.textAlign = 'left';
+
+            /* ── Candles ── */
+            data.forEach((d, i) => {
+                const [, o, h, l, c] = d;
+                const x  = PAD + i * cW_per;
+                const xC = x + cW_per / 2;
+                const bull = c >= o;
+
+                const yO = pToY(o), yC = pToY(c), yH = pToY(h), yL = pToY(l);
+                const bodyH = Math.max(1, Math.abs(yO - yC));
+                const bodyY = Math.min(yO, yC);
+
+                /* Wick */
+                ctx.strokeStyle = bull ? 'rgba(16,185,129,0.6)' : 'rgba(239,68,68,0.5)';
+                ctx.lineWidth = 1;
+                ctx.shadowBlur = 0;
+                ctx.beginPath();
+                ctx.moveTo(xC, yH); ctx.lineTo(xC, yL);
+                ctx.stroke();
+
+                /* Body */
+                const bw = Math.max(1, cW_per * 0.65);
+                if (bull) {
+                    ctx.fillStyle = cW_per > 4 ? '#10b981' : 'rgba(16,185,129,0.8)';
+                    ctx.shadowColor = 'rgba(16,185,129,0.25)';
+                    ctx.shadowBlur  = cW_per > 6 ? 3 : 0;
+                } else {
+                    ctx.fillStyle = cW_per > 4 ? '#ef4444' : 'rgba(239,68,68,0.8)';
+                    ctx.shadowColor = 'rgba(239,68,68,0.2)';
+                    ctx.shadowBlur  = cW_per > 6 ? 3 : 0;
+                }
+                ctx.fillRect(xC - bw / 2, bodyY, bw, bodyH);
+                ctx.shadowBlur = 0;
+            });
+
+            /* ── Last price line ── */
+            const lastC = data[data.length - 1][4];
+            const yLast = pToY(lastC);
+            const openC = data[data.length - 1][1];
+            const lineColor = lastC >= openC ? '#10b981' : '#ef4444';
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = lineColor + 'aa';
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(PAD, yLast); ctx.lineTo(PAD + cW, yLast); ctx.stroke();
+            ctx.setLineDash([]);
+            /* Price tag */
+            ctx.fillStyle = lineColor;
+            const tagW = PRICE_W - 4;
+            ctx.beginPath();
+            ctx.roundRect(PAD + cW + 2, yLast - 9, tagW, 18, 4);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 10px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText(formatPrice(lastC), PAD + cW + 2 + tagW / 2, yLast + 3.5);
+            ctx.textAlign = 'left';
+
+            /* ── Divergences on price chart ── */
+            const divs = findDivergences(allData, rsiValues, 5);
+            statDivs.textContent = divs.length;
+
+            divs.forEach(div => {
+                const startIdx = start;
+                const v1 = div.p1.index - startIdx;
+                const v2 = div.p2.index - startIdx;
+                if (v1 < 0 || v2 >= visibleCount) return;
+
+                const x1 = PAD + v1 * cW_per + cW_per / 2;
+                const x2 = PAD + v2 * cW_per + cW_per / 2;
+                const y1 = pToY(div.p1.value);
+                const y2 = pToY(div.p2.value);
+                const col = div.type === 'bullish'
+                    ? 'rgba(16,185,129,0.85)'
+                    : 'rgba(239,68,68,0.85)';
+
+                ctx.save();
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 2;
+                ctx.shadowColor = col;
+                ctx.shadowBlur  = 4;
+                ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                ctx.restore();
+
+                /* Arrow to target */
+                const fwd = 10;
+                const seg = allData.slice(div.p2.index + 1, Math.min(div.p2.index + 1 + fwd, allData.length));
+                if (seg.length) {
+                    let tIdx, tPrice;
+                    if (div.type === 'bullish') {
+                        let best = -Infinity;
+                        seg.forEach((c, i) => { if (c[2] > best) { best = c[2]; tIdx = div.p2.index + 1 + i; tPrice = best; } });
+                    } else {
+                        let best = Infinity;
+                        seg.forEach((c, i) => { if (c[3] < best) { best = c[3]; tIdx = div.p2.index + 1 + i; tPrice = best; } });
+                    }
+                    if (tIdx !== undefined) {
+                        const tv = tIdx - startIdx;
+                        if (tv >= 0 && tv < visibleCount) {
+                            drawArrow(ctx, x2, y2, PAD + tv * cW_per + cW_per / 2, pToY(tPrice), col);
+                        }
+                    }
+                }
+            });
+
+            /* ── Crosshair + tooltip ── */
+            if (mouse.x !== null && mouse.y !== null &&
+                mouse.x > PAD && mouse.x < PAD + cW &&
+                mouse.y > PAD && mouse.y < PAD + cH) {
+
+                const idx = Math.min(Math.floor((mouse.x - PAD) / cW_per), data.length - 1);
+                const candle = data[idx];
+                if (candle) {
+                    const xC = PAD + idx * cW_per + cW_per / 2;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([3, 4]);
+                    ctx.beginPath(); ctx.moveTo(xC, PAD); ctx.lineTo(xC, PAD + cH); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(PAD, mouse.y); ctx.lineTo(PAD + cW, mouse.y); ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    /* Tooltip */
+                    const rsiVal = rsiValues[start + idx];
+                    document.getElementById('tt-open').textContent  = formatPrice(candle[1]);
+                    document.getElementById('tt-high').textContent  = formatPrice(candle[2]);
+                    document.getElementById('tt-low').textContent   = formatPrice(candle[3]);
+                    document.getElementById('tt-close').textContent = formatPrice(candle[4]);
+                    document.getElementById('tt-rsi').textContent   = rsiVal ? rsiVal.toFixed(1) : '—';
+
+                    const ttEl  = tooltip;
+                    const ttW   = 130, ttH = 90;
+                    const tLeft = mouse.x + 12 + ttW > W ? mouse.x - ttW - 10 : mouse.x + 12;
+                    const tTop  = mouse.y - ttH / 2;
+                    ttEl.style.left = tLeft + 'px';
+                    ttEl.style.top  = Math.max(PAD, tTop) + 'px';
+                    ttEl.classList.add('visible');
+
+                    /* Price cursor label */
+                    const curP = yToP(mouse.y);
+                    ctx.fillStyle = 'rgba(30,38,48,0.9)';
+                    ctx.beginPath();
+                    ctx.roundRect(PAD + cW + 2, mouse.y - 9, PRICE_W - 4, 18, 4);
+                    ctx.fill();
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '10px Inter';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(formatPrice(curP), PAD + cW + 2 + (PRICE_W - 4) / 2, mouse.y + 3.5);
+                    ctx.textAlign = 'left';
+                }
+            } else {
+                tooltip.classList.remove('visible');
+            }
+
+            /* ── Update header stats ── */
+            const lc = allData[allData.length - 1];
+            const fc = allData[Math.max(0, allData.length - visibleCount)];
+            if (lc && fc) {
+                const pct = ((lc[4] - fc[1]) / fc[1]) * 100;
+                statPrice.textContent = formatPrice(lc[4]);
+                statChange.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
+                statChange.style.color = pct >= 0 ? '#10b981' : '#ef4444';
+            }
+
+            /* ── RSI chart ── */
+            drawRSI(data, start);
+        }
+
+        /* ── RSI sub-chart ─────────────────────────────────── */
+        function drawRSI(data, start) {
+            const W  = rsiCanvas.width, H = rsiCanvas.height;
+            const cW = W - PAD * 2 - PRICE_W;
+            rsiCtx.clearRect(0, 0, W, H);
+
+            const levels = [30, 50, 70];
+            const cW_per = cW / data.length;
+            const rsiY = v => H - 4 - (v / 100) * (H - 8);
+
+            /* Grid */
+            rsiCtx.font = '9px Inter';
+            rsiCtx.textAlign = 'left';
+            levels.forEach(lv => {
+                const y = rsiY(lv);
+                rsiCtx.strokeStyle = lv === 50 ? 'rgba(255,255,255,0.05)' : (lv === 30 ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)');
+                rsiCtx.lineWidth = 1;
+                rsiCtx.setLineDash(lv === 50 ? [] : [4, 4]);
+                rsiCtx.beginPath(); rsiCtx.moveTo(PAD, y); rsiCtx.lineTo(PAD + cW, y); rsiCtx.stroke();
+                rsiCtx.setLineDash([]);
+                rsiCtx.fillStyle = lv === 30 ? '#10b98166' : (lv === 70 ? '#ef444466' : '#374151');
+                rsiCtx.fillText(lv, PAD + cW + 5, y + 3);
+            });
+
+            /* RSI fill + line */
+            rsiCtx.save();
+            rsiCtx.beginPath();
+            let first = true;
+            for (let i = 0; i < data.length; i++) {
+                const v = rsiValues[start + i];
+                if (v === null) { first = true; continue; }
+                const x = PAD + i * cW_per + cW_per / 2;
+                const y = rsiY(v);
+                if (first) { rsiCtx.moveTo(x, y); first = false; } else { rsiCtx.lineTo(x, y); }
+            }
+            rsiCtx.strokeStyle = '#c5a059';
+            rsiCtx.lineWidth = 1.5;
+            rsiCtx.stroke();
+            rsiCtx.restore();
+
+            /* Divergence lines on RSI */
+            const divs = findDivergences(allData, rsiValues, 5);
+            divs.forEach(div => {
+                const v1 = div.r1.index - start;
+                const v2 = div.r2.index - start;
+                if (v1 < 0 || v2 >= data.length || v1 >= data.length || v2 < 0) return;
+
+                const x1 = PAD + v1 * cW_per + cW_per / 2;
+                const x2 = PAD + v2 * cW_per + cW_per / 2;
+                const y1 = rsiY(div.r1.value);
+                const y2 = rsiY(div.r2.value);
+                const col = div.type === 'bullish' ? 'rgba(16,185,129,0.85)' : 'rgba(239,68,68,0.85)';
+
+                rsiCtx.save();
+                rsiCtx.strokeStyle = col;
+                rsiCtx.lineWidth = 2;
+                rsiCtx.shadowColor = col;
+                rsiCtx.shadowBlur  = 4;
+                rsiCtx.beginPath(); rsiCtx.moveTo(x1, y1); rsiCtx.lineTo(x2, y2); rsiCtx.stroke();
+                rsiCtx.restore();
+            });
+
+            /* RSI crosshair label */
+            if (mouse.x !== null && mouse.y !== null) {
+                const W2 = rsiCanvas.width, cW2 = W2 - PAD * 2 - PRICE_W;
+                const cW_per2 = cW2 / data.length;
+                const idx = Math.min(Math.floor((mouse.x - PAD) / cW_per2), data.length - 1);
+                if (idx >= 0) {
+                    const v = rsiValues[start + idx];
+                    if (v !== null) {
+                        const x = PAD + idx * cW_per2 + cW_per2 / 2;
+                        const y = rsiY(v);
+                        rsiCtx.beginPath();
+                        rsiCtx.arc(x, y, 3, 0, Math.PI * 2);
+                        rsiCtx.fillStyle = '#c5a059';
+                        rsiCtx.fill();
+                    }
+                }
+            }
+        }
+
+        /* ── Fetch symbols ─────────────────────────────────── */
+        async function fetchSymbols() {
+            coinList.innerHTML = '';
+            const isFut = marketEl.value === 'futures';
+            const url = isFut
+                ? 'https://fapi.binance.com/fapi/v1/exchangeInfo'
+                : 'https://api.binance.com/api/v3/exchangeInfo';
+            try {
+                const r = await fetch(url);
+                const d = await r.json();
+                const syms = isFut
+                    ? d.symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && s.contractType === 'PERPETUAL').map(s => s.symbol)
+                    : d.symbols.filter(s => s.quoteAsset === 'USDT' && s.status === 'TRADING' && !/UP$|DOWN$|BEAR$|BULL$/.test(s.symbol)).map(s => s.symbol);
+                syms.sort().forEach(sym => {
+                    const opt = document.createElement('option');
+                    opt.value = sym;
+                    coinList.appendChild(opt);
+                });
+            } catch (e) { console.error('fetchSymbols failed', e); }
+        }
+
+        /* ── Fetch candles ─────────────────────────────────── */
+        async function fetchCandles() {
+            const sym = coinEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'BTCUSDT';
+            const iv  = intervalEl.value;
+            const url = marketEl.value === 'futures'
+                ? `https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${iv}&limit=500`
+                : `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${iv}&limit=500`;
+            try {
+                const res  = await fetch(url);
+                if (!res.ok) throw new Error(res.status);
+                const raw  = await res.json();
+                allData    = raw.map(d => [+d[0],+d[1],+d[2],+d[3],+d[4],+d[5]]);
+                rsiValues  = calculateRSI(allData.map(d => d[4]));
+                symLabel.textContent   = sym;
+                statSymbol.textContent = sym;
+                resize();
+                connectWS(sym, iv);
+            } catch (e) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ef4444';
+                ctx.font = '14px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(t('error-fetching') + ' ' + e.message, canvas.width / 2, canvas.height / 2);
+                if (socket) { socket.onclose = null; socket.close(); socket = null; }
+            }
+        }
+
+        /* ── WebSocket ─────────────────────────────────────── */
+        function setWS(state) {
+            if (state === 'live') {
+                wsDot.className = 'ws-dot live';
+                wsText.className = 'ws-text live';
+                wsText.textContent = marketEl.value.toUpperCase() + ' ' + t('ws-live');
+            } else if (state === 'error') {
+                wsDot.className = 'ws-dot error';
+                wsText.className = 'ws-text error';
+                wsText.textContent = t('ws-error');
+            } else {
+                wsDot.className = 'ws-dot';
+                wsText.className = 'ws-text';
+                wsText.textContent = t(state === 'offline' ? 'ws-offline' : 'ws-disconnected');
+            }
+        }
+
+        function connectWS(sym, iv) {
+            if (socket) { socket.onclose = null; socket.close(); }
+            setWS('disconnected');
+            const stream = marketEl.value === 'futures'
+                ? `wss://fstream.binance.com/ws/${sym.toLowerCase()}@kline_${iv}`
+                : `wss://stream.binance.com/ws/${sym.toLowerCase()}@kline_${iv}`;
+            socket = new WebSocket(stream);
+            socket.onopen  = () => setWS('live');
+            socket.onerror = () => setWS('error');
+            socket.onclose = () => setWS('offline');
+            socket.onmessage = e => {
+                const msg = JSON.parse(e.data);
+                if (!msg.k) return;
+                const k = msg.k;
+                const bar = [+k.t, +k.o, +k.h, +k.l, +k.c, +k.v];
+                if (!allData.length) return;
+                if (allData[allData.length - 1][0] === bar[0]) {
+                    allData[allData.length - 1] = bar;
+                } else {
+                    allData.push(bar);
+                    if (allData.length > 500) allData.shift();
+                }
+                rsiValues = calculateRSI(allData.map(d => d[4]));
+                draw();
+            };
+        }
+
+        /* ── Controls sync ─────────────────────────────────── */
+        let debounceTimer = null;
+        function triggerUpdate() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => {
+                const isFut = marketEl.value === 'futures';
+                const opt1s = intervalEl.querySelector('option[value="1s"]');
+                if (opt1s) opt1s.style.display = isFut ? 'none' : '';
+                if (isFut && intervalEl.value === '1s') intervalEl.value = '1m';
+                fetchSymbols();
+                fetchCandles();
+            }, 280);
+        }
+
+        marketEl.addEventListener('change',  triggerUpdate);
+        intervalEl.addEventListener('change', triggerUpdate);
+        coinEl.addEventListener('change',    triggerUpdate);
+        coinEl.addEventListener('keydown',   e => { if (e.key === 'Enter') triggerUpdate(); });
+
+        /* ── Canvas interaction ────────────────────────────── */
+        canvas.addEventListener('mousemove', e => {
+            const r = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - r.left;
+            mouse.y = e.clientY - r.top;
+
+            const inPriceAxis = mouse.x > canvas.width - PAD - PRICE_W;
+            canvas.style.cursor = inPriceAxis ? 'ns-resize' : 'crosshair';
+
+            if (draggingPrice) {
+                const dy = e.clientY - lastY; lastY = e.clientY;
+                priceScale *= (1 + dy * 0.004);
+                priceScale = Math.max(0.1, Math.min(10, priceScale));
+            } else if (dragging) {
+                const dx = e.clientX - lastX;
+                const move = Math.round(dx / (canvas.width / (PAD * 2 + PRICE_W)) * 1.5);
+                offset = Math.max(0, Math.min(allData.length - visibleCount, offset - move));
+                lastX = e.clientX;
+                const dy = e.clientY - lastY;
+                if (lastChartHeight > 0) priceOffset += dy * (lastPriceRange / lastChartHeight);
+                lastY = e.clientY;
+            }
+            draw();
+        });
+
+        canvas.addEventListener('mousedown', e => {
+            const r = canvas.getBoundingClientRect();
+            const mx = e.clientX - r.left;
+            if (mx > canvas.width - PAD - PRICE_W) {
+                draggingPrice = true;
+            } else {
+                dragging = true;
+            }
+            lastX = e.clientX; lastY = e.clientY;
+        });
+
+        canvas.addEventListener('mouseup',    () => { dragging = false; draggingPrice = false; });
+        canvas.addEventListener('mouseleave', () => {
+            dragging = false; draggingPrice = false;
+            mouse.x = mouse.y = null;
+            tooltip.classList.remove('visible');
+            draw();
+        });
+        canvas.addEventListener('dblclick', () => { priceScale = 1; priceOffset = 0; draw(); });
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const factor = e.deltaY > 0 ? 1.1 : 0.9;
+            visibleCount = Math.round(visibleCount * factor);
+            visibleCount = Math.max(MIN_VISIBLE, Math.min(MAX_VISIBLE, visibleCount));
+            offset = Math.min(offset, allData.length - visibleCount);
+            draw();
+        }, { passive: false });
+
+        /* ── Touch support ─────────────────────────────────── */
+        let lastTouchX = null, lastTouchDist = null;
+        canvas.addEventListener('touchstart', e => {
+            if (e.touches.length === 1) lastTouchX = e.touches[0].clientX;
+            if (e.touches.length === 2) {
+                lastTouchDist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', e => {
+            e.preventDefault();
+            if (e.touches.length === 1 && lastTouchX !== null) {
+                const dx = e.touches[0].clientX - lastTouchX;
+                offset = Math.max(0, Math.min(allData.length - visibleCount, offset - Math.round(dx / 8)));
+                lastTouchX = e.touches[0].clientX;
+                draw();
+            }
+            if (e.touches.length === 2 && lastTouchDist !== null) {
+                const dist = Math.hypot(
+                    e.touches[0].clientX - e.touches[1].clientX,
+                    e.touches[0].clientY - e.touches[1].clientY
+                );
+                const ratio = lastTouchDist / dist;
+                visibleCount = Math.round(visibleCount * ratio);
+                visibleCount = Math.max(MIN_VISIBLE, Math.min(MAX_VISIBLE, visibleCount));
+                lastTouchDist = dist;
+                draw();
+            }
+        }, { passive: false });
+        canvas.addEventListener('touchend', () => { lastTouchX = null; lastTouchDist = null; }, { passive: true });
+
+        /* ── Boot ──────────────────────────────────────────── */
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchSymbols();
+            fetchCandles();
+            setTimeout(resize, 80);
+        });
+
+        window.dispatchChartUpdate = draw;
+
+    })();
+    </script>
 
 </body>
 </html>

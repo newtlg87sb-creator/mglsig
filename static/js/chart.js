@@ -112,7 +112,6 @@
             const latestPrice = d.latest_price;
             const apiTimestamp = d.timestamp;
 
-            // --- MACD VALUES ---
             const latestMacdLine = macd.latest_macd_line;
             const previousMacdLine = macd.previous_macd_line;
             const previous2MacdLine = macd.previous_2_macd_line;
