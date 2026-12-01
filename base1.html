@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8" />
+  <title>Candle UI Test</title>
+  <style>
+    body { margin: 0; background: #0b0f17; color: #e2e8f0; font-family: Segoe UI, sans-serif; padding: 16px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    select, input, button { background: #161e2e; color: #f8fafc; border: 1px solid #2b3852; padding: 6px 10px; border-radius: 6px; }
+    button { cursor: pointer; background: #2563eb; border-color: #3b82f6; }
+    button.secondary { background: #1e293b; border-color: #334155; }
+    .meta { display: flex; gap: 18px; font-size: 14px; margin-bottom: 12px; color: #94a3b8; flex-wrap: wrap; }
+    .meta strong { color: #f8fafc; }
+    .panel { background: #111827; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; border: 1px solid #1e293b; }
+    pre { background: #111827; padding: 12px; border-radius: 8px; overflow: auto; max-height: 300px; font-size: 12px; margin: 0; border: 1px solid #1e293b; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <select id="market">
+      <option value="forex">forex (MT5)</option>
+      <option value="binance">binance (Futures)</option>
+      <option value="spot">spot (Binance)</option>
+    </select>
+    <input id="symbol" value="GOLD" style="width:110px;" />
+    <select id="interval">
+      <option value="M1">M1</option>
+      <option value="M5">M5</option>
+      <option value="M15">M15</option>
+      <option value="H1">H1</option>
+    </select>
+    <button id="connectBtn">Холбогдох</button>
+    <button id="inspectBtn" class="secondary">Сүүлийн JSON харах</button>
+  </div>
+
+  <div class="meta">
+    <div>Status: <strong id="status">Disconnected</strong></div>
+    <div>Alias: <strong id="alias">-</strong></div>
+    <div>Count: <strong id="count">0</strong></div>
+    <div>Last Close: <strong id="close">-</strong></div>
+    <div>Spread: <strong id="spread">-</strong></div>
+    <div>RSI / MACD: <strong id="ind">-</strong></div>
+    <div>Calc RSI0 / MACD: <strong id="calcInd">-</strong></div>
+  </div>
+
+  <div class="panel" id="lastCandleBox">Last candle: -</div>
+
+  <pre id="log"></pre>
+
+  <script>
+    const POLL_MS = 1500;
+    let pollTimer = null;
+    let candles = [];
+    let lastPayload = null;
+    let prevSig = "";
+    let isFetching = false;
+
+    const logEl = document.getElementById("log");
+    const log = (msg) => {
+      logEl.textContent = `[${new Date().toLocaleTimeString()}] ${msg}\n` + logEl.textContent;
+    };
+
+    function extractCalculatedSummary(calc) {
+      if (!calc || typeof calc !== "object") return null;
+      const latest = calc.latest || {};
+      const rsiVal = latest.rsi ?? calc.rsi?.rsi0 ?? null;
+      const macdVal = latest.macd ?? calc.macd?.latest_macd_line ?? null;
+      const sigVal = latest.signal ?? calc.macd?.latest_macd_signal ?? null;
+      return { rsiVal, macdVal, sigVal };
+    }
+
+    function renderStats(data = null) {
+      document.getElementById("count").textContent = candles.length;
+      const boxEl = document.getElementById("lastCandleBox");
+
+      if (!candles.length) {
+        document.getElementById("close").textContent = "-";
+        document.getElementById("spread").textContent = "-";
+        document.getElementById("ind").textContent = "-";
+        document.getElementById("calcInd").textContent = "-";
+        boxEl.textContent = "Last candle: -";
+        return;
+      }
+
+      const last = candles[candles.length - 1];
+      // [t, o, h, l, close, vol, customSpread, rsi, macd, signal]
+      const [ts, , , , close, , spread, rsi, macd, signal] = last;
+      document.getElementById("close").textContent = close ?? "-";
+      document.getElementById("spread").textContent = spread ?? "-";
+      document.getElementById("ind").textContent = `${rsi ?? "-"} / ${macd ?? "-"} (${signal ?? "-"})`;
+
+      const calcInfo = extractCalculatedSummary(data?.calculated ?? lastPayload?.calculated);
+      if (calcInfo && (calcInfo.rsiVal !== null || calcInfo.macdVal !== null)) {
+        document.getElementById("calcInd").textContent =
+          `${calcInfo.rsiVal ?? "-"} / ${calcInfo.macdVal ?? "-"} (${calcInfo.sigVal ?? "-"})`;
+      } else {
+        document.getElementById("calcInd").textContent = "none";
+      }
+
+      const timeStr = ts ? new Date(ts).toLocaleTimeString() : "-";
+      boxEl.textContent = `Last candle (${timeStr}): ${JSON.stringify(last)}`;
+    }
+
+    async function fetchCandles(isInitial = false) {
+      if (isFetching) return;
+      isFetching = true;
+
+      const market = document.getElementById("market").value;
+      const symbol = document.getElementById("symbol").value.trim() || "GOLD";
+      const interval = document.getElementById("interval").value;
+
+      if (isInitial) {
+        document.getElementById("status").textContent = "Loading...";
+      }
+
+      try {
+        const qs = new URLSearchParams({ market, symbol, interval });
+        const res = await fetch(`/api/candles?${qs.toString()}`, { cache: "no-store" });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          document.getElementById("status").textContent = "Error";
+          log(`Error (${res.status}): ${data.error || res.statusText}`);
+          return;
+        }
+
+        lastPayload = data;
+        const prevCount = candles.length;
+        candles = Array.isArray(data.candles) ? data.candles : [];
+        document.getElementById("alias").textContent = data.symbol || symbol;
+        document.getElementById("status").textContent = "Live";
+        renderStats(data);
+
+        const last = candles[candles.length - 1] || [];
+        const calcInfo = extractCalculatedSummary(data.calculated);
+        const sig = `${candles.length}|${last[0]}|${last[4]}|${last[6]}|${last[7]}|${last[8]}|${calcInfo?.rsiVal}|${calcInfo?.macdVal}`;
+
+        if (isInitial || prevCount === 0) {
+          log(`Initial load: ${candles.length} candles | alias=${data.symbol || symbol} | keys=${Object.keys(data).join(",")}`);
+          prevSig = sig;
+        } else if (sig !== prevSig) {
+          log(`Updated: count=${candles.length} | close=${last[4]} | spread=${last[6]} | ind=${last[7]}/${last[8]} | calc=${calcInfo?.rsiVal ?? "-"}/${calcInfo?.macdVal ?? "-"}`);
+          prevSig = sig;
+        }
+      } catch (err) {
+        document.getElementById("status").textContent = "Disconnected";
+        log(`Fetch failed: ${err.message || err}`);
+      } finally {
+        isFetching = false;
+      }
+    }
+
+    function startStream() {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      candles = [];
+      lastPayload = null;
+      prevSig = "";
+      renderStats();
+      fetchCandles(true);
+      pollTimer = setInterval(() => fetchCandles(false), POLL_MS);
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", startStream);
+    document.getElementById("inspectBtn").addEventListener("click", () => {
+      if (!lastPayload) {
+        log("No payload received yet.");
+        return;
+      }
+      const preview = {
+        symbol: lastPayload.symbol,
+        interval: lastPayload.interval,
+        count: lastPayload.count,
+        keys: Object.keys(lastPayload),
+        lastCandle: Array.isArray(lastPayload.candles) ? lastPayload.candles[lastPayload.candles.length - 1] : null,
+        calculatedSummary: lastPayload.calculated ? {
+          hasMacd: Boolean(lastPayload.calculated.macd),
+          hasRsi: Boolean(lastPayload.calculated.rsi),
+          hasOhlc: Boolean(lastPayload.calculated.ohlc),
+          hasSeries: Boolean(lastPayload.calculated.series),
+          latest: lastPayload.calculated.latest || null,
+        } : null,
+      };
+      log("Payload inspect: " + JSON.stringify(preview));
+    });
+
+    startStream();
+  </script>
+</body>
+</html>
