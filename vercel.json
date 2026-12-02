@@ -31,6 +31,10 @@
     {
       "source": "/api/nowpayments",
       "destination": "/api/payments?action=webhook"
+    },
+    {
+      "source": "/mt5-api/api/symbols",
+      "destination": "http://52.65.20.207:5601/api/symbols"
     }
   ],
   "headers": [

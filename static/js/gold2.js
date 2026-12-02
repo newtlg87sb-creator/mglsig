@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let searchQuery = '';
   let isLoading = false;
 
-  const apiBaseInput = document.getElementById('mt5ApiBase');
   const searchInput = document.getElementById('pairSearch');
   const tickerOptions = document.getElementById('mt5TickerOptions');
   const refreshButton = document.getElementById('refreshTickersBtn');
@@ -100,19 +99,6 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('');
   }
 
-  function getApiOrigin() {
-    const configured = apiBaseInput.value.trim();
-    if (!configured && location.origin === 'null') {
-      throw new Error('MT5 API URL оруулна уу. Жишээ: http://VPS-IP:5601');
-    }
-
-    const base = new URL(configured || location.origin);
-    if (base.protocol !== 'http:' && base.protocol !== 'https:') {
-      throw new Error('MT5 API URL http:// эсвэл https://-ээр эхлэх ёстой.');
-    }
-    return base.origin;
-  }
-
   async function loadSymbols() {
     if (isLoading) return;
     isLoading = true;
@@ -121,8 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     statusSubEl.textContent = 'MT5 Market Watch шалгаж байна';
 
     try {
-      const endpoint = new URL('/api/symbols', getApiOrigin());
-      const response = await fetch(endpoint, { cache: 'no-store' });
+      const response = await fetch('/mt5-api/api/symbols', { cache: 'no-store' });
       let payload;
       try {
         payload = await response.json();
@@ -177,9 +162,6 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInput.addEventListener('input', (event) => {
     searchQuery = event.target.value.trim();
     renderDashboard();
-  });
-  apiBaseInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') loadSymbols();
   });
   refreshButton.addEventListener('click', loadSymbols);
 
