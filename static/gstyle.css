@@ -58,6 +58,10 @@
       overflow-x: hidden;
     }
 
+    body::before {
+      content: none;
+    }
+
     /* Custom Scrollbar */
     ::-webkit-scrollbar {
       width: 6px;
@@ -340,11 +344,26 @@
       box-shadow: 0 3px 12px rgba(28, 48, 77, 0.035);
     }
 
+    #signalsGrid .signal-card {
+      background: var(--bg-card) !important;
+      border-color: var(--border-subtle) !important;
+      border-radius: var(--radius-lg) !important;
+      box-shadow: 0 3px 12px rgba(28, 48, 77, 0.035) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+
     .signal-card:hover {
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
       transform: translateY(-2px);
       box-shadow: 0 8px 22px rgba(28, 48, 77, 0.09);
+    }
+
+    #signalsGrid .signal-card:hover {
+      background: var(--bg-card-hover) !important;
+      border-color: var(--border-strong) !important;
+      box-shadow: 0 8px 22px rgba(28, 48, 77, 0.09) !important;
     }
 
     /* Left subtle accent bar for profit/loss */
@@ -353,6 +372,13 @@
     }
     .signal-card.is-loss {
       border-top: 2px solid #edb5bb;
+    }
+
+    #signalsGrid .signal-card.is-profit {
+      border-top-color: #a9dfc5 !important;
+    }
+    #signalsGrid .signal-card.is-loss {
+      border-top-color: #edb5bb !important;
     }
 
     /* Flash effect when live price ticks */
