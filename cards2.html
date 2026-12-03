@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="/static/js/signal-rules.js"></script>
   <script src="/static/js/gold2.js"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/main_style.css" />
@@ -69,6 +70,19 @@
       </div>
 
       <div class="action-buttons">
+        <div class="cards2-live-quote" aria-live="polite">
+          <div class="cards2-live-quote-heading">
+            <span class="live-dot"></span>
+            <span id="livePriceSymbol">--</span>
+            <span>LIVE</span>
+          </div>
+          <strong id="livePrice">--</strong>
+          <div class="cards2-live-quote-sides">
+            <span>BID <b id="liveBid">--</b></span>
+            <span>ASK <b id="liveAsk">--</b></span>
+          </div>
+          <span id="livePriceTime" class="cards2-live-quote-time">Үнэ хүлээж байна</span>
+        </div>
         <span id="signalStreamStatus" class="kpi-sub" aria-live="polite">Ticker сонгоно уу</span>
         <button id="refreshTickersBtn" class="btn-live-toggle running" type="button" title="MT5 Market Watch ticker жагсаалтыг шинэчлэх">
           <span class="live-dot"></span>

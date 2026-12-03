@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let isLoading = false;
   let symbols = [];
   let selectedSymbol = null;
+  let liveCandle = null;
   let signalHistory = [];
   let signalSocket = null;
   let signalReconnectTimer = null;
@@ -44,6 +45,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const longCountEl = document.getElementById('kpiLong');
   const shortCountEl = document.getElementById('kpiShort');
   const streamStatusEl = document.getElementById('signalStreamStatus');
+  const livePriceSymbolEl = document.getElementById('livePriceSymbol');
+  const livePriceEl = document.getElementById('livePrice');
+  const liveBidEl = document.getElementById('liveBid');
+  const liveAskEl = document.getElementById('liveAsk');
+  const livePriceTimeEl = document.getElementById('livePriceTime');
   const statusFilterEl = document.getElementById('statusFilter');
   const directionFilterEl = document.getElementById('dirFilter');
 
@@ -58,15 +64,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function getSignalDirection(open0, open1) {
-    const first = open0 === null || open0 === undefined || open0 === ''
-      ? NaN
-      : Number(open0);
-    const previous = open1 === null || open1 === undefined || open1 === ''
-      ? NaN
-      : Number(open1);
-    if (!Number.isFinite(first) || !Number.isFinite(previous)) return null;
-    if (first > previous) return 'LONG';
-    if (first < previous) return 'SHORT';
+    const { active } = window.MGLSignalRules.getOpenSignal({
+      candle_open_0: open0,
+      candle_open_1: open1,
+    });
+    if (active === 'long') return 'LONG';
+    if (active === 'short') return 'SHORT';
     return null;
   }
 
@@ -110,6 +113,27 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!Number.isFinite(date.getTime())) return '-';
     const pad = (value) => String(value).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function formatPrice(value) {
+    if (value === null || value === undefined || value === '') return '--';
+    const price = Number(value);
+    if (!Number.isFinite(price)) return '--';
+    return price.toLocaleString('en-US', {
+      maximumFractionDigits: 15,
+      useGrouping: true,
+    });
+  }
+
+  function updateLiveQuote() {
+    const candle = Array.isArray(liveCandle) ? liveCandle : null;
+    livePriceSymbolEl.textContent = selectedSymbol || '--';
+    livePriceEl.textContent = formatPrice(candle?.[4]);
+    liveAskEl.textContent = formatPrice(candle?.[6]);
+    liveBidEl.textContent = formatPrice(candle?.[7]);
+    livePriceTimeEl.textContent = candle
+      ? formatDateTime(candle[0])
+      : 'Үнэ хүлээж байна';
   }
 
   function renderSignalCard(signal, index) {
@@ -172,6 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
     longCountEl.textContent = String(longCount);
     shortCountEl.textContent = String(shortCount);
     streamStatusEl.textContent = selectedSymbol ? signalStatus : tickerStatus;
+    updateLiveQuote();
 
     for (const button of statusFilterEl.querySelectorAll('[data-filter]')) {
       const count = button.dataset.filter === 'ALL'
@@ -254,6 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (message.type === 'snapshot') {
         const candles = Array.isArray(message.candles) ? message.candles : [];
+        liveCandle = candles.length ? candles[candles.length - 1] : null;
         signalHistory = buildSignalHistory(symbol, candles);
         signalStatus = `${symbol} — түүх ачааллаа`;
         signalReconnectDelay = 1000;
@@ -262,13 +288,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (message.type === 'candle') {
+        if (Array.isArray(message.candle)) liveCandle = message.candle;
         const ohlc = message.calculated?.ohlc;
         const timestamp = message.candle?.[0];
         if (ohlc && !ohlc.error) {
-          const direction = getSignalDirection(
-            ohlc.candle_open_0,
-            ohlc.candle_open_1
-          );
+          const direction = getSignalDirection(ohlc.candle_open_0, ohlc.candle_open_1);
           recordSignal(signalHistory, symbol, direction, timestamp);
         }
         signalStatus = `${symbol} · live`;
@@ -306,6 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     signalSocket = null;
     signalReconnectDelay = 1000;
     selectedSymbol = symbol;
+    liveCandle = null;
     signalHistory = [];
     signalStatus = symbol ? `${symbol} холбогдож байна...` : 'Ticker сонгоно уу.';
     renderDashboard();
