@@ -173,11 +173,28 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${amount} ${profitCurrency || ''}`.trim();
   }
 
+  function formatPriceDifference(value) {
+    if (!Number.isFinite(value)) return '--';
+    const formatted = value.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 15,
+    });
+    return value > 0 ? `+${formatted}` : formatted;
+  }
+
   function getExitPrice(signal) {
     if (signal.status === 'CLOSED') return signal.closePrice;
     const candle = Array.isArray(liveCandle) ? liveCandle : null;
     const quote = toFiniteNumber(signal.direction === 'LONG' ? candle?.[7] : candle?.[6]);
     return quote ?? toFiniteNumber(candle?.[4]);
+  }
+
+  function getFloatingPriceDifference(signal) {
+    const exitPrice = getExitPrice(signal);
+    if (!(signal.entryPrice > 0) || !(exitPrice > 0)) return null;
+    return signal.direction === 'LONG'
+      ? exitPrice - signal.entryPrice
+      : signal.entryPrice - exitPrice;
   }
 
   function getProfitKey(signal, lotSize, exitPrice) {
@@ -191,34 +208,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const closedReady = closedSignals.every((signal) =>
       signal.profit !== null && signal.profitLot === lotSize
     );
-    const openReady = openSignals.every((signal) =>
-      signal.profit !== null && signal.profitLot === lotSize
-    );
-    const hasErrors = signalHistory.some((signal) =>
+    const floatingValues = openSignals.map(getFloatingPriceDifference);
+    const floatingReady = floatingValues.every((value) => value !== null);
+    const hasErrors = closedSignals.some((signal) =>
       signal.profitError && signal.profitLot === lotSize
     );
     const realizedTotal = closedSignals.reduce((total, signal) =>
       total + (signal.profitLot === lotSize && signal.profit !== null ? signal.profit : 0), 0
     );
-    const floatingTotal = openSignals.reduce((total, signal) =>
-      total + (signal.profitLot === lotSize && signal.profit !== null ? signal.profit : 0), 0
-    );
+    const floatingTotal = floatingValues.reduce((total, value) => total + (value ?? 0), 0);
 
     realizedPnlEl.textContent = closedReady
       ? formatMoney(realizedTotal)
       : hasErrors ? 'Тооцооллын алдаа' : 'Тооцоолж байна...';
-    floatingPnlEl.textContent = openReady
-      ? formatMoney(floatingTotal)
-      : hasErrors ? 'Тооцооллын алдаа' : 'Тооцоолж байна...';
+    floatingPnlEl.textContent = floatingReady
+      ? formatPriceDifference(floatingTotal)
+      : 'Live үнэ хүлээж байна';
     realizedPnlEl.classList.toggle('text-profit', closedReady && realizedTotal >= 0);
     realizedPnlEl.classList.toggle('text-loss', closedReady && realizedTotal < 0);
-    floatingPnlEl.classList.toggle('text-profit', openReady && floatingTotal >= 0);
-    floatingPnlEl.classList.toggle('text-loss', openReady && floatingTotal < 0);
+    floatingPnlEl.classList.toggle('text-profit', floatingReady && floatingTotal >= 0);
+    floatingPnlEl.classList.toggle('text-loss', floatingReady && floatingTotal < 0);
 
     if (!lotSize) {
       pnlStatusEl.textContent = 'Lot хэмжээг 0-ээс ихээр оруулна уу';
     } else if (hasErrors) {
-      const error = signalHistory.find((signal) =>
+      const error = closedSignals.find((signal) =>
         signal.profitError && signal.profitLot === lotSize
       )?.profitError;
       pnlStatusEl.textContent = error || 'MT5 PnL тооцоолол амжилтгүй';
@@ -260,10 +274,15 @@ document.addEventListener('DOMContentLoaded', () => {
       : '<div class="time-row"><span>Хаагдсан:</span><span class="time-val active-timer">Одоогоор нээлттэй</span></div>';
     const exitPrice = getExitPrice(signal);
     const lotSize = getLotSize();
-    const currentProfit = signal.profitLot === lotSize ? signal.profit : null;
-    const pnlLabel = signal.profitError && signal.profitLot === lotSize
-      ? signal.profitError
-      : currentProfit === null ? 'Тооцоолж байна...' : formatMoney(currentProfit);
+    const isOpen = signal.status === 'OPEN';
+    const currentProfit = isOpen
+      ? getFloatingPriceDifference(signal)
+      : signal.profitLot === lotSize ? signal.profit : null;
+    const pnlLabel = isOpen
+      ? currentProfit === null ? 'Live үнэ хүлээж байна' : formatPriceDifference(currentProfit)
+      : signal.profitError && signal.profitLot === lotSize
+        ? signal.profitError
+        : currentProfit === null ? 'Тооцоолж байна...' : formatMoney(currentProfit);
     const pnlClass = currentProfit === null ? '' : currentProfit >= 0 ? 'tp-val' : 'sl-val';
     const exitLabel = signal.status === 'CLOSED' ? 'Гарах CLOSE үнэ' : 'Live гарах үнэ';
 
@@ -280,7 +299,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <div class="pnl-box">
-          <span class="pnl-label">Ашиг / алдагдал</span>
+          <span class="pnl-label">${isOpen ? 'Live үнийн зөрүү' : 'Бодит PnL'}</span>
           <div class="pnl-numbers">
             <span class="pnl-pct ${pnlClass}">${escapeHtml(pnlLabel)}</span>
           </div>
@@ -366,6 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function scheduleProfitRefresh(force = false) {
+    if (!signalHistory.some((signal) => signal.status === 'CLOSED')) return;
     if (profitRefreshTimer) clearTimeout(profitRefreshTimer);
     const delay = force
       ? 0
@@ -394,6 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const now = Date.now();
     const calculations = [];
     for (const signal of signalHistory) {
+      if (signal.status !== 'CLOSED') continue;
       const exitPrice = getExitPrice(signal);
       if (!(signal.entryPrice > 0) || !(exitPrice > 0)) {
         signal.profit = null;
@@ -411,11 +432,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sameCalculation && signal.profit !== null) continue;
         if (sameCalculation && signal.profitError
           && now - signal.profitUpdatedAt < PROFIT_ERROR_RETRY_MS) continue;
-      } else if (sameCalculation) {
-        if (signal.profitError
-          && now - signal.profitUpdatedAt < PROFIT_ERROR_RETRY_MS) continue;
-        if (signal.profit !== null
-          && now - signal.profitUpdatedAt < PROFIT_REFRESH_MS) continue;
       }
 
       signal.profit = null;
@@ -435,9 +451,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!calculations.length) {
       renderDashboard();
-      if (signalHistory.some((signal) => signal.status === 'OPEN')) {
-        scheduleProfitRefresh();
-      }
       return;
     }
 
@@ -504,9 +517,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (profitRequestController === controller) profitRequestController = null;
       if (requestId === profitRequestId) {
         renderDashboard();
-        if (signalHistory.some((signal) => signal.status === 'OPEN')) {
-          scheduleProfitRefresh();
-        }
       }
     }
   }
