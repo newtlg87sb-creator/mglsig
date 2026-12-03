@@ -75,6 +75,7 @@
       <option value="spot">spot (Binance)</option>
     </select>
     <input id="symbol" value="GOLD" style="width: 110px;" autocomplete="off" />
+    <input id="wsBase" placeholder="WebSocket proxy URL (same host by default)" style="width: 280px;" autocomplete="url" />
     <select id="interval">
       <option value="M1">M1</option>
       <option value="M5">M5</option>
@@ -93,11 +94,12 @@
   <pre class="log" id="log"></pre>
 
   <script>
-    const REFRESH_MS = 1000;
-    let timer = null;
-    let candles = [];
+    let socket = null;
+    let reconnectTimer = null;
+    let reconnectDelay = 1000;
+    let lastCandle = null;
+    let candleCount = 0;
     let lastPayload = null;
-    let isFetching = false;
     let sessionId = 0;
 
     const listEl = document.getElementById("dataList");
@@ -116,134 +118,192 @@
       };
     }
 
-    function fmt(v, d = 5) {
-      if (v === null || v === undefined || v === "") return "-";
-      const n = Number(v);
-      return Number.isFinite(n) ? n.toFixed(d) : String(v);
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char]);
     }
 
     function lineHtml(label, value, cls = "v") {
-      return `<div class="row"><span class="k">${label}:</span> <span class="${cls}">${value}</span></div>`;
+      return `<div class="row"><span class="k">${escapeHtml(label)}:</span> <span class="${escapeHtml(cls)}">${escapeHtml(value)}</span></div>`;
+    }
+
+    function appendScalarRows(value, prefix, rows) {
+      if (Array.isArray(value)) return;
+      if (value !== null && typeof value === "object") {
+        for (const [key, child] of Object.entries(value)) {
+          if (Array.isArray(child)) continue;
+          appendScalarRows(child, prefix ? `${prefix}.${key}` : key, rows);
+        }
+        return;
+      }
+
+      const displayValue = value === null || value === undefined || value === ""
+        ? "-"
+        : String(value);
+      rows.push(lineHtml(prefix, displayValue));
+    }
+
+    function withoutArrays(value) {
+      if (Array.isArray(value)) return undefined;
+      if (value !== null && typeof value === "object") {
+        const result = {};
+        for (const [key, child] of Object.entries(value)) {
+          if (Array.isArray(child)) continue;
+          const cleanChild = withoutArrays(child);
+          if (cleanChild !== undefined) result[key] = cleanChild;
+        }
+        return Object.keys(result).length ? result : undefined;
+      }
+      return value;
+    }
+
+    function candleAsObject(candle) {
+      const fields = [
+        "time", "open", "high", "low", "close", "volume", "ask", "bid",
+        "rsi", "macd_line", "macd_signal", "macd_histogram",
+      ];
+      const result = {};
+      fields.forEach((field, index) => {
+        result[field] = candle[index] ?? null;
+      });
+      return result;
     }
 
     function renderList(statusText = "Disconnected", statusCls = "") {
       const p = getParams();
       const data = lastPayload || {};
       const calc = data.calculated || {};
-      const macd = calc.macd || {};
-      const rsi = calc.rsi || {};
-      const ohlc = calc.ohlc || {};
-      const latest = calc.latest || {};
+      const last = lastCandle || [];
+      const candle = candleAsObject(last);
+      candle.time = last[0] ? new Date(last[0]).toLocaleString() : "-";
 
-      const last = candles.length ? candles[candles.length - 1] : [];
-      const ts = last[0] || null;
-      const close = last[4] ?? null;
-      const spread = last[6] ?? null;
-      const cRsi = last[7] ?? null;
-      const cMacd = last[8] ?? null;
-      const cSig = last[9] ?? null;
-
-      const calcRsi0 = latest.rsi ?? rsi.rsi0 ?? null;
-      const calcMacd = latest.macd ?? macd.latest_macd_line ?? null;
-      const calcSig = latest.signal ?? macd.latest_macd_signal ?? null;
-      const calcHist = latest.histogram ?? macd.latest_macd_histogram ?? null;
-
-      const rows = [
-        lineHtml("status", statusText, statusCls),
-        lineHtml("symbol", data.symbol || p.symbol),
-        lineHtml("interval", data.interval || p.interval),
-        lineHtml("count", data.count ?? candles.length),
-        lineHtml("last_time", ts ? new Date(ts).toLocaleString() : "-"),
-        lineHtml("close", fmt(close, 2)),
-        lineHtml("spread", spread === null || spread === undefined ? "-" : fmt(spread, 5)),
-        lineHtml("candle_rsi", fmt(cRsi, 2)),
-        lineHtml("candle_macd", fmt(cMacd, 5)),
-        lineHtml("candle_signal", fmt(cSig, 5)),
-        lineHtml("calc_rsi0", fmt(calcRsi0, 4)),
-        lineHtml("calc_rsi1", fmt(rsi.rsi1, 4)),
-        lineHtml("calc_rsi2", fmt(rsi.rsi2, 4)),
-        lineHtml("calc_rsi3", fmt(rsi.rsi3, 4)),
-        lineHtml("rsi_trend", rsi.trend ?? "-"),
-        lineHtml("rsi_last_status", `${rsi.last_status ?? "-"} (${rsi.last_status_time ?? "-"})`),
-        lineHtml("rsi_average_status", fmt(rsi.average_status, 2)),
-        lineHtml("macd_line", macd.latest_macd_line ?? fmt(calcMacd, 8)),
-        lineHtml("macd_signal", macd.latest_macd_signal ?? fmt(calcSig, 8)),
-        lineHtml("macd_histogram", macd.latest_macd_histogram ?? fmt(calcHist, 8)),
-        lineHtml("macd_trend", macd.macd_trend ?? "-"),
-        lineHtml("macd_upcross", String(macd.macd_upcross ?? "-")),
-        lineHtml("macd_downcross", String(macd.macd_downcross ?? "-")),
-        lineHtml("macd_line_up", String(macd.macd_line_up ?? "-")),
-        lineHtml("macd_line_down", String(macd.macd_line_down ?? "-")),
-        lineHtml("macd_up", String(macd.macd_up ?? "-")),
-        lineHtml("macd_down", String(macd.macd_down ?? "-")),
-        lineHtml("macd_min_max", `${macd.macd_min ?? "-"} / ${macd.macd_max ?? "-"}`),
-        lineHtml("macd_average", macd.macd_average ?? "-"),
-        lineHtml("macd_uplimit", fmt(macd.macd_uplimit, 6)),
-        lineHtml("macd_downlimit", fmt(macd.macd_downlimit, 6)),
-        lineHtml("latest_bar_weight", macd.latest_bar_weight ?? "-"),
-        lineHtml("cumulative_weight", macd.cumulative_weight ?? "-"),
-        lineHtml("ohlc_openup", String(ohlc.openup ?? "-")),
-        lineHtml("ohlc_opendown", String(ohlc.opendown ?? "-")),
-        lineHtml("ohlc_openup_limit", ohlc.openup_limit ?? "-"),
-        lineHtml("ohlc_opendown_limit", ohlc.opendown_limit ?? "-"),
-        lineHtml("ohlc_min_max_open", `${ohlc.min_open ?? "-"} / ${ohlc.max_open ?? "-"}`),
-        lineHtml("ohlc_min_max_high_low", `${ohlc.max_high ?? "-"} / ${ohlc.min_low ?? "-"}`),
-        lineHtml("last_candle_raw", candles.length ? JSON.stringify(last) : "-"),
-      ];
-
+      const rows = [lineHtml("status", statusText, statusCls)];
+      appendScalarRows({
+        symbol: data.symbol || p.symbol,
+        interval: data.interval || p.interval,
+        count: data.count ?? candleCount,
+        last_candle: candle,
+        calculated: withoutArrays(calc),
+      }, "", rows);
       listEl.innerHTML = rows.join("");
     }
 
-    async function tick(curSession) {
-      if (isFetching || curSession !== sessionId) return;
-      isFetching = true;
-      const { market, symbol, interval } = getParams();
-
+    function connectSocket(curSession, params) {
+      let ws;
       try {
-        const qs = new URLSearchParams({ market, symbol, interval });
-        const res = await fetch(`/api/candles?${qs.toString()}`, { cache: "no-store" });
-        const rawText = await res.text();
-        let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          throw new Error(`Invalid JSON (${res.status}): ${rawText.slice(0, 80)}`);
+        const configuredBase = document.getElementById("wsBase").value.trim();
+        const base = new URL(configuredBase || location.origin);
+        if (base.protocol !== "http:" && base.protocol !== "https:") {
+          throw new Error("WebSocket proxy URL must start with http:// or https://");
         }
+        if (location.protocol === "https:" && base.protocol !== "https:") {
+          throw new Error("HTTPS pages require an HTTPS WebSocket proxy URL");
+        }
+        const protocol = base.protocol === "https:" ? "wss:" : "ws:";
+        const query = new URLSearchParams(params);
+        ws = new WebSocket(`${protocol}//${base.host}/api/candles-ws?${query}`);
+      } catch (error) {
+        renderList("WebSocket URL is invalid", "err");
+        log(error.message || error);
+        return;
+      }
+      socket = ws;
 
+      ws.addEventListener("open", () => {
+        if (curSession === sessionId) {
+          renderList("Connected; waiting for snapshot", "warn");
+        }
+      });
+
+      ws.addEventListener("message", (event) => {
         if (curSession !== sessionId) return;
-
-        if (!res.ok || data.error) {
-          renderList(`Error (${res.status})`, "err");
-          log(`Error (${res.status}): ${data.error || res.statusText}`);
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch (error) {
+          log(`Invalid WebSocket JSON: ${error.message || error}`);
           return;
         }
 
-        lastPayload = data;
-        if (Array.isArray(data.candles)) {
-          candles = data.candles;
+        if (message.type === "error") {
+          renderList("Server error", "err");
+          log(`Server error: ${message.error || "Unknown error"}`);
+          return;
         }
-        renderList("Live (1s)", "live");
-      } catch (err) {
+
+        if (message.type === "snapshot") {
+          reconnectDelay = 1000;
+          const history = Array.isArray(message.candles) ? message.candles : [];
+          lastCandle = history.length ? history[history.length - 1] : null;
+          candleCount = message.count ?? history.length;
+          lastPayload = {
+            symbol: message.symbol,
+            interval: params.interval,
+            count: candleCount,
+            calculated: withoutArrays(message.calculated || {}) || {},
+          };
+          renderList("Live (WebSocket)", "live");
+          return;
+        }
+
+        if (message.type === "candle") {
+          reconnectDelay = 1000;
+          if (Array.isArray(message.candle)) lastCandle = message.candle;
+          candleCount = message.history_count ?? candleCount;
+          lastPayload = {
+            symbol: lastPayload?.symbol || params.symbol,
+            interval: params.interval,
+            count: candleCount,
+            calculated: withoutArrays(
+              message.calculated || lastPayload?.calculated || {}
+            ) || {},
+          };
+          renderList("Live (WebSocket)", "live");
+        }
+      });
+
+      ws.addEventListener("error", () => {
         if (curSession !== sessionId) return;
-        renderList("Disconnected", "err");
-        log(`Fetch error: ${err.message || err}`);
-      } finally {
-        isFetching = false;
-      }
+        renderList("WebSocket error", "err");
+        log("WebSocket connection error.");
+      });
+
+      ws.addEventListener("close", (event) => {
+        if (curSession !== sessionId) return;
+        socket = null;
+        const delay = reconnectDelay;
+        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+        renderList("Disconnected; reconnecting...", "warn");
+        log(`WebSocket closed (${event.code}); reconnecting in ${delay / 1000} seconds.`);
+        reconnectTimer = setTimeout(() => connectSocket(curSession, params), delay);
+      });
     }
 
     function startLoop() {
       sessionId += 1;
       const curSession = sessionId;
-      if (timer) clearInterval(timer);
-      candles = [];
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (socket) socket.close();
+      socket = null;
+      reconnectDelay = 1000;
+      lastCandle = null;
+      candleCount = 0;
       lastPayload = null;
       renderList("Connecting...", "warn");
-      tick(curSession);
-      timer = setInterval(() => tick(curSession), REFRESH_MS);
+
+      const params = getParams();
+      connectSocket(curSession, params);
     }
 
     document.getElementById("connectBtn").addEventListener("click", startLoop);
+    document.getElementById("wsBase").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startLoop();
+    });
     document.getElementById("market").addEventListener("change", startLoop);
     document.getElementById("interval").addEventListener("change", startLoop);
     document.getElementById("symbol").addEventListener("keydown", (e) => {
@@ -260,9 +320,9 @@
       log(JSON.stringify({
         symbol: lastPayload.symbol,
         interval: lastPayload.interval,
-        count: lastPayload.count ?? candles.length,
-        calculated: lastPayload.calculated || null,
-        lastCandle: candles.length ? candles[candles.length - 1] : null,
+        count: lastPayload.count ?? candleCount,
+        calculated: lastPayload.calculated || {},
+        lastCandle: lastCandle ? candleAsObject(lastCandle) : null,
       }, null, 2));
     });
 
