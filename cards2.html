@@ -30,13 +30,13 @@
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Сигналын дүрэм</div>
-        <div class="kpi-value text-cyan">Тохируулаагүй</div>
-        <div class="kpi-sub">Таны дүрмийг хүлээж байна</div>
+        <div class="kpi-value text-cyan">OPEN₀ / OPEN₁</div>
+        <div class="kpi-sub">LONG: OPEN₀ &gt; OPEN₁ · SHORT: OPEN₀ &lt; OPEN₁</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Entry / TP / SL</div>
-        <div class="kpi-value">Ашиглахгүй</div>
-        <div class="kpi-sub">Одоогоор зөвхөн ticker</div>
+        <div class="kpi-label">Сүүлийн сигналууд</div>
+        <div class="kpi-value">10 хүртэл</div>
+        <div class="kpi-sub">Нээгдсэн болон хаагдсан цагтай</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Эх үүсвэр</div>
@@ -53,7 +53,7 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" placeholder="XM ticker хайх..." autocomplete="off" />
+          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" placeholder="XM ticker оруулах (жишээ: GOLD)" autocomplete="off" />
           <datalist id="mt5TickerOptions"></datalist>
         </div>
       </div>
@@ -66,7 +66,7 @@
       </div>
     </section>
 
-    <!-- 50 SIGNAL CARDS GRID (5 PER ROW x 10 ROWS) -->
+    <!-- Selected ticker's latest signal history -->
     <main class="signals-grid" id="signalsGrid"></main>
   </div>
 
