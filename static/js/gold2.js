@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const SIGNAL_INTERVAL = 'M1';
   let isLoading = false;
   let symbols = [];
-  let searchQuery = '';
   let selectedSymbol = null;
   let signalHistory = [];
   let signalSocket = null;
@@ -29,15 +28,24 @@ document.addEventListener('DOMContentLoaded', () => {
   let signalReconnectDelay = 1000;
   let selectionTimer = null;
   let streamSession = 0;
+  let filterStatus = 'ALL';
+  let filterDirection = 'ALL';
+  let tickerStatus = 'MT5 ticker жагсаалтыг ачаалж байна...';
   let signalStatus = 'Ticker сонгоно уу.';
 
   const searchInput = document.getElementById('pairSearch');
   const tickerOptions = document.getElementById('mt5TickerOptions');
   const refreshButton = document.getElementById('refreshTickersBtn');
   const gridEl = document.getElementById('signalsGrid');
-  const statusEl = document.getElementById('kpiMt5Status');
-  const statusSubEl = document.getElementById('kpiMt5Sub');
   const totalEl = document.getElementById('kpiTotal');
+  const selectedTickerEl = document.getElementById('kpiSelectedTicker');
+  const openCountEl = document.getElementById('kpiOpen');
+  const closedCountEl = document.getElementById('kpiClosed');
+  const longCountEl = document.getElementById('kpiLong');
+  const shortCountEl = document.getElementById('kpiShort');
+  const streamStatusEl = document.getElementById('signalStreamStatus');
+  const statusFilterEl = document.getElementById('statusFilter');
+  const directionFilterEl = document.getElementById('dirFilter');
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({
@@ -104,36 +112,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
-  function renderTickerCard(item, index) {
-    const symbol = escapeHtml(item.symbol);
-    const description = escapeHtml(item.description || 'Market Watch ticker');
-    const number = String(index + 1).padStart(2, '0');
-
-    return `
-      <article class="signal-card" data-symbol="${symbol}">
-        <div class="card-header">
-          <div class="pair-group">
-            <span class="signal-id">#${number}</span>
-            <span class="pair-name">${symbol}</span>
-          </div>
-          <div class="badges-group">
-            <span class="badge badge-closed">TICKER</span>
-          </div>
-        </div>
-        <div class="pnl-box">
-          <span class="pnl-label">Сигналын түүх</span>
-          <span class="pnl-numbers">Ticker сонгоно уу</span>
-        </div>
-        <div class="card-footer">
-          <div class="time-row">
-            <span>Эх үүсвэр:</span>
-            <span class="time-val">${description}</span>
-          </div>
-        </div>
-      </article>
-    `;
-  }
-
   function renderSignalCard(signal, index) {
     const directionClass = signal.direction === 'LONG' ? 'badge-long' : 'badge-short';
     const cardClass = signal.direction === 'LONG' ? 'is-profit' : 'is-loss';
@@ -141,9 +119,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const closedRow = signal.status === 'CLOSED'
       ? `<div class="time-row"><span>Хаагдсан:</span><span class="time-val">${escapeHtml(formatDateTime(signal.closedAt))}</span></div>`
       : '<div class="time-row"><span>Хаагдсан:</span><span class="time-val active-timer">Одоогоор нээлттэй</span></div>';
-    const condition = signal.direction === 'LONG'
-      ? 'candle_open_0 &gt; candle_open_1'
-      : 'candle_open_0 &lt; candle_open_1';
 
     return `
       <article class="signal-card ${cardClass}">
@@ -158,16 +133,18 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <div class="pnl-box">
-          <span class="pnl-label">Сигнал</span>
-          <span class="pnl-numbers">${escapeHtml(signal.direction)}</span>
+          <span class="pnl-label">Чиглэл</span>
+          <div class="pnl-numbers">
+            <span class="pnl-pct">${escapeHtml(signal.direction)}</span>
+          </div>
         </div>
         <div class="metrics-grid">
           <div class="metric-item">
-            <span class="metric-lbl">Дүрэм</span>
-            <span class="metric-val">${condition}</span>
+            <span class="metric-lbl">Төлөв</span>
+            <span class="metric-val">${escapeHtml(signal.status)}</span>
           </div>
           <div class="metric-item">
-            <span class="metric-lbl">Interval</span>
+            <span class="metric-lbl">Хугацааны нэгж</span>
             <span class="metric-val">${escapeHtml(signal.interval)}</span>
           </div>
         </div>
@@ -182,32 +159,56 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
   }
 
-  function renderDashboard() {
-    totalEl.textContent = String(symbols.length);
+  function updateSummary() {
+    const openCount = signalHistory.filter((signal) => signal.status === 'OPEN').length;
+    const closedCount = signalHistory.filter((signal) => signal.status === 'CLOSED').length;
+    const longCount = signalHistory.filter((signal) => signal.direction === 'LONG').length;
+    const shortCount = signalHistory.filter((signal) => signal.direction === 'SHORT').length;
 
-    if (selectedSymbol) {
-      const recentSignals = signalHistory.slice(-MAX_SIGNAL_HISTORY).reverse();
-      gridEl.innerHTML = recentSignals.length
-        ? recentSignals.map(renderSignalCard).join('')
-        : `<div class="empty-state">${escapeHtml(signalStatus)}</div>`;
+    totalEl.textContent = String(signalHistory.length);
+    selectedTickerEl.textContent = selectedSymbol || 'Ticker сонгоогүй';
+    openCountEl.textContent = String(openCount);
+    closedCountEl.textContent = String(closedCount);
+    longCountEl.textContent = String(longCount);
+    shortCountEl.textContent = String(shortCount);
+    streamStatusEl.textContent = selectedSymbol ? signalStatus : tickerStatus;
+
+    for (const button of statusFilterEl.querySelectorAll('[data-filter]')) {
+      const count = button.dataset.filter === 'ALL'
+        ? signalHistory.length
+        : button.dataset.filter === 'OPEN' ? openCount : closedCount;
+      button.textContent = button.dataset.filter === 'ALL'
+        ? `Бүгд (${count})`
+        : `${button.dataset.filter} (${count})`;
+    }
+  }
+
+  function renderDashboard() {
+    updateSummary();
+    if (!selectedSymbol) {
+      gridEl.innerHTML = `<div class="empty-state">${escapeHtml(tickerStatus === 'MT5 ticker жагсаалтыг ачаалж байна...'
+        ? tickerStatus
+        : 'MT5 ticker-ээ сонгосноор тухайн ticker-ийн сүүлийн сигналууд харагдана.')}</div>`;
       return;
     }
 
-    const query = searchQuery.toLowerCase();
-    const filtered = symbols.filter((item) =>
-      `${item.symbol} ${item.description}`.toLowerCase().includes(query)
-    );
+    const filtered = signalHistory
+      .slice(-MAX_SIGNAL_HISTORY)
+      .filter((signal) =>
+        (filterStatus === 'ALL' || signal.status === filterStatus)
+        && (filterDirection === 'ALL' || signal.direction === filterDirection)
+      )
+      .reverse();
 
     if (!filtered.length) {
-      const message = symbols.length
-        ? 'Хайлтад тохирох XM ticker олдсонгүй.'
-        : 'MT5 Market Watch ticker жагсаалтыг хүлээж байна.';
-      gridEl.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+      gridEl.innerHTML = `<div class="empty-state">${escapeHtml(signalHistory.length
+        ? 'Сонгосон шүүлтүүрт тохирох сигнал алга.'
+        : signalStatus)}</div>`;
       return;
     }
 
     gridEl.innerHTML = filtered
-      .map((item, index) => renderTickerCard(item, index))
+      .map((signal, index) => renderSignalCard(signal, index))
       .join('');
   }
 
@@ -230,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
     signalSocket = socket;
     socket.addEventListener('open', () => {
       if (session !== streamSession) return;
-      signalStatus = `${symbol} — history хүлээж байна...`;
+      signalStatus = `${symbol} — түүх хүлээж байна...`;
       renderDashboard();
     });
 
@@ -254,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (message.type === 'snapshot') {
         const candles = Array.isArray(message.candles) ? message.candles : [];
         signalHistory = buildSignalHistory(symbol, candles);
-        signalStatus = `${candles.length.toLocaleString()} candle-оос сигналын түүх тооцлоо.`;
+        signalStatus = `${symbol} — түүх ачааллаа`;
         signalReconnectDelay = 1000;
         renderDashboard();
         return;
@@ -287,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
       signalSocket = null;
       const delay = signalReconnectDelay;
       signalReconnectDelay = Math.min(signalReconnectDelay * 2, 30000);
-      signalStatus = `${symbol} холболт тасарлаа; ${Math.ceil(delay / 1000)} сек дараа дахин холбогдоно.`;
+      signalStatus = `${symbol} холболт тасарлаа; ${Math.ceil(delay / 1000)} сек дараа дахин холбогдоно`;
       renderDashboard();
       signalReconnectTimer = setTimeout(
         () => connectSignalStream(symbol, session),
@@ -326,8 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isLoading) return;
     isLoading = true;
     refreshButton.disabled = true;
-    statusEl.textContent = 'Холбож байна...';
-    statusSubEl.textContent = 'MT5 Market Watch шалгаж байна';
+    tickerStatus = 'MT5 ticker жагсаалт татаж байна...';
+    renderDashboard();
 
     try {
       const response = await fetch('/mt5-api/api/symbols', { cache: 'no-store' });
@@ -364,17 +365,13 @@ document.addEventListener('DOMContentLoaded', () => {
         tickerOptions.append(option);
       }
 
-      statusEl.textContent = 'Холбогдсон';
-      statusEl.className = 'kpi-value text-profit';
-      statusSubEl.textContent = `${symbols.length} MT5 Market Watch ticker`;
+      tickerStatus = `${symbols.length} MT5 Market Watch ticker бэлэн`;
       renderDashboard();
       if (searchInput.value.trim()) activateSearchSymbol();
     } catch (error) {
       symbols = [];
       tickerOptions.replaceChildren();
-      statusEl.textContent = 'Алдаа';
-      statusEl.className = 'kpi-value text-loss';
-      statusSubEl.textContent = error.message || String(error);
+      tickerStatus = `MT5 жагсаалтын алдаа: ${error.message || error}`;
       console.error('Could not load MT5 symbols:', error);
       selectSymbol(null);
       renderDashboard();
@@ -385,8 +382,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   searchInput.addEventListener('input', () => {
-    searchQuery = searchInput.value.trim();
-    renderDashboard();
     if (selectionTimer) clearTimeout(selectionTimer);
     const exactSymbol = findExactSymbol();
     if (!exactSymbol) {
@@ -399,6 +394,27 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') activateSearchSymbol();
   });
+
+  statusFilterEl.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-filter]');
+    if (!button) return;
+    filterStatus = button.dataset.filter;
+    for (const option of statusFilterEl.querySelectorAll('.seg-btn')) {
+      option.classList.toggle('active', option === button);
+    }
+    renderDashboard();
+  });
+
+  directionFilterEl.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-dir]');
+    if (!button) return;
+    filterDirection = button.dataset.dir;
+    for (const option of directionFilterEl.querySelectorAll('.seg-btn')) {
+      option.classList.toggle('active', option === button);
+    }
+    renderDashboard();
+  });
+
   refreshButton.addEventListener('click', loadSymbols);
 
   renderDashboard();

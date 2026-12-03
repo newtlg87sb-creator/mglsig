@@ -16,58 +16,68 @@
 <body class="flex flex-col min-h-screen">
   <script src="/static/js/header.js"></script>
   <div class="app-wrapper">
-    <!-- SUMMARY KPI BAR -->
-    <section class="kpi-grid" aria-label="Нэгдсэн үзүүлэлт">
+    <section class="kpi-grid" aria-label="Сонгосон ticker-ийн сигналын хураангуй">
       <div class="kpi-card">
-        <div class="kpi-label">XM Ticker <span>MT5</span></div>
+        <div class="kpi-label">Сүүлийн сигналууд <span>MAX 10</span></div>
         <div class="kpi-value" id="kpiTotal">0</div>
-        <div class="kpi-sub">Market Watch-ийн эхний 50</div>
+        <div class="kpi-sub" id="kpiSelectedTicker">Ticker сонгоогүй</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">MT5 холболт</div>
-        <div class="kpi-value text-amber" id="kpiMt5Status">Хүлээж байна</div>
-        <div class="kpi-sub" id="kpiMt5Sub">Ticker жагсаалт ачаалаагүй</div>
+        <div class="kpi-label">Нээлттэй (OPEN) <span class="text-amber">●</span></div>
+        <div class="kpi-value text-amber" id="kpiOpen">0</div>
+        <div class="kpi-sub">Идэвхтэй сигнал</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Сигналын дүрэм</div>
-        <div class="kpi-value text-cyan">OPEN₀ / OPEN₁</div>
-        <div class="kpi-sub">LONG: OPEN₀ &gt; OPEN₁ · SHORT: OPEN₀ &lt; OPEN₁</div>
+        <div class="kpi-label">Хаагдсан (CLOSED) <span>✓</span></div>
+        <div class="kpi-value text-cyan" id="kpiClosed">0</div>
+        <div class="kpi-sub">Сонгосон ticker-ийн түүх</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Сүүлийн сигналууд</div>
-        <div class="kpi-value">10 хүртэл</div>
-        <div class="kpi-sub">Нээгдсэн болон хаагдсан цагтай</div>
+        <div class="kpi-label">LONG <span>↗</span></div>
+        <div class="kpi-value text-profit" id="kpiLong">0</div>
+        <div class="kpi-sub">Сонгосон ticker</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Эх үүсвэр</div>
-        <div class="kpi-value">XM / MT5</div>
-        <div class="kpi-sub">Худалдан авах сигнал биш</div>
+        <div class="kpi-label">SHORT <span>↘</span></div>
+        <div class="kpi-value text-loss" id="kpiShort">0</div>
+        <div class="kpi-sub">Сонгосон ticker</div>
       </div>
     </section>
 
-    <!-- FILTER & LIVE SIMULATION CONTROLS -->
-    <section class="controls-bar">
+    <section class="controls-bar" aria-label="Сигнал шүүх болон ticker сонгох">
       <div class="filter-groups">
+        <div class="segmented-control" id="statusFilter" aria-label="Төлөвөөр шүүх">
+          <button class="seg-btn active" type="button" data-filter="ALL">Бүгд (0)</button>
+          <button class="seg-btn" type="button" data-filter="OPEN">OPEN</button>
+          <button class="seg-btn" type="button" data-filter="CLOSED">CLOSED</button>
+        </div>
+
+        <div class="segmented-control" id="dirFilter" aria-label="Чиглэлээр шүүх">
+          <button class="seg-btn active" type="button" data-dir="ALL">Бүх чиглэл</button>
+          <button class="seg-btn" type="button" data-dir="LONG">LONG</button>
+          <button class="seg-btn" type="button" data-dir="SHORT">SHORT</button>
+        </div>
+
         <div class="search-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" placeholder="XM ticker оруулах (жишээ: GOLD)" autocomplete="off" />
+          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" />
           <datalist id="mt5TickerOptions"></datalist>
         </div>
       </div>
 
       <div class="action-buttons">
-        <button id="refreshTickersBtn" class="btn-live-toggle running" type="button" title="MT5 Market Watch ticker жагсаалт татах">
+        <span id="signalStreamStatus" class="kpi-sub" aria-live="polite">Ticker сонгоно уу</span>
+        <button id="refreshTickersBtn" class="btn-live-toggle running" type="button" title="MT5 Market Watch ticker жагсаалтыг шинэчлэх">
           <span class="live-dot"></span>
           <span>MT5 жагсаалтыг шинэчлэх</span>
         </button>
       </div>
     </section>
 
-    <!-- Selected ticker's latest signal history -->
-    <main class="signals-grid" id="signalsGrid"></main>
+    <main class="signals-grid" id="signalsGrid" aria-live="polite"></main>
   </div>
 
   <script src="/static/js/footer.js"></script>
