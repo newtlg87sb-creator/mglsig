@@ -1,7 +1,7 @@
 window.MGLSignalRules = Object.freeze({
   getOpenSignal(ohlc) {
-    const rawOpen0 = ohlc?.candle_open_0;
-    const rawOpen1 = ohlc?.candle_open_1;
+    const rawOpen0 = ohlc?.o0r;
+    const rawOpen1 = ohlc?.o1r;
     const open0 = rawOpen0 === null || rawOpen0 === undefined || rawOpen0 === ''
       ? NaN
       : Number(rawOpen0);

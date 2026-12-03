@@ -221,9 +221,9 @@
       const displayValue = value === null || value === undefined || value === ""
         ? "-"
         : String(value);
-      const label = prefix.startsWith("calculated.")
-        ? prefix.slice(prefix.lastIndexOf(".") + 1)
-        : prefix;
+      const label = prefix.startsWith("last_candle.")
+        ? prefix
+        : prefix.slice(prefix.lastIndexOf(".") + 1);
       rows.push(lineHtml(label, displayValue));
     }
 
@@ -241,6 +241,11 @@
       return value;
     }
 
+    function streamFields(message) {
+      const { type, key, candles, candle, history_count, ...fields } = message;
+      return withoutArrays(fields) || {};
+    }
+
     function candleAsObject(candle) {
       const fields = [
         "time", "open", "high", "low", "close", "volume", "ask", "bid",
@@ -254,9 +259,7 @@
     }
 
     function getOpenSignal() {
-      return window.MGLSignalRules.getOpenSignal(
-        lastPayload?.calculated?.ohlc
-      );
+      return window.MGLSignalRules.getOpenSignal(lastPayload);
     }
 
     function formatSignalValue(value) {
@@ -282,33 +285,38 @@
         <article class="signal-card ${active === "long" ? "active long" : ""}">
           <h2>LONG OPEN</h2>
           <span class="signal-state">${active === "long" ? "ACTIVE" : "INACTIVE"}</span>
-          <p class="signal-condition">candle_open_0 &gt; candle_open_1</p>
+          <p class="signal-condition">o0r &gt; o1r</p>
         </article>
         <article class="signal-card ${active === "short" ? "active short" : ""}">
           <h2>SHORT OPEN</h2>
           <span class="signal-state">${active === "short" ? "ACTIVE" : "INACTIVE"}</span>
-          <p class="signal-condition">candle_open_0 &lt; candle_open_1</p>
+          <p class="signal-condition">o0r &lt; o1r</p>
         </article>`;
       signalValuesEl.innerHTML = `
-        <span>candle_open_0: <strong>${escapeHtml(formatSignalValue(open0))}</strong></span>
-        <span>candle_open_1: <strong>${escapeHtml(formatSignalValue(open1))}</strong></span>`;
+        <span>o0r: <strong>${escapeHtml(formatSignalValue(open0))}</strong></span>
+        <span>o1r: <strong>${escapeHtml(formatSignalValue(open1))}</strong></span>`;
     }
 
     function renderList(statusText = "Disconnected", statusCls = "") {
       const p = getParams();
       const data = lastPayload || {};
-      const calc = data.calculated || {};
       const last = lastCandle || [];
       const candle = candleAsObject(last);
       candle.time = last[0] ? new Date(last[0]).toLocaleString() : "-";
+      const {
+        symbol: dataSymbol,
+        interval: dataInterval,
+        count: dataCount,
+        ...dataFields
+      } = data;
 
       const rows = [lineHtml("status", statusText, statusCls)];
       appendScalarRows({
-        symbol: data.symbol || p.symbol,
-        interval: data.interval || p.interval,
-        count: data.count ?? candleCount,
+        symbol: dataSymbol || p.symbol,
+        interval: dataInterval || p.interval,
+        count: dataCount ?? candleCount,
         last_candle: candle,
-        calculated: withoutArrays(calc),
+        ...dataFields,
       }, "", rows);
       listEl.innerHTML = rows.join("");
       renderSignals();
@@ -363,10 +371,8 @@
           lastCandle = history.length ? history[history.length - 1] : null;
           candleCount = message.count ?? history.length;
           lastPayload = {
-            symbol: message.symbol,
+            ...streamFields(message),
             interval: params.interval,
-            count: candleCount,
-            calculated: withoutArrays(message.calculated || {}) || {},
           };
           renderList("Live (WebSocket)", "live");
           return;
@@ -377,12 +383,11 @@
           if (Array.isArray(message.candle)) lastCandle = message.candle;
           candleCount = message.history_count ?? candleCount;
           lastPayload = {
+            ...lastPayload,
+            ...streamFields(message),
             symbol: lastPayload?.symbol || params.symbol,
             interval: params.interval,
-            count: candleCount,
-            calculated: withoutArrays(
-              message.calculated || lastPayload?.calculated || {}
-            ) || {},
+            count: message.history_count ?? lastPayload?.count ?? candleCount,
           };
           renderList("Live (WebSocket)", "live");
         }
@@ -451,11 +456,12 @@
         log("No JSON received yet.");
         return;
       }
+      const { symbol, interval, count, ...values } = lastPayload;
       log(JSON.stringify({
-        symbol: lastPayload.symbol,
-        interval: lastPayload.interval,
-        count: lastPayload.count ?? candleCount,
-        calculated: lastPayload.calculated || {},
+        symbol,
+        interval,
+        count: count ?? candleCount,
+        ...values,
         lastCandle: lastCandle ? candleAsObject(lastCandle) : null,
       }, null, 2));
     });
