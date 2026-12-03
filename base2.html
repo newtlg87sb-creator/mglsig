@@ -305,6 +305,8 @@
       const p = getParams();
       const data = lastPayload || {};
       const calc = data.calculated || {};
+      const displayedCalculated = { ...calc };
+      delete displayedCalculated.ohlc;
       const last = lastCandle || [];
       const candle = candleAsObject(last);
       candle.time = last[0] ? new Date(last[0]).toLocaleString() : "-";
@@ -315,7 +317,7 @@
         interval: data.interval || p.interval,
         count: data.count ?? candleCount,
         last_candle: candle,
-        calculated: withoutArrays(calc),
+        calculated: withoutArrays(displayedCalculated),
       }, "", rows);
       listEl.innerHTML = rows.join("");
       renderSignals();
