@@ -285,6 +285,16 @@
           <h2>SHORT OPEN</h2>
           <span class="signal-state">${active === "short" ? "ACTIVE" : "INACTIVE"}</span>
           <p class="signal-condition">candle_open_0 &lt; candle_open_1</p>
+        </article>
+        <article class="signal-card ${active === "short" ? "active long" : ""}">
+          <h2>LONG CLOSE</h2>
+          <span class="signal-state">${active === "short" ? "ACTIVE" : "INACTIVE"}</span>
+          <p class="signal-condition">SHORT OPEN signal үед LONG хаана</p>
+        </article>
+        <article class="signal-card ${active === "long" ? "active short" : ""}">
+          <h2>SHORT CLOSE</h2>
+          <span class="signal-state">${active === "long" ? "ACTIVE" : "INACTIVE"}</span>
+          <p class="signal-condition">LONG OPEN signal үед SHORT хаана</p>
         </article>`;
       signalValuesEl.innerHTML = `
         <span>candle_open_0: <strong>${escapeHtml(formatSignalValue(open0))}</strong></span>

@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_SYMBOLS = 50;
   const MAX_SIGNAL_HISTORY = 10;
   const SIGNAL_INTERVAL = 'M1';
+  const PROFIT_REFRESH_MS = 5000;
+  const PROFIT_ERROR_RETRY_MS = 30000;
   let isLoading = false;
   let symbols = [];
   let selectedSymbol = null;
@@ -33,6 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
   let filterDirection = 'ALL';
   let tickerStatus = 'MT5 ticker жагсаалтыг ачаалж байна...';
   let signalStatus = 'Ticker сонгоно уу.';
+  let profitCurrency = null;
+  let profitRefreshTimer = null;
+  let lastProfitRequestAt = 0;
+  let profitRequestController = null;
+  let profitRequestId = 0;
 
   const searchInput = document.getElementById('pairSearch');
   const tickerOptions = document.getElementById('mt5TickerOptions');
@@ -42,8 +49,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const selectedTickerEl = document.getElementById('kpiSelectedTicker');
   const openCountEl = document.getElementById('kpiOpen');
   const closedCountEl = document.getElementById('kpiClosed');
-  const longCountEl = document.getElementById('kpiLong');
-  const shortCountEl = document.getElementById('kpiShort');
+  const realizedPnlEl = document.getElementById('kpiRealized');
+  const floatingPnlEl = document.getElementById('kpiFloating');
+  const pnlStatusEl = document.getElementById('pnlStatus');
   const streamStatusEl = document.getElementById('signalStreamStatus');
   const livePriceSymbolEl = document.getElementById('livePriceSymbol');
   const livePriceSourceEl = document.getElementById('livePriceSource');
@@ -53,6 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const livePriceTimeEl = document.getElementById('livePriceTime');
   const statusFilterEl = document.getElementById('statusFilter');
   const directionFilterEl = document.getElementById('dirFilter');
+  const lotSizeInput = document.getElementById('lotSize');
 
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (char) => ({
@@ -74,7 +83,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
-  function recordSignal(history, symbol, direction, timestamp) {
+  function toFiniteNumber(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function resetProfit(signal) {
+    signal.profit = null;
+    signal.profitLot = null;
+    signal.profitKey = null;
+    signal.profitError = null;
+    signal.profitUpdatedAt = 0;
+  }
+
+  function recordSignal(history, symbol, direction, timestamp, closePrice) {
     const openedAt = Number(timestamp);
     if (!direction || !Number.isFinite(openedAt)) return;
 
@@ -83,15 +106,25 @@ document.addEventListener('DOMContentLoaded', () => {
       if (activeSignal.direction === direction) return;
       activeSignal.status = 'CLOSED';
       activeSignal.closedAt = openedAt;
+      activeSignal.closePrice = toFiniteNumber(closePrice);
+      resetProfit(activeSignal);
     }
 
     history.push({
+      id: `${symbol}:${openedAt}:${direction}`,
       symbol,
       direction,
       status: 'OPEN',
       openedAt,
       closedAt: null,
+      entryPrice: toFiniteNumber(closePrice),
+      closePrice: null,
       interval: SIGNAL_INTERVAL,
+      profit: null,
+      profitLot: null,
+      profitKey: null,
+      profitError: null,
+      profitUpdatedAt: 0,
     });
     if (history.length > MAX_SIGNAL_HISTORY) {
       history.splice(0, history.length - MAX_SIGNAL_HISTORY);
@@ -104,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const current = candles[index];
       const previous = candles[index - 1];
       const direction = getSignalDirection(current?.[1], previous?.[1]);
-      recordSignal(history, symbol, direction, current?.[0]);
+      recordSignal(history, symbol, direction, current?.[0], current?.[4]);
     }
     return history;
   }
@@ -124,6 +157,76 @@ document.addEventListener('DOMContentLoaded', () => {
       maximumFractionDigits: 15,
       useGrouping: true,
     });
+  }
+
+  function getLotSize() {
+    const lotSize = toFiniteNumber(lotSizeInput.value);
+    return lotSize !== null && lotSize > 0 ? lotSize : null;
+  }
+
+  function formatMoney(value) {
+    if (!Number.isFinite(value)) return '--';
+    const amount = value.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${amount} ${profitCurrency || ''}`.trim();
+  }
+
+  function getExitPrice(signal) {
+    if (signal.status === 'CLOSED') return signal.closePrice;
+    const candle = Array.isArray(liveCandle) ? liveCandle : null;
+    const quote = toFiniteNumber(signal.direction === 'LONG' ? candle?.[7] : candle?.[6]);
+    return quote ?? toFiniteNumber(candle?.[4]);
+  }
+
+  function getProfitKey(signal, lotSize, exitPrice) {
+    return `${lotSize}|${signal.entryPrice}|${exitPrice}`;
+  }
+
+  function updateProfitSummary() {
+    const lotSize = getLotSize();
+    const closedSignals = signalHistory.filter((signal) => signal.status === 'CLOSED');
+    const openSignals = signalHistory.filter((signal) => signal.status === 'OPEN');
+    const closedReady = closedSignals.every((signal) =>
+      signal.profit !== null && signal.profitLot === lotSize
+    );
+    const openReady = openSignals.every((signal) =>
+      signal.profit !== null && signal.profitLot === lotSize
+    );
+    const hasErrors = signalHistory.some((signal) =>
+      signal.profitError && signal.profitLot === lotSize
+    );
+    const realizedTotal = closedSignals.reduce((total, signal) =>
+      total + (signal.profitLot === lotSize && signal.profit !== null ? signal.profit : 0), 0
+    );
+    const floatingTotal = openSignals.reduce((total, signal) =>
+      total + (signal.profitLot === lotSize && signal.profit !== null ? signal.profit : 0), 0
+    );
+
+    realizedPnlEl.textContent = closedReady
+      ? formatMoney(realizedTotal)
+      : hasErrors ? 'Тооцооллын алдаа' : 'Тооцоолж байна...';
+    floatingPnlEl.textContent = openReady
+      ? formatMoney(floatingTotal)
+      : hasErrors ? 'Тооцооллын алдаа' : 'Тооцоолж байна...';
+    realizedPnlEl.classList.toggle('text-profit', closedReady && realizedTotal >= 0);
+    realizedPnlEl.classList.toggle('text-loss', closedReady && realizedTotal < 0);
+    floatingPnlEl.classList.toggle('text-profit', openReady && floatingTotal >= 0);
+    floatingPnlEl.classList.toggle('text-loss', openReady && floatingTotal < 0);
+
+    if (!lotSize) {
+      pnlStatusEl.textContent = 'Lot хэмжээг 0-ээс ихээр оруулна уу';
+    } else if (hasErrors) {
+      const error = signalHistory.find((signal) =>
+        signal.profitError && signal.profitLot === lotSize
+      )?.profitError;
+      pnlStatusEl.textContent = error || 'MT5 PnL тооцоолол амжилтгүй';
+    } else {
+      pnlStatusEl.textContent = profitCurrency
+        ? `Дүн ${lotSize} lot · ${profitCurrency}`
+        : `Дүн ${lotSize} lot · MT5 account currency`;
+    }
   }
 
   function updateLiveQuote() {
@@ -155,6 +258,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const closedRow = signal.status === 'CLOSED'
       ? `<div class="time-row"><span>Хаагдсан:</span><span class="time-val">${escapeHtml(formatDateTime(signal.closedAt))}</span></div>`
       : '<div class="time-row"><span>Хаагдсан:</span><span class="time-val active-timer">Одоогоор нээлттэй</span></div>';
+    const exitPrice = getExitPrice(signal);
+    const lotSize = getLotSize();
+    const currentProfit = signal.profitLot === lotSize ? signal.profit : null;
+    const pnlLabel = signal.profitError && signal.profitLot === lotSize
+      ? signal.profitError
+      : currentProfit === null ? 'Тооцоолж байна...' : formatMoney(currentProfit);
+    const pnlClass = currentProfit === null ? '' : currentProfit >= 0 ? 'tp-val' : 'sl-val';
+    const exitLabel = signal.status === 'CLOSED' ? 'Гарах CLOSE үнэ' : 'Live гарах үнэ';
 
     return `
       <article class="signal-card ${cardClass}">
@@ -169,15 +280,23 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <div class="pnl-box">
-          <span class="pnl-label">Чиглэл</span>
+          <span class="pnl-label">Ашиг / алдагдал</span>
           <div class="pnl-numbers">
-            <span class="pnl-pct">${escapeHtml(signal.direction)}</span>
+            <span class="pnl-pct ${pnlClass}">${escapeHtml(pnlLabel)}</span>
           </div>
         </div>
         <div class="metrics-grid">
           <div class="metric-item">
-            <span class="metric-lbl">Төлөв</span>
-            <span class="metric-val">${escapeHtml(signal.status)}</span>
+            <span class="metric-lbl">Орох CLOSE үнэ</span>
+            <span class="metric-val">${escapeHtml(formatPrice(signal.entryPrice))}</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-lbl">${escapeHtml(exitLabel)}</span>
+            <span class="metric-val">${escapeHtml(formatPrice(exitPrice))}</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-lbl">Lot</span>
+            <span class="metric-val">${escapeHtml(lotSize === null ? '--' : String(lotSize))}</span>
           </div>
           <div class="metric-item">
             <span class="metric-lbl">Хугацааны нэгж</span>
@@ -198,15 +317,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSummary() {
     const openCount = signalHistory.filter((signal) => signal.status === 'OPEN').length;
     const closedCount = signalHistory.filter((signal) => signal.status === 'CLOSED').length;
-    const longCount = signalHistory.filter((signal) => signal.direction === 'LONG').length;
-    const shortCount = signalHistory.filter((signal) => signal.direction === 'SHORT').length;
 
     totalEl.textContent = String(signalHistory.length);
     selectedTickerEl.textContent = selectedSymbol || 'Ticker сонгоогүй';
     openCountEl.textContent = String(openCount);
     closedCountEl.textContent = String(closedCount);
-    longCountEl.textContent = String(longCount);
-    shortCountEl.textContent = String(shortCount);
+    updateProfitSummary();
     streamStatusEl.textContent = selectedSymbol ? signalStatus : tickerStatus;
     updateLiveQuote();
 
@@ -247,6 +363,152 @@ document.addEventListener('DOMContentLoaded', () => {
     gridEl.innerHTML = filtered
       .map((signal, index) => renderSignalCard(signal, index))
       .join('');
+  }
+
+  function scheduleProfitRefresh(force = false) {
+    if (profitRefreshTimer) clearTimeout(profitRefreshTimer);
+    const delay = force
+      ? 0
+      : Math.max(0, PROFIT_REFRESH_MS - (Date.now() - lastProfitRequestAt));
+    profitRefreshTimer = setTimeout(() => {
+      profitRefreshTimer = null;
+      refreshProfit(force);
+    }, delay);
+  }
+
+  async function refreshProfit(force = false) {
+    if (!selectedSymbol) return;
+    const lotSize = getLotSize();
+    if (lotSize === null) {
+      pnlStatusEl.textContent = 'Lot хэмжээг 0-ээс ихээр оруулна уу';
+      renderDashboard();
+      return;
+    }
+
+    if (profitRequestController) {
+      if (!force) return;
+      profitRequestController.abort();
+      profitRequestController = null;
+    }
+
+    const now = Date.now();
+    const calculations = [];
+    for (const signal of signalHistory) {
+      const exitPrice = getExitPrice(signal);
+      if (!(signal.entryPrice > 0) || !(exitPrice > 0)) {
+        signal.profit = null;
+        signal.profitLot = lotSize;
+        signal.profitKey = null;
+        signal.profitError = 'Орох эсвэл гарах үнэ ирээгүй байна';
+        signal.profitUpdatedAt = now;
+        continue;
+      }
+
+      const profitKey = getProfitKey(signal, lotSize, exitPrice);
+      const sameCalculation = signal.profitKey === profitKey
+        && signal.profitLot === lotSize;
+      if (signal.status === 'CLOSED') {
+        if (sameCalculation && signal.profit !== null) continue;
+        if (sameCalculation && signal.profitError
+          && now - signal.profitUpdatedAt < PROFIT_ERROR_RETRY_MS) continue;
+      } else if (sameCalculation) {
+        if (signal.profitError
+          && now - signal.profitUpdatedAt < PROFIT_ERROR_RETRY_MS) continue;
+        if (signal.profit !== null
+          && now - signal.profitUpdatedAt < PROFIT_REFRESH_MS) continue;
+      }
+
+      signal.profit = null;
+      signal.profitLot = lotSize;
+      signal.profitKey = profitKey;
+      signal.profitError = null;
+      signal.profitUpdatedAt = now;
+      calculations.push({
+        signal_id: signal.id,
+        symbol: signal.symbol,
+        direction: signal.direction,
+        volume: lotSize,
+        entry_price: signal.entryPrice,
+        close_price: exitPrice,
+      });
+    }
+
+    if (!calculations.length) {
+      renderDashboard();
+      if (signalHistory.some((signal) => signal.status === 'OPEN')) {
+        scheduleProfitRefresh();
+      }
+      return;
+    }
+
+    const requestId = ++profitRequestId;
+    const controller = new AbortController();
+    profitRequestController = controller;
+    lastProfitRequestAt = now;
+    try {
+      const response = await fetch('/mt5-api/api/profit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal: controller.signal,
+        body: JSON.stringify({ calculations }),
+      });
+      let payload;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new Error(`MT5 PnL API JSON буцаасангүй (${response.status}).`);
+      }
+      if (!response.ok) {
+        throw new Error(payload.detail || `MT5 PnL API алдаа (${response.status}).`);
+      }
+      if (requestId !== profitRequestId || selectedSymbol !== calculations[0].symbol) return;
+      if (!Array.isArray(payload.results)) {
+        throw new Error('MT5 PnL API-ийн хариу буруу форматтай байна.');
+      }
+      profitCurrency = payload.currency || null;
+      const resultsById = new Map(
+        payload.results.map((result) => [String(result.signal_id), result])
+      );
+      for (const calculation of calculations) {
+        const signal = signalHistory.find((item) => item.id === calculation.signal_id);
+        if (!signal || signal.profitLot !== lotSize
+          || signal.profitKey !== getProfitKey(signal, lotSize, getExitPrice(signal))) continue;
+        const result = resultsById.get(calculation.signal_id);
+        if (!result) {
+          signal.profitError = 'MT5 PnL API сигналын үр дүн буцаасангүй';
+        } else if (result.error) {
+          signal.profitError = String(result.error);
+        } else if (toFiniteNumber(result.profit) === null) {
+          signal.profitError = 'MT5 PnL API буруу ашгийн утга буцаалаа';
+        } else {
+          signal.profit = Number(result.profit);
+          profitCurrency = result.currency || profitCurrency;
+        }
+        signal.profitUpdatedAt = Date.now();
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError' && requestId === profitRequestId) {
+        const message = error.message || String(error);
+        for (const calculation of calculations) {
+          const signal = signalHistory.find((item) => item.id === calculation.signal_id);
+          if (signal && signal.profitLot === lotSize
+            && signal.profitKey === getProfitKey(signal, lotSize, getExitPrice(signal))) {
+            signal.profitError = message;
+            signal.profitUpdatedAt = Date.now();
+          }
+        }
+        console.error('Could not calculate MT5 signal PnL:', error);
+      }
+    } finally {
+      if (profitRequestController === controller) profitRequestController = null;
+      if (requestId === profitRequestId) {
+        renderDashboard();
+        if (signalHistory.some((signal) => signal.status === 'OPEN')) {
+          scheduleProfitRefresh();
+        }
+      }
+    }
   }
 
   function connectSignalStream(symbol, session) {
@@ -296,6 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
         signalStatus = `${symbol} — түүх ачааллаа`;
         signalReconnectDelay = 1000;
         renderDashboard();
+        scheduleProfitRefresh();
         return;
       }
 
@@ -305,11 +568,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const timestamp = message.candle?.[0];
         if (ohlc && !ohlc.error) {
           const direction = getSignalDirection(ohlc.candle_open_0, ohlc.candle_open_1);
-          recordSignal(signalHistory, symbol, direction, timestamp);
+          recordSignal(signalHistory, symbol, direction, timestamp, message.candle?.[4]);
         }
         signalStatus = `${symbol} · live`;
         signalReconnectDelay = 1000;
         renderDashboard();
+        scheduleProfitRefresh();
       }
     });
 
@@ -338,12 +602,18 @@ document.addEventListener('DOMContentLoaded', () => {
     streamSession += 1;
     const session = streamSession;
     if (signalReconnectTimer) clearTimeout(signalReconnectTimer);
+    if (profitRefreshTimer) clearTimeout(profitRefreshTimer);
+    if (profitRequestController) profitRequestController.abort();
+    profitRequestController = null;
+    profitRequestId += 1;
+    lastProfitRequestAt = 0;
     if (signalSocket) signalSocket.close();
     signalSocket = null;
     signalReconnectDelay = 1000;
     selectedSymbol = symbol;
     liveCandle = null;
     signalHistory = [];
+    profitCurrency = null;
     signalStatus = symbol ? `${symbol} холбогдож байна...` : 'Ticker сонгоно уу.';
     renderDashboard();
     if (symbol) connectSignalStream(symbol, session);
@@ -449,6 +719,11 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const option of directionFilterEl.querySelectorAll('.seg-btn')) {
       option.classList.toggle('active', option === button);
     }
+    renderDashboard();
+  });
+
+  lotSizeInput.addEventListener('input', () => {
+    scheduleProfitRefresh(true);
     renderDashboard();
   });
 

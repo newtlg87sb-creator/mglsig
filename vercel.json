@@ -35,6 +35,10 @@
     {
       "source": "/mt5-api/api/symbols",
       "destination": "http://52.65.20.207:5601/api/symbols"
+    },
+    {
+      "source": "/mt5-api/api/profit",
+      "destination": "http://52.65.20.207:5601/api/profit"
     }
   ],
   "headers": [
