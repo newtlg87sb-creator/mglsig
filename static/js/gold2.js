@@ -73,8 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     })[char]);
   }
 
-  function getSignalDirection(o0r, o1r) {
-    const { active } = window.MGLSignalRules.getOpenSignal({ o0r, o1r });
+  function getSignalDirection(ml1r, ml2r) {
+    const { active } = window.MGLSignalRules.getOpenSignal({ ml1r, ml2r });
     if (active === 'long') return 'LONG';
     if (active === 'short') return 'SHORT';
     return null;
@@ -572,7 +572,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (message.type === 'candle') {
         if (Array.isArray(message.candle)) liveCandle = message.candle;
         const timestamp = message.candle?.[0];
-        const direction = getSignalDirection(message.o0r, message.o1r);
+        const direction = getSignalDirection(message.ml1r, message.ml2r);
         recordSignal(signalHistory, symbol, direction, timestamp, message.candle?.[4]);
         signalStatus = `${symbol} · live`;
         signalReconnectDelay = 1000;
