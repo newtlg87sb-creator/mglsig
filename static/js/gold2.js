@@ -519,7 +519,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function connectSignalStream(symbol, session) {
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const query = new URLSearchParams({
       market: 'forex',
       symbol,
@@ -527,7 +526,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     let socket;
     try {
-      socket = new WebSocket(`${protocol}//${location.host}/api/candles-ws?${query}`);
+      const wsUrl = new URL('wss://ws.mglsignal.com/ws/candles');
+      wsUrl.search = query.toString();
+      socket = new WebSocket(wsUrl.toString());
     } catch (error) {
       signalStatus = `WebSocket эхлүүлж чадсангүй: ${error.message || error}`;
       renderDashboard();
