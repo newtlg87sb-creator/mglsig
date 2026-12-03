@@ -75,7 +75,7 @@
       <option value="spot">spot (Binance)</option>
     </select>
     <input id="symbol" value="GOLD" style="width: 110px;" autocomplete="off" />
-    <input id="apiBase" placeholder="API URL (same host by default)" style="width: 230px;" autocomplete="url" />
+    <input id="wsBase" placeholder="WebSocket proxy URL (same host by default)" style="width: 280px;" autocomplete="url" />
     <select id="interval">
       <option value="M1">M1</option>
       <option value="M5">M5</option>
@@ -94,13 +94,12 @@
   <pre class="log" id="log"></pre>
 
   <script>
-    const REFRESH_MS = 1000;
-    let timer = null;
+    let socket = null;
+    let reconnectTimer = null;
+    let reconnectDelay = 1000;
     let lastCandle = null;
     let candleCount = 0;
     let lastPayload = null;
-    let activeController = null;
-    let candles = [];
     let sessionId = 0;
 
     const listEl = document.getElementById("dataList");
@@ -165,8 +164,8 @@
 
     function candleAsObject(candle) {
       const fields = [
-        "time", "open", "high", "low", "close", "volume", "spread",
-        "rsi", "macd_line", "macd_signal",
+        "time", "open", "high", "low", "close", "volume", "ask", "bid",
+        "rsi", "macd_line", "macd_signal", "macd_histogram",
       ];
       const result = {};
       fields.forEach((field, index) => {
@@ -194,88 +193,115 @@
       listEl.innerHTML = rows.join("");
     }
 
-    async function tick(curSession, params, apiUrl) {
-      if (curSession !== sessionId || activeController) return;
-      const controller = new AbortController();
-      activeController = controller;
-
+    function connectSocket(curSession, params) {
+      let ws;
       try {
-        const requestUrl = new URL(apiUrl);
-        requestUrl.search = new URLSearchParams(params).toString();
-        const response = await fetch(requestUrl, {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        const rawText = await response.text();
-        let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          throw new Error(`Invalid JSON (${response.status}): ${rawText.slice(0, 80)}`);
+        const configuredBase = document.getElementById("wsBase").value.trim();
+        const base = new URL(configuredBase || location.origin);
+        if (base.protocol !== "http:" && base.protocol !== "https:") {
+          throw new Error("WebSocket proxy URL must start with http:// or https://");
         }
+        if (location.protocol === "https:" && base.protocol !== "https:") {
+          throw new Error("HTTPS pages require an HTTPS WebSocket proxy URL");
+        }
+        const protocol = base.protocol === "https:" ? "wss:" : "ws:";
+        const query = new URLSearchParams(params);
+        ws = new WebSocket(`${protocol}//${base.host}/api/candles-ws?${query}`);
+      } catch (error) {
+        renderList("WebSocket URL is invalid", "err");
+        log(error.message || error);
+        return;
+      }
+      socket = ws;
 
+      ws.addEventListener("open", () => {
+        if (curSession === sessionId) {
+          renderList("Connected; waiting for snapshot", "warn");
+        }
+      });
+
+      ws.addEventListener("message", (event) => {
         if (curSession !== sessionId) return;
-
-        if (!response.ok || data.error) {
-          renderList(`Error (${response.status})`, "err");
-          log(`Error (${response.status}): ${data.error || response.statusText}`);
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch (error) {
+          log(`Invalid WebSocket JSON: ${error.message || error}`);
           return;
         }
 
-        lastPayload = data;
-        if (Array.isArray(data.candles)) {
-          candles = data.candles;
-          lastCandle = candles.length ? candles[candles.length - 1] : null;
+        if (message.type === "error") {
+          renderList("Server error", "err");
+          log(`Server error: ${message.error || "Unknown error"}`);
+          return;
         }
-        candleCount = data.count ?? candles.length;
-        renderList("Live (1s)", "live");
-      } catch (error) {
-        if (error.name === "AbortError") return;
+
+        if (message.type === "snapshot") {
+          reconnectDelay = 1000;
+          const history = Array.isArray(message.candles) ? message.candles : [];
+          lastCandle = history.length ? history[history.length - 1] : null;
+          candleCount = message.count ?? history.length;
+          lastPayload = {
+            symbol: message.symbol,
+            interval: params.interval,
+            count: candleCount,
+            calculated: withoutArrays(message.calculated || {}) || {},
+          };
+          renderList("Live (WebSocket)", "live");
+          return;
+        }
+
+        if (message.type === "candle") {
+          reconnectDelay = 1000;
+          if (Array.isArray(message.candle)) lastCandle = message.candle;
+          candleCount = message.history_count ?? candleCount;
+          lastPayload = {
+            symbol: lastPayload?.symbol || params.symbol,
+            interval: params.interval,
+            count: candleCount,
+            calculated: withoutArrays(
+              message.calculated || lastPayload?.calculated || {}
+            ) || {},
+          };
+          renderList("Live (WebSocket)", "live");
+        }
+      });
+
+      ws.addEventListener("error", () => {
         if (curSession !== sessionId) return;
-        renderList("Disconnected", "err");
-        log(`Fetch error: ${error.message || error}`);
-      } finally {
-        if (activeController === controller) {
-          activeController = null;
-        }
-      }
+        renderList("WebSocket error", "err");
+        log("WebSocket connection error.");
+      });
+
+      ws.addEventListener("close", (event) => {
+        if (curSession !== sessionId) return;
+        socket = null;
+        const delay = reconnectDelay;
+        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+        renderList("Disconnected; reconnecting...", "warn");
+        log(`WebSocket closed (${event.code}); reconnecting in ${delay / 1000} seconds.`);
+        reconnectTimer = setTimeout(() => connectSocket(curSession, params), delay);
+      });
     }
 
     function startLoop() {
       sessionId += 1;
       const curSession = sessionId;
-      if (activeController) {
-        activeController.abort();
-        activeController = null;
-      }
-      if (timer) clearInterval(timer);
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (socket) socket.close();
+      socket = null;
+      reconnectDelay = 1000;
       lastCandle = null;
       candleCount = 0;
       lastPayload = null;
-      candles = [];
       renderList("Connecting...", "warn");
 
       const params = getParams();
-      let apiUrl;
-      try {
-        const configuredBase = document.getElementById("apiBase").value.trim();
-        const base = new URL(configuredBase || location.origin);
-        if (base.protocol !== "http:" && base.protocol !== "https:") {
-          throw new Error("API URL must start with http:// or https://");
-        }
-        apiUrl = new URL("/api/candles", base);
-      } catch (error) {
-        renderList("API URL is invalid", "err");
-        log(error.message || error);
-        return;
-      }
-
-      tick(curSession, params, apiUrl);
-      timer = setInterval(() => tick(curSession, params, apiUrl), REFRESH_MS);
+      connectSocket(curSession, params);
     }
 
     document.getElementById("connectBtn").addEventListener("click", startLoop);
-    document.getElementById("apiBase").addEventListener("keydown", (e) => {
+    document.getElementById("wsBase").addEventListener("keydown", (e) => {
       if (e.key === "Enter") startLoop();
     });
     document.getElementById("market").addEventListener("change", startLoop);
