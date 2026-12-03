@@ -1,17 +1,17 @@
 window.MGLSignalRules = Object.freeze({
   getOpenSignal(data) {
-    const o0r = data?.o0r === null || data?.o0r === undefined || data?.o0r === ''
+    const ml1r = data?.ml1r === null || data?.ml1r === undefined || data?.ml1r === ''
       ? NaN
-      : Number(data.o0r);
-    const o1r = data?.o1r === null || data?.o1r === undefined || data?.o1r === ''
+      : Number(data.ml1r);
+    const ml2r = data?.ml2r === null || data?.ml2r === undefined || data?.ml2r === ''
       ? NaN
-      : Number(data.o1r);
+      : Number(data.ml2r);
 
-    if (!Number.isFinite(o0r) || !Number.isFinite(o1r)) {
-      return { o0r, o1r, active: null };
+    if (!Number.isFinite(ml1r) || !Number.isFinite(ml2r)) {
+      return { ml1r, ml2r, active: null };
     }
-    if (o0r > o1r) return { o0r, o1r, active: 'long' };
-    if (o0r < o1r) return { o0r, o1r, active: 'short' };
-    return { o0r, o1r, active: 'none' };
+    if (ml1r > ml2r) return { ml1r, ml2r, active: 'long' };
+    if (ml1r < ml2r) return { ml1r, ml2r, active: 'short' };
+    return { ml1r, ml2r, active: 'none' };
   },
 });
