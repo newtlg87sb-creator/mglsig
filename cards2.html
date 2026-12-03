@@ -64,9 +64,13 @@
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" />
+          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" value="GOLD" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" />
           <datalist id="mt5TickerOptions"></datalist>
         </div>
+        <label class="lot-size-control" for="lotSize">
+          Lot хэмжээ
+          <input type="number" id="lotSize" class="search-input" min="0.01" step="0.01" value="0.01" inputmode="decimal" />
+        </label>
       </div>
 
       <div class="action-buttons">
@@ -74,7 +78,7 @@
           <div class="cards2-live-quote-heading">
             <span class="live-dot"></span>
             <span id="livePriceSymbol">--</span>
-            <span>LIVE</span>
+            <span id="livePriceSource">LIVE</span>
           </div>
           <strong id="livePrice">--</strong>
           <div class="cards2-live-quote-sides">

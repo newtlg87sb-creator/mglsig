@@ -320,6 +320,21 @@
       color: var(--text-muted);
     }
 
+    .lot-size-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .lot-size-control .search-input {
+      width: 82px;
+      padding-left: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
     .btn-live-toggle {
       display: inline-flex;
       align-items: center;

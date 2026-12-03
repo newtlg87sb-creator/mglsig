@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const shortCountEl = document.getElementById('kpiShort');
   const streamStatusEl = document.getElementById('signalStreamStatus');
   const livePriceSymbolEl = document.getElementById('livePriceSymbol');
+  const livePriceSourceEl = document.getElementById('livePriceSource');
   const livePriceEl = document.getElementById('livePrice');
   const liveBidEl = document.getElementById('liveBid');
   const liveAskEl = document.getElementById('liveAsk');
@@ -127,10 +128,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function updateLiveQuote() {
     const candle = Array.isArray(liveCandle) ? liveCandle : null;
+    const bid = candle?.[7];
+    const ask = candle?.[6];
+    const lastPrice = candle?.[4];
+    const validBid = bid !== null && bid !== undefined && bid !== ''
+      && Number.isFinite(Number(bid));
+    const validAsk = ask !== null && ask !== undefined && ask !== ''
+      && Number.isFinite(Number(ask));
+    const price = validBid ? bid : validAsk ? ask : lastPrice;
     livePriceSymbolEl.textContent = selectedSymbol || '--';
-    livePriceEl.textContent = formatPrice(candle?.[4]);
-    liveAskEl.textContent = formatPrice(candle?.[6]);
-    liveBidEl.textContent = formatPrice(candle?.[7]);
+    livePriceEl.textContent = formatPrice(price);
+    livePriceSourceEl.textContent = validBid
+      ? 'BROKER BID'
+      : validAsk ? 'BROKER ASK' : 'CANDLE CLOSE';
+    liveAskEl.textContent = formatPrice(ask);
+    liveBidEl.textContent = formatPrice(bid);
     livePriceTimeEl.textContent = candle
       ? formatDateTime(candle[0])
       : 'Үнэ хүлээж байна';
