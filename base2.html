@@ -169,7 +169,7 @@
       <option value="D1">D1</option>
     </select>
     <button id="connectBtn" type="button">Холбогдох</button>
-    <button id="signalsBtn" type="button">Сигналууд</button>
+    <button id="signalsBtn" type="button">MACD утгууд</button>
     <button id="inspectBtn" type="button" class="secondary">JSON харах</button>
     <button id="clearLogBtn" type="button" class="secondary">Лог цэвэрлэх</button>
   </div>
@@ -180,7 +180,7 @@
   <div class="signals-screen" id="signalsScreen" hidden role="dialog" aria-modal="true" aria-labelledby="signalsTitle">
     <section class="signals-panel">
       <header class="signals-header">
-        <h1 id="signalsTitle">Сигналууд</h1>
+        <h1 id="signalsTitle">MACD утгууд</h1>
         <button id="closeSignalsBtn" type="button" class="secondary">Хаах</button>
       </header>
       <p class="signal-summary" id="signalSummary">OHLC дата хүлээж байна...</p>
@@ -189,7 +189,6 @@
     </section>
   </div>
 
-  <script src="/static/js/signal-rules.js"></script>
   <script>
     let socket = null;
     let reconnectTimer = null;
@@ -282,10 +281,6 @@
       return result;
     }
 
-    function getOpenSignal() {
-      return window.MGLSignalRules.getOpenSignal(lastPayload);
-    }
-
     function formatSignalValue(value) {
       return Number.isFinite(value)
         ? value.toLocaleString(undefined, { maximumFractionDigits: 8 })
@@ -293,29 +288,12 @@
     }
 
     function renderSignals() {
-      const { ml1r, ml2r, active } = getOpenSignal();
+      const ml1r = Number(lastPayload?.macd?.ml1r);
+      const ml2r = Number(lastPayload?.macd?.ml2r);
       const symbol = lastPayload?.symbol || getParams().symbol;
       const interval = lastPayload?.interval || getParams().interval;
-      const signalName = active === "long"
-        ? "LONG OPEN"
-        : active === "short"
-          ? "SHORT OPEN"
-          : active === "none"
-            ? "Идэвхтэй сигнал алга"
-            : "OHLC дата хүлээж байна...";
-
-      signalSummaryEl.textContent = `${symbol} · ${interval} — ${signalName}`;
-      signalGridEl.innerHTML = `
-        <article class="signal-card ${active === "long" ? "active long" : ""}">
-          <h2>LONG OPEN</h2>
-          <span class="signal-state">${active === "long" ? "ACTIVE" : "INACTIVE"}</span>
-          <p class="signal-condition">ml1r &gt; ml2r</p>
-        </article>
-        <article class="signal-card ${active === "short" ? "active short" : ""}">
-          <h2>SHORT OPEN</h2>
-          <span class="signal-state">${active === "short" ? "ACTIVE" : "INACTIVE"}</span>
-          <p class="signal-condition">ml1r &lt; ml2r</p>
-        </article>`;
+      signalSummaryEl.textContent = `${symbol} · ${interval} — VPS-с ирсэн утгууд`;
+      signalGridEl.replaceChildren();
       signalValuesEl.innerHTML = `
         <span>ml1r: <strong>${escapeHtml(formatSignalValue(ml1r))}</strong></span>
         <span>ml2r: <strong>${escapeHtml(formatSignalValue(ml2r))}</strong></span>`;

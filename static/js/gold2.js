@@ -130,10 +130,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function buildSignalHistory(symbol, candles) {
     const history = [];
-    for (let index = 1; index < candles.length; index += 1) {
+    for (let index = 2; index < candles.length; index += 1) {
       const current = candles[index];
-      const previous = candles[index - 1];
-      const direction = getSignalDirection(current?.[1], previous?.[1]);
+      const ml1r = candles[index - 1]?.[9];
+      const ml2r = candles[index - 2]?.[9];
+      const direction = getSignalDirection(ml1r, ml2r);
       recordSignal(history, symbol, direction, current?.[0], current?.[4]);
     }
     return history;
@@ -573,7 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (message.type === 'candle') {
         if (Array.isArray(message.candle)) liveCandle = message.candle;
         const timestamp = message.candle?.[0];
-        const direction = getSignalDirection(message.ml1r, message.ml2r);
+        const direction = getSignalDirection(message.macd?.ml1r, message.macd?.ml2r);
         recordSignal(signalHistory, symbol, direction, timestamp, message.candle?.[4]);
         signalStatus = `${symbol} · live`;
         signalReconnectDelay = 1000;
