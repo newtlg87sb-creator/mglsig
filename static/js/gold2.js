@@ -17,7 +17,7 @@ window.tailwind.config = {
 
 document.addEventListener('DOMContentLoaded', () => {
   const MAX_SYMBOLS = 50;
-  const MAX_SIGNAL_HISTORY = 10;
+  const MAX_SIGNAL_HISTORY = 100;
   const SIGNAL_INTERVAL = 'M1';
   const PROFIT_REFRESH_MS = 5000;
   const PROFIT_ERROR_RETRY_MS = 30000;
@@ -73,11 +73,8 @@ document.addEventListener('DOMContentLoaded', () => {
     })[char]);
   }
 
-  function getSignalDirection(open0, open1) {
-    const { active } = window.MGLSignalRules.getOpenSignal({
-      o0r: open0,
-      o1r: open1,
-    });
+  function getSignalDirection(o0r, o1r) {
+    const { active } = window.MGLSignalRules.getOpenSignal({ o0r, o1r });
     if (active === 'long') return 'LONG';
     if (active === 'short') return 'SHORT';
     return null;
@@ -176,8 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function formatPriceDifference(value) {
     if (!Number.isFinite(value)) return '--';
     const formatted = value.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 15,
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
     });
     return value > 0 ? `+${formatted}` : formatted;
   }

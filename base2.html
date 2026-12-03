@@ -268,7 +268,7 @@
     }
 
     function renderSignals() {
-      const { open0, open1, active } = getOpenSignal();
+      const { o0r, o1r, active } = getOpenSignal();
       const symbol = lastPayload?.symbol || getParams().symbol;
       const interval = lastPayload?.interval || getParams().interval;
       const signalName = active === "long"
@@ -292,8 +292,8 @@
           <p class="signal-condition">o0r &lt; o1r</p>
         </article>`;
       signalValuesEl.innerHTML = `
-        <span>o0r: <strong>${escapeHtml(formatSignalValue(open0))}</strong></span>
-        <span>o1r: <strong>${escapeHtml(formatSignalValue(open1))}</strong></span>`;
+        <span>o0r: <strong>${escapeHtml(formatSignalValue(o0r))}</strong></span>
+        <span>o1r: <strong>${escapeHtml(formatSignalValue(o1r))}</strong></span>`;
     }
 
     function renderList(statusText = "Disconnected", statusCls = "") {
