@@ -221,7 +221,10 @@
       const displayValue = value === null || value === undefined || value === ""
         ? "-"
         : String(value);
-      rows.push(lineHtml(prefix, displayValue));
+      const label = prefix.startsWith("calculated.")
+        ? prefix.slice(prefix.lastIndexOf(".") + 1)
+        : prefix;
+      rows.push(lineHtml(label, displayValue));
     }
 
     function withoutArrays(value) {
