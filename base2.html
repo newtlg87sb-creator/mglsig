@@ -180,6 +180,7 @@
   <div class="signals-screen" id="signalsScreen" hidden role="dialog" aria-modal="true" aria-labelledby="signalsTitle">
     <section class="signals-panel">
       <header class="signals-header">
+        <h1 id="signalsTitle">Техникийн үзүүлэлтүүд</h1>
         <button id="closeSignalsBtn" type="button" class="secondary">Хаах</button>
       </header>
       <p class="signal-summary" id="signalSummary">OHLC дата хүлээж байна...</p>
@@ -284,6 +285,43 @@
       return Number.isFinite(value)
         ? value.toLocaleString(undefined, { maximumFractionDigits: 8 })
         : "-";
+    }
+
+    function renderSignals() {
+      const data = lastPayload || {};
+      const params = getParams();
+      const symbol = data.symbol || params.symbol;
+      const interval = data.interval || params.interval;
+
+      signalSummaryEl.textContent = lastPayload
+        ? `${symbol} · ${interval} · Техникийн өгөгдөл шинэчлэгдэж байна`
+        : `${symbol} · ${interval} · Дата хүлээж байна`;
+
+      signalGridEl.innerHTML = `
+        <article class="signal-card">
+          <h2>Сигналын дүрэм тохируулаагүй</h2>
+          <span class="signal-state">INFO</span>
+          <p class="signal-condition">Үзүүлэлтүүд ирж байгаа боловч арилжааны сигнал гаргах нөхцөл тодорхойлоогүй байна.</p>
+        </article>
+      `;
+
+      const fields = [
+        ["MACD peak", "mpk"],
+        ["MACD peak price", "mpkp"],
+        ["Previous MACD peak", "pmpk"],
+        ["Previous peak price", "pmpkp"],
+        ["MACD trough", "mtr"],
+        ["MACD trough price", "mtrp"],
+        ["Previous MACD trough", "pmtr"],
+        ["Previous trough price", "pmtrp"],
+        ["RSI", "r0r"],
+      ];
+      signalValuesEl.innerHTML = fields
+        .filter(([, key]) => data[key] !== undefined)
+        .map(([label, key]) => (
+          `<span>${escapeHtml(label)}: <strong>${escapeHtml(data[key] ?? "-")}</strong></span>`
+        ))
+        .join("");
     }
 
     function renderList(statusText = "Disconnected", statusCls = "") {
