@@ -69,6 +69,9 @@
           Lot хэмжээ
           <input type="number" id="lotSize" class="search-input" min="0.01" step="0.01" value="0.01" inputmode="decimal" />
         </label>
+        <button id="timeZoneToggle" class="btn-live-toggle" type="button" aria-label="Цагийн бүс солих" title="Signal болон live цагийг GMT+8, UTC/MT5 хооронд солих">
+          Цаг: GMT+8
+        </button>
       </div>
 
       <div class="action-buttons">
@@ -140,10 +143,12 @@
       let lastProfitRequestAt = 0;
       let profitRequestController = null;
       let profitRequestId = 0;
+      let signalTimeZone = 'GMT+8';
 
       const searchInput = document.getElementById('pairSearch');
       const tickerOptions = document.getElementById('mt5TickerOptions');
       const refreshButton = document.getElementById('refreshTickersBtn');
+      const timeZoneToggle = document.getElementById('timeZoneToggle');
       const gridEl = document.getElementById('signalsGrid');
       const totalEl = document.getElementById('kpiTotal');
       const selectedTickerEl = document.getElementById('kpiSelectedTicker');
@@ -233,8 +238,14 @@
       function formatDateTime(timestamp) {
         const date = new Date(Number(timestamp));
         if (!Number.isFinite(date.getTime())) return '-';
+        const offset = signalTimeZone === 'GMT+8' ? 8 * 60 * 60 * 1000 : 0;
+        const zonedDate = new Date(date.getTime() + offset);
         const pad = (value) => String(value).padStart(2, '0');
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        return `${zonedDate.getUTCFullYear()}-${pad(zonedDate.getUTCMonth() + 1)}-${pad(zonedDate.getUTCDate())} ${pad(zonedDate.getUTCHours())}:${pad(zonedDate.getUTCMinutes())}`;
+      }
+
+      function updateTimeZoneToggle() {
+        timeZoneToggle.textContent = `Цаг: ${signalTimeZone === 'GMT+8' ? 'GMT+8' : 'UTC (MT5)'}`;
       }
 
       function formatPrice(value) {
@@ -823,7 +834,13 @@
       });
 
       refreshButton.addEventListener('click', loadSymbols);
+      timeZoneToggle.addEventListener('click', () => {
+        signalTimeZone = signalTimeZone === 'GMT+8' ? 'UTC' : 'GMT+8';
+        updateTimeZoneToggle();
+        renderDashboard();
+      });
 
+      updateTimeZoneToggle();
       renderDashboard();
       loadSymbols();
     });
