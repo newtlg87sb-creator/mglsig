@@ -96,6 +96,7 @@
     <main class="signals-grid" id="signalsGrid" aria-live="polite"></main>
   </div>
 
+  <script src="/static/js/signal-rules.js"></script>
   <script>
     window.tailwind = window.tailwind || {};
     window.tailwind.config = {
@@ -172,13 +173,6 @@
         })[char]);
       }
 
-      function getSignalDirection(ml1r, ml2r) {
-        const { active } = window.MGLSignalRules.getOpenSignal({ ml1r, ml2r });
-        if (active === 'long') return 'LONG';
-        if (active === 'short') return 'SHORT';
-        return null;
-      }
-
       function toFiniteNumber(value) {
         if (value === null || value === undefined || value === '') return null;
         const number = Number(value);
@@ -229,12 +223,9 @@
 
       function buildSignalHistory(symbol, candles) {
         const history = [];
-        for (let index = 2; index < candles.length; index += 1) {
-          const current = candles[index];
-          const ml1r = candles[index - 1]?.[9];
-          const ml2r = candles[index - 2]?.[9];
-          const direction = getSignalDirection(ml1r, ml2r);
-          recordSignal(history, symbol, direction, current?.[0], current?.[4]);
+        const signals = window.MGLSignalRules.getHistoricalSignals(candles);
+        for (const signal of signals) {
+          recordSignal(history, symbol, signal.direction, signal.timestamp, signal.closePrice);
         }
         return history;
       }
@@ -672,9 +663,8 @@
 
           if (message.type === 'candle') {
             if (Array.isArray(message.candle)) liveCandle = message.candle;
-            const timestamp = message.candle?.[0];
-            const direction = getSignalDirection(message.macd?.ml1r, message.macd?.ml2r);
-            recordSignal(signalHistory, symbol, direction, timestamp, message.candle?.[4]);
+            const signal = window.MGLSignalRules.getLiveSignal(message);
+            recordSignal(signalHistory, symbol, signal.direction, signal.timestamp, signal.closePrice);
             signalStatus = `${symbol} · live`;
             signalReconnectDelay = 1000;
             renderDashboard();
@@ -838,26 +828,6 @@
       loadSymbols();
     });
 
-  </script>
-
-  <script>
-    window.MGLSignalRules = Object.freeze({
-      getOpenSignal(data) {
-        const ml1r = data?.ml1r === null || data?.ml1r === undefined || data?.ml1r === ''
-          ? NaN
-          : Number(data.ml1r);
-        const ml2r = data?.ml2r === null || data?.ml2r === undefined || data?.ml2r === ''
-          ? NaN
-          : Number(data.ml2r);
-
-        if (!Number.isFinite(ml1r) || !Number.isFinite(ml2r)) {
-          return { ml1r, ml2r, active: null };
-        }
-        if (ml1r > ml2r) return { ml1r, ml2r, active: 'long' };
-        if (ml1r < ml2r) return { ml1r, ml2r, active: 'short' };
-        return { ml1r, ml2r, active: 'none' };
-      },
-    });
   </script>
 
   <script src="/static/js/footer.js"></script>
