@@ -129,6 +129,8 @@
       let selectedSymbol = null;
       let liveCandle = null;
       let signalHistory = [];
+      let signalRuleState = null;
+      let signalSequence = 0;
       let signalSocket = null;
       let signalReconnectTimer = null;
       let signalReconnectDelay = 1000;
@@ -192,47 +194,51 @@
         signal.profitUpdatedAt = 0;
       }
 
-      function recordSignal(history, symbol, direction, timestamp, closePrice) {
-        const openedAt = Number(timestamp);
-        if (!direction || !Number.isFinite(openedAt)) return;
+      function recordSignalEvent(history, symbol, event) {
+        const timestamp = Number(event.timestamp);
+        if (!Number.isFinite(timestamp)) return;
 
-        const activeSignal = history[history.length - 1];
-        if (activeSignal?.status === 'OPEN') {
-          if (activeSignal.direction === direction) return;
-          activeSignal.status = 'CLOSED';
-          activeSignal.closedAt = openedAt;
-          activeSignal.closePrice = toFiniteNumber(closePrice);
-          resetProfit(activeSignal);
+        for (const direction of event.exits) {
+          for (const signal of history) {
+            if (signal.status !== 'OPEN' || signal.direction !== direction) continue;
+            signal.status = 'CLOSED';
+            signal.closedAt = timestamp;
+            signal.closePrice = toFiniteNumber(event.exitPrice);
+            resetProfit(signal);
+          }
         }
 
-        history.push({
-          id: `${symbol}:${openedAt}:${direction}`,
-          symbol,
-          direction,
-          status: 'OPEN',
-          openedAt,
-          closedAt: null,
-          entryPrice: toFiniteNumber(closePrice),
-          closePrice: null,
-          interval: SIGNAL_INTERVAL,
-          profit: null,
-          profitLot: null,
-          profitKey: null,
-          profitError: null,
-          profitUpdatedAt: 0,
-        });
-        if (history.length > MAX_SIGNAL_HISTORY) {
-          history.splice(0, history.length - MAX_SIGNAL_HISTORY);
+        for (const direction of event.entries) {
+          history.push({
+            id: `${symbol}:${timestamp}:${direction}:${signalSequence}`,
+            symbol,
+            direction,
+            status: 'OPEN',
+            openedAt: timestamp,
+            closedAt: null,
+            entryPrice: toFiniteNumber(event.entryPrice),
+            closePrice: null,
+            interval: SIGNAL_INTERVAL,
+            profit: null,
+            profitLot: null,
+            profitKey: null,
+            profitError: null,
+            profitUpdatedAt: 0,
+          });
+          signalSequence += 1;
+          if (history.length > MAX_SIGNAL_HISTORY) {
+            history.splice(0, history.length - MAX_SIGNAL_HISTORY);
+          }
         }
       }
 
       function buildSignalHistory(symbol, candles) {
         const history = [];
-        const signals = window.MGLSignalRules.getHistoricalSignals(candles);
-        for (const signal of signals) {
-          recordSignal(history, symbol, signal.direction, signal.timestamp, signal.closePrice);
+        const replay = window.MGLSignalRules.getHistoricalSignals(candles);
+        for (const event of replay.events) {
+          recordSignalEvent(history, symbol, event);
         }
-        return history;
+        return { history, state: replay.state };
       }
 
       function formatDateTime(timestamp) {
@@ -664,7 +670,9 @@
           if (message.type === 'snapshot') {
             const candles = Array.isArray(message.candles) ? message.candles : [];
             liveCandle = candles.length ? candles[candles.length - 1] : null;
-            signalHistory = buildSignalHistory(symbol, candles);
+            const replay = buildSignalHistory(symbol, candles);
+            signalHistory = replay.history;
+            signalRuleState = replay.state;
             signalStatus = `${symbol} — түүх ачааллаа`;
             signalReconnectDelay = 1000;
             renderDashboard();
@@ -674,8 +682,9 @@
 
           if (message.type === 'candle') {
             if (Array.isArray(message.candle)) liveCandle = message.candle;
-            const signal = window.MGLSignalRules.getLiveSignal(message);
-            recordSignal(signalHistory, symbol, signal.direction, signal.timestamp, signal.closePrice);
+            if (!signalRuleState) signalRuleState = window.MGLSignalRules.createState();
+            const event = window.MGLSignalRules.getLiveSignal(message, signalRuleState);
+            recordSignalEvent(signalHistory, symbol, event);
             signalStatus = `${symbol} · live`;
             signalReconnectDelay = 1000;
             renderDashboard();
@@ -719,6 +728,8 @@
         selectedSymbol = symbol;
         liveCandle = null;
         signalHistory = [];
+        signalRuleState = null;
+        signalSequence = 0;
         profitCurrency = null;
         signalStatus = symbol ? `${symbol} холбогдож байна...` : 'Ticker сонгоно уу.';
         renderDashboard();
