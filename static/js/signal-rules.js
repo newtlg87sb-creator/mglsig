@@ -13,22 +13,24 @@ window.MGLSignalRules = Object.freeze({
         if (!Array.isArray(candles)) return [];
 
         const signals = [];
-        for (const current of candles) {
-            const hasSignalFlags =
-                typeof current?.ml0u === 'boolean' ||
-                typeof current?.ml0d === 'boolean';
-            const macd = current?.[8] === null || current?.[8] === undefined || current?.[8] === ''
+        for (let index = 2; index < candles.length; index += 1) {
+            const current = candles[index];
+            const previousValue = candles[index - 1]?.[9];
+            const olderValue = candles[index - 2]?.[9];
+            const previous = previousValue === null || previousValue === undefined || previousValue === ''
                 ? NaN
-                : Number(current[8]);
-            const signalLine = current?.[9] === null || current?.[9] === undefined || current?.[9] === ''
+                : Number(previousValue);
+            const older = olderValue === null || olderValue === undefined || olderValue === ''
                 ? NaN
-                : Number(current[9]);
-            const direction = hasSignalFlags
+                : Number(olderValue);
+            const direction = typeof current?.ml0u === 'boolean' || typeof current?.ml0d === 'boolean'
                 ? this.getSignalDirection(current)
-                : this.getSignalDirection({
-                    ml0u: Number.isFinite(macd) && Number.isFinite(signalLine) && macd > signalLine,
-                    ml0d: Number.isFinite(macd) && Number.isFinite(signalLine) && macd < signalLine,
-                });
+                : Number.isFinite(previous) && Number.isFinite(older)
+                    ? this.getSignalDirection({
+                        ml0u: previous > older,
+                        ml0d: previous < older,
+                    })
+                    : null;
 
             signals.push({
                 timestamp: current?.[0],
