@@ -13,29 +13,11 @@ window.MGLSignalRules = Object.freeze({
         if (!Array.isArray(candles)) return [];
 
         const signals = [];
-        for (let index = 2; index < candles.length; index += 1) {
-            const current = candles[index];
-            const previousValue = candles[index - 1]?.[9];
-            const olderValue = candles[index - 2]?.[9];
-            const previous = previousValue === null || previousValue === undefined || previousValue === ''
-                ? NaN
-                : Number(previousValue);
-            const older = olderValue === null || olderValue === undefined || olderValue === ''
-                ? NaN
-                : Number(olderValue);
-            const direction = typeof current?.ml0u === 'boolean' || typeof current?.ml0d === 'boolean'
-                ? this.getSignalDirection(current)
-                : Number.isFinite(previous) && Number.isFinite(older)
-                    ? this.getSignalDirection({
-                        ml0u: previous > older,
-                        ml0d: previous < older,
-                    })
-                    : null;
-
+        for (const current of candles) {
             signals.push({
                 timestamp: current?.[0],
                 closePrice: current?.[4],
-                direction,
+                direction: this.getSignalDirection(current?.macd || current),
             });
         }
         return signals;
