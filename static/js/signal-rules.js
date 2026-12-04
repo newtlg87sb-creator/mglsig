@@ -14,10 +14,26 @@ window.MGLSignalRules = Object.freeze({
 
         const signals = [];
         for (const current of candles) {
+            const hasSignalFlags =
+                typeof current?.ml0u === 'boolean' ||
+                typeof current?.ml0d === 'boolean';
+            const macd = current?.[8] === null || current?.[8] === undefined || current?.[8] === ''
+                ? NaN
+                : Number(current[8]);
+            const signalLine = current?.[9] === null || current?.[9] === undefined || current?.[9] === ''
+                ? NaN
+                : Number(current[9]);
+            const direction = hasSignalFlags
+                ? this.getSignalDirection(current)
+                : this.getSignalDirection({
+                    ml0u: Number.isFinite(macd) && Number.isFinite(signalLine) && macd > signalLine,
+                    ml0d: Number.isFinite(macd) && Number.isFinite(signalLine) && macd < signalLine,
+                });
+
             signals.push({
                 timestamp: current?.[0],
                 closePrice: current?.[4],
-                direction: this.getSignalDirection(current),
+                direction,
             });
         }
         return signals;
