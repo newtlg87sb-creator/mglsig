@@ -359,6 +359,9 @@
           return;
         }
 
+        // VPS-ээс ирж байгаа бүх мессежийг F12 Console дээр бүтнээр нь харах
+        console.log("[WS MESSAGE]", message.type, message);
+
         if (message.type === "error") {
           renderList("Server error", "err");
           log(`Server error: ${message.error || "Unknown error"}`);
