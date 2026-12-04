@@ -99,7 +99,6 @@
     <main class="signals-grid" id="signalsGrid" aria-live="polite"></main>
   </div>
 
-  <script src="/static/js/signal-rules.js"></script>
   <script>
     window.tailwind = window.tailwind || {};
     window.tailwind.config = {
@@ -129,8 +128,6 @@
       let selectedSymbol = null;
       let liveCandle = null;
       let signalHistory = [];
-      let signalRuleState = null;
-      let signalSequence = 0;
       let signalSocket = null;
       let signalReconnectTimer = null;
       let signalReconnectDelay = 1000;
@@ -194,51 +191,91 @@
         signal.profitUpdatedAt = 0;
       }
 
-      function recordSignalEvent(history, symbol, event) {
-        const timestamp = Number(event.timestamp);
-        if (!Number.isFinite(timestamp)) return;
-
-        for (const direction of event.exits) {
-          for (const signal of history) {
-            if (signal.status !== 'OPEN' || signal.direction !== direction) continue;
-            signal.status = 'CLOSED';
-            signal.closedAt = timestamp;
-            signal.closePrice = toFiniteNumber(event.exitPrice);
-            resetProfit(signal);
-          }
+      function createSignalCardData(signal) {
+        const id = signal?.id === null || signal?.id === undefined
+          ? ''
+          : String(signal.id);
+        const openedAt = Number(signal?.openedAt);
+        const entryPrice = toFiniteNumber(signal?.entryPrice);
+        const closedAt = toFiniteNumber(signal?.closedAt);
+        const closePrice = toFiniteNumber(signal?.closePrice);
+        if (!id || !['LONG', 'SHORT'].includes(signal.direction)
+          || !['OPEN', 'CLOSED'].includes(signal.status)
+          || !Number.isFinite(openedAt) || entryPrice === null
+          || (signal.status === 'CLOSED' && (closedAt === null || closePrice === null))) {
+          throw new Error('WebSocket returned an invalid signal record.');
         }
 
-        for (const direction of event.entries) {
-          history.push({
-            id: `${symbol}:${timestamp}:${direction}:${signalSequence}`,
-            symbol,
-            direction,
-            status: 'OPEN',
-            openedAt: timestamp,
-            closedAt: null,
-            entryPrice: toFiniteNumber(event.entryPrice),
-            closePrice: null,
-            interval: SIGNAL_INTERVAL,
-            profit: null,
-            profitLot: null,
-            profitKey: null,
-            profitError: null,
-            profitUpdatedAt: 0,
-          });
-          signalSequence += 1;
-          if (history.length > MAX_SIGNAL_HISTORY) {
-            history.splice(0, history.length - MAX_SIGNAL_HISTORY);
-          }
-        }
+        return {
+          id,
+          symbol: selectedSymbol || signal.symbol || '',
+          direction: signal.direction,
+          status: signal.status,
+          openedAt,
+          closedAt,
+          entryPrice,
+          closePrice,
+          interval: signal.interval || SIGNAL_INTERVAL,
+          profit: null,
+          profitLot: null,
+          profitKey: null,
+          profitError: null,
+          profitUpdatedAt: 0,
+        };
       }
 
-      function buildSignalHistory(symbol, candles) {
-        const history = [];
-        const replay = window.MGLSignalRules.getHistoricalSignals(candles);
-        for (const event of replay.events) {
-          recordSignalEvent(history, symbol, event);
+      function replaceSignalHistory(serverSignals) {
+        if (!Array.isArray(serverSignals)) {
+          throw new Error('WebSocket signal history has an invalid format.');
         }
-        return { history, state: replay.state };
+
+        const previousSignals = new Map(
+          signalHistory.map((signal) => [signal.id, signal])
+        );
+        signalHistory = serverSignals
+          .slice(-MAX_SIGNAL_HISTORY)
+          .map((serverSignal) => {
+            const signal = createSignalCardData(serverSignal);
+            const previous = previousSignals.get(signal.id);
+            const sameClosedTrade = previous
+              && previous.status === 'CLOSED'
+              && signal.status === 'CLOSED'
+              && previous.closedAt === signal.closedAt
+              && previous.closePrice === signal.closePrice;
+            if (sameClosedTrade) {
+              signal.profit = previous.profit;
+              signal.profitLot = previous.profitLot;
+              signal.profitKey = previous.profitKey;
+              signal.profitError = previous.profitError;
+              signal.profitUpdatedAt = previous.profitUpdatedAt;
+            }
+            return signal;
+          });
+      }
+
+      function applySignalEvent(event) {
+        if (event === undefined || event === null) return;
+        if (!Array.isArray(event.entries) || !Array.isArray(event.exits)) {
+          throw new Error('WebSocket returned an invalid signal event.');
+        }
+
+        for (const exit of event.exits) {
+          const signal = signalHistory.find((item) => item.id === String(exit.id));
+          if (!signal || signal.status !== 'OPEN') continue;
+          signal.status = 'CLOSED';
+          signal.closedAt = toFiniteNumber(exit.closedAt);
+          signal.closePrice = toFiniteNumber(exit.closePrice);
+          resetProfit(signal);
+        }
+
+        for (const entry of event.entries) {
+          const signal = createSignalCardData(entry);
+          if (signalHistory.some((item) => item.id === signal.id)) continue;
+          signalHistory.push(signal);
+        }
+        if (signalHistory.length > MAX_SIGNAL_HISTORY) {
+          signalHistory.splice(0, signalHistory.length - MAX_SIGNAL_HISTORY);
+        }
       }
 
       function formatDateTime(timestamp) {
@@ -631,6 +668,7 @@
           market: 'forex',
           symbol,
           interval: SIGNAL_INTERVAL,
+          mode: 'signals',
         });
         let socket;
         try {
@@ -668,11 +706,19 @@
           }
 
           if (message.type === 'snapshot') {
-            const candles = Array.isArray(message.candles) ? message.candles : [];
-            liveCandle = candles.length ? candles[candles.length - 1] : null;
-            const replay = buildSignalHistory(symbol, candles);
-            signalHistory = replay.history;
-            signalRuleState = replay.state;
+            if (!Array.isArray(message.signals)) {
+              signalStatus = 'WebSocket сигналын түүх буруу форматтай байна.';
+              renderDashboard();
+              return;
+            }
+            liveCandle = Array.isArray(message.candle) ? message.candle : null;
+            try {
+              replaceSignalHistory(message.signals);
+            } catch (error) {
+              signalStatus = error.message || String(error);
+              renderDashboard();
+              return;
+            }
             signalStatus = `${symbol} — түүх ачааллаа`;
             signalReconnectDelay = 1000;
             renderDashboard();
@@ -682,9 +728,13 @@
 
           if (message.type === 'candle') {
             if (Array.isArray(message.candle)) liveCandle = message.candle;
-            if (!signalRuleState) signalRuleState = window.MGLSignalRules.createState();
-            const event = window.MGLSignalRules.getLiveSignal(message, signalRuleState);
-            recordSignalEvent(signalHistory, symbol, event);
+            try {
+              applySignalEvent(message.signal_event);
+            } catch (error) {
+              signalStatus = `WebSocket сигналын event алдаа: ${error.message || error}`;
+              renderDashboard();
+              return;
+            }
             signalStatus = `${symbol} · live`;
             signalReconnectDelay = 1000;
             renderDashboard();
@@ -728,8 +778,6 @@
         selectedSymbol = symbol;
         liveCandle = null;
         signalHistory = [];
-        signalRuleState = null;
-        signalSequence = 0;
         profitCurrency = null;
         signalStatus = symbol ? `${symbol} холбогдож байна...` : 'Ticker сонгоно уу.';
         renderDashboard();
