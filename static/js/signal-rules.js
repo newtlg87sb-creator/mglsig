@@ -1,52 +1,44 @@
 window.MGLSignalRules = Object.freeze({
     getSignalDirection(data) {
-        if (!data || typeof data !== 'object') return null;
-
-        // Хэрэв payload дотор nested байвал дэмжинэ, үндсэн нь шууд data.ml0u / data.ml0d
-        const src = (data.macd && typeof data.macd === 'object') ? data.macd : data;
-        const ml0u = src.ml0u === true;
-        const ml0d = src.ml0d === true;
+        const ml0u = data?.ml0u === true;
+        const ml0d = data?.ml0d === true;
 
         if (ml0u === ml0d) return null;
         return ml0u ? 'LONG' : 'SHORT';
     },
-
     getSignal2Direction(data) {
         return this.getSignalDirection(data);
     },
-
     getHistoricalSignals(candles) {
         if (!Array.isArray(candles)) return [];
 
         const signals = [];
         for (let index = 1; index < candles.length; index += 1) {
-            const prev = candles[index - 1];
             const current = candles[index];
-
-            // Хэрэв түүхэн лаа объект хэлбэрээр бэлэн ml0u/ml0d-тэй ирсэн бол шууд авна
-            const direction = (prev && typeof prev === 'object' && !Array.isArray(prev))
-                ? this.getSignalDirection(prev)
-                : null;
+            const macdValue = candles[index - 1]?.[9];
+            const macdLine = macdValue === null || macdValue === undefined || macdValue === ''
+                ? NaN
+                : Number(macdValue);
 
             signals.push({
-                timestamp: Array.isArray(current) ? current[0] : current?.timestamp,
-                closePrice: Array.isArray(current) ? current[4] : current?.closePrice,
-                direction,
+                timestamp: current?.[0],
+                closePrice: current?.[4],
+                direction: Number.isFinite(macdLine)
+                    ? this.getSignalDirection({
+                        ml0u: macdLine > 0,
+                        ml0d: macdLine < 0,
+                    })
+                    : null,
             });
         }
         return signals;
     },
-
     getLiveSignal(message) {
-        const lastCandle = Array.isArray(message?.candle)
-            ? message.candle
-            : (Array.isArray(message?.candles) ? message.candles[message.candles.length - 1] : null);
-
         return {
-            timestamp: lastCandle?.[0] ?? null,
-            closePrice: lastCandle?.[4] ?? null,
-            // message.macd биш шууд VPS-ээс ирсэн message.ml0u / message.ml0d-ийг уншина
-            direction: this.getSignalDirection(message),
+            timestamp: message?.candle?.[0],
+            closePrice: message?.candle?.[4],
+            direction: this.getSignalDirection(message?.macd),
         };
     },
 });
+
