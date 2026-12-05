@@ -43,6 +43,45 @@
       border-color: #334155;
       font-weight: 500;
     }
+    .symbol-picker { position: relative; }
+    .symbol-options {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 20;
+      width: 100%;
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid #2b3852;
+      border-radius: 5px;
+      background: #161e2e;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+    .symbol-options[hidden] { display: none; }
+    .symbol-option {
+      display: flex;
+      width: 100%;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      border: 0;
+      border-bottom: 1px solid #2b3852;
+      border-radius: 0;
+      background: transparent;
+      color: #f8fafc;
+      cursor: pointer;
+      padding: 8px 10px;
+      text-align: left;
+    }
+    .symbol-option:hover, .symbol-option:focus {
+      background: #263650;
+      outline: none;
+    }
+    .symbol-option-description, .symbol-options-empty {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+    .symbol-options-empty { padding: 10px; }
     .list {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -157,7 +196,10 @@
       <option value="binance">binance (Futures)</option>
       <option value="spot">spot (Binance)</option>
     </select>
-    <input id="symbol" value="GOLD" style="width: 110px;" autocomplete="off" />
+    <div class="symbol-picker">
+      <input id="symbol" value="GOLD" style="width: 180px;" autocomplete="off" aria-label="Ticker хайх" aria-autocomplete="list" aria-controls="symbolOptions" aria-expanded="false" />
+      <div id="symbolOptions" class="symbol-options" role="listbox" hidden></div>
+    </div>
     <input id="wsBase" value="wss://ws.mglsignal.com/ws/candles" placeholder="VPS WebSocket URL (wss://...)" style="width: 280px;" autocomplete="url" />
     <select id="interval">
       <option value="M1">M1</option>
@@ -197,9 +239,14 @@
     let candleCount = 0;
     let lastPayload = null;
     let sessionId = 0;
+    let marketSymbols = [];
+    let symbolRequestId = 0;
 
     const listEl = document.getElementById("dataList");
     const logEl = document.getElementById("log");
+    const marketEl = document.getElementById("market");
+    const symbolEl = document.getElementById("symbol");
+    const symbolOptionsEl = document.getElementById("symbolOptions");
     const signalsScreen = document.getElementById("signalsScreen");
     const signalSummaryEl = document.getElementById("signalSummary");
     const signalGridEl = document.getElementById("signalGrid");
@@ -212,8 +259,8 @@
 
     function getParams() {
       return {
-        market: document.getElementById("market").value,
-        symbol: (document.getElementById("symbol").value || "GOLD").trim().toUpperCase(),
+        market: marketEl.value,
+        symbol: symbolEl.value.trim().toUpperCase(),
         interval: document.getElementById("interval").value,
       };
     }
@@ -226,6 +273,68 @@
         '"': "&quot;",
         "'": "&#39;",
       })[char]);
+    }
+
+    function renderSymbolOptions(query = "") {
+      const normalizedQuery = query.trim().toLowerCase();
+      const matches = marketSymbols.filter((item) =>
+        `${item.symbol} ${item.description}`.toLowerCase().includes(normalizedQuery)
+      );
+      symbolOptionsEl.innerHTML = matches.length
+        ? matches.map((item) => `
+          <button class="symbol-option" type="button" role="option" data-symbol="${escapeHtml(item.symbol)}">
+            <span>${escapeHtml(item.symbol)}</span>
+            ${item.description ? `<span class="symbol-option-description">${escapeHtml(item.description)}</span>` : ""}
+          </button>
+        `).join("")
+        : `<div class="symbol-options-empty">${marketSymbols.length ? "Тохирох ticker олдсонгүй." : "Ticker жагсаалт ачаалаагүй байна."}</div>`;
+      symbolOptionsEl.hidden = false;
+      symbolEl.setAttribute("aria-expanded", "true");
+    }
+
+    async function loadMarketSymbols() {
+      const requestId = ++symbolRequestId;
+      const market = marketEl.value;
+      const endpoint = market === "forex"
+        ? "/mt5-api/api/symbols"
+        : `/mt5-api/api/market-symbols?market=${market === "binance" ? "futures" : "spot"}`;
+      marketSymbols = [];
+      renderSymbolOptions(symbolEl.value);
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        let payload;
+        try {
+          payload = await response.json();
+        } catch {
+          throw new Error(`Ticker API JSON буцаасангүй (${response.status}).`);
+        }
+        if (!response.ok) {
+          throw new Error(payload.detail || `Ticker API алдаа (${response.status}).`);
+        }
+        if (!Array.isArray(payload.symbols)) {
+          throw new Error("Ticker API-ийн жагсаалт буруу форматтай байна.");
+        }
+        if (requestId !== symbolRequestId) return;
+        marketSymbols = payload.symbols
+          .map((item) => typeof item === "string"
+            ? { symbol: item, description: "" }
+            : {
+              symbol: String(item.symbol || ""),
+              description: String(item.description || ""),
+            })
+          .filter((item) => item.symbol);
+        renderSymbolOptions(symbolEl.value);
+      } catch (error) {
+        if (requestId !== symbolRequestId) return;
+        marketSymbols = [];
+        renderSymbolOptions(symbolEl.value);
+        log(error.message || error);
+      }
+    }
+
+    function closeSymbolOptions() {
+      symbolOptionsEl.hidden = true;
+      symbolEl.setAttribute("aria-expanded", "false");
     }
 
     function lineHtml(label, value, cls = "v") {
@@ -448,13 +557,41 @@
       lastCandle = null;
       candleCount = 0;
       lastPayload = null;
-      renderList("Connecting...", "warn");
-
       const params = getParams();
+      if (!params.symbol) {
+        renderList("Select a ticker to connect", "warn");
+        return;
+      }
+      renderList("Connecting...", "warn");
       connectSocket(curSession, params);
     }
 
     document.getElementById("connectBtn").addEventListener("click", startLoop);
+    symbolEl.addEventListener("focus", () => renderSymbolOptions());
+    symbolEl.addEventListener("input", () => renderSymbolOptions(symbolEl.value));
+    symbolEl.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        closeSymbolOptions();
+        startLoop();
+      } else if (event.key === "Escape") {
+        closeSymbolOptions();
+      }
+    });
+    symbolOptionsEl.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-symbol]");
+      if (!option) return;
+      symbolEl.value = option.dataset.symbol;
+      closeSymbolOptions();
+      startLoop();
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".symbol-picker")) closeSymbolOptions();
+    });
+    document.getElementById("market").addEventListener("change", () => {
+      symbolEl.value = marketEl.value === "forex" ? "GOLD" : "";
+      loadMarketSymbols();
+      startLoop();
+    });
     document.getElementById("signalsBtn").addEventListener("click", () => {
       renderSignals();
       signalsScreen.hidden = false;
@@ -471,11 +608,7 @@
     document.getElementById("wsBase").addEventListener("keydown", (e) => {
       if (e.key === "Enter") startLoop();
     });
-    document.getElementById("market").addEventListener("change", startLoop);
     document.getElementById("interval").addEventListener("change", startLoop);
-    document.getElementById("symbol").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") startLoop();
-    });
     document.getElementById("clearLogBtn").addEventListener("click", () => {
       logEl.textContent = "";
     });
@@ -494,6 +627,7 @@
       }, null, 2));
     });
 
+    loadMarketSymbols();
     startLoop();
   </script>
 </body>
