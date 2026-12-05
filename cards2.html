@@ -332,7 +332,7 @@
       function formatDateTime(timestamp) {
         const date = new Date(Number(timestamp));
         if (!Number.isFinite(date.getTime())) return '-';
-        const offset = signalTimeZone === 'GMT+8' ? 6 * 60 * 60 * 1000 : 0;
+        const offset = signalTimeZone === 'GMT+8' ? 8 * 60 * 60 * 1000 : 0;
         const zonedDate = new Date(date.getTime() + offset);
         const pad = (value) => String(value).padStart(2, '0');
         return `${zonedDate.getUTCFullYear()}-${pad(zonedDate.getUTCMonth() + 1)}-${pad(zonedDate.getUTCDate())} ${pad(zonedDate.getUTCHours())}:${pad(zonedDate.getUTCMinutes())}`;
