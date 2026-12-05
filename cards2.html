@@ -558,6 +558,7 @@
         }
 
         const filtered = signalHistory
+          .slice()
           .reverse()
           .filter((signal) =>
             (filterStatus === 'ALL' || signal.status === filterStatus)
