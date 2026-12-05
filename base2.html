@@ -241,6 +241,8 @@
     let sessionId = 0;
     let marketSymbols = [];
     let symbolRequestId = 0;
+    let symbolListLoading = false;
+    let symbolListError = "";
 
     const listEl = document.getElementById("dataList");
     const logEl = document.getElementById("log");
@@ -287,7 +289,11 @@
             ${item.description ? `<span class="symbol-option-description">${escapeHtml(item.description)}</span>` : ""}
           </button>
         `).join("")
-        : `<div class="symbol-options-empty">${marketSymbols.length ? "Тохирох ticker олдсонгүй." : "Ticker жагсаалт ачаалаагүй байна."}</div>`;
+        : `<div class="symbol-options-empty">${marketSymbols.length
+          ? "Тохирох ticker олдсонгүй."
+          : symbolListLoading
+            ? "Ticker жагсаалт ачаалж байна..."
+            : symbolListError || "Ticker жагсаалт ачаалаагүй байна."}</div>`;
       symbolOptionsEl.hidden = false;
       symbolEl.setAttribute("aria-expanded", "true");
     }
@@ -295,18 +301,24 @@
     async function loadMarketSymbols() {
       const requestId = ++symbolRequestId;
       const market = marketEl.value;
-      const endpoint = market === "forex"
-        ? "/mt5-api/api/symbols"
-        : `/mt5-api/api/market-symbols?market=${market === "binance" ? "futures" : "spot"}`;
       marketSymbols = [];
+      symbolListError = "";
+      symbolListLoading = true;
       renderSymbolOptions(symbolEl.value);
       try {
+        const endpoint = market === "forex"
+          ? "/mt5-api/api/symbols"
+          : market === "binance"
+            ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
+            : "https://api.binance.com/api/v3/exchangeInfo";
         const response = await fetch(endpoint, { cache: "no-store" });
         let payload;
         try {
           payload = await response.json();
         } catch {
-          throw new Error(`Ticker API JSON буцаасангүй (${response.status}).`);
+          throw new Error(
+            `Ticker API JSON буцаасангүй (${response.status}, ${response.headers.get("content-type") || "content-type тодорхойгүй"}).`
+          );
         }
         if (!response.ok) {
           throw new Error(payload.detail || `Ticker API алдаа (${response.status}).`);
@@ -315,20 +327,30 @@
           throw new Error("Ticker API-ийн жагсаалт буруу форматтай байна.");
         }
         if (requestId !== symbolRequestId) return;
-        marketSymbols = payload.symbols
+        const availableSymbols = market === "forex"
+          ? payload.symbols
+          : payload.symbols
+            .filter((item) => item.status === "TRADING")
+            .filter((item) => market !== "binance" || item.contractType === "PERPETUAL");
+        marketSymbols = availableSymbols
           .map((item) => typeof item === "string"
             ? { symbol: item, description: "" }
             : {
               symbol: String(item.symbol || ""),
-              description: String(item.description || ""),
+              description: item.baseAsset && item.quoteAsset
+                ? `${item.baseAsset}/${item.quoteAsset}`
+                : String(item.description || ""),
             })
           .filter((item) => item.symbol);
+        symbolListLoading = false;
         renderSymbolOptions(symbolEl.value);
       } catch (error) {
         if (requestId !== symbolRequestId) return;
         marketSymbols = [];
+        symbolListLoading = false;
+        symbolListError = error.message || String(error);
         renderSymbolOptions(symbolEl.value);
-        log(error.message || error);
+        log(symbolListError);
       }
     }
 
@@ -568,6 +590,7 @@
 
     document.getElementById("connectBtn").addEventListener("click", startLoop);
     symbolEl.addEventListener("focus", () => renderSymbolOptions());
+    symbolEl.addEventListener("click", () => renderSymbolOptions());
     symbolEl.addEventListener("input", () => renderSymbolOptions(symbolEl.value));
     symbolEl.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
@@ -588,7 +611,7 @@
       if (!event.target.closest(".symbol-picker")) closeSymbolOptions();
     });
     document.getElementById("market").addEventListener("change", () => {
-      symbolEl.value = marketEl.value === "forex" ? "GOLD" : "";
+      symbolEl.value = marketEl.value === "forex" ? "GOLD" : "BTCUSDT";
       loadMarketSymbols();
       startLoop();
     });
