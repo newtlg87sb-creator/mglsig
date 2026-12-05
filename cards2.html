@@ -60,7 +60,7 @@
   <div class="app-wrapper">
     <section class="kpi-grid" aria-label="Сонгосон ticker-ийн сигналын хураангуй">
       <div class="kpi-card">
-        <div class="kpi-label">Сүүлийн сигналууд <span>MAX 100</span></div>
+        <div class="kpi-label">Сүүлийн сигналууд <span>Бүх OPEN · CLOSED 100</span></div>
         <div class="kpi-value" id="kpiTotal">0</div>
         <div class="kpi-sub" id="kpiSelectedTicker">Ticker сонгоогүй</div>
       </div>
@@ -75,7 +75,7 @@
         <div class="kpi-sub">Сонгосон ticker-ийн түүх</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Бодит PnL · сүүлийн 100 <span>✓</span></div>
+        <div class="kpi-label">Бодит PnL · сүүлийн 100 CLOSED <span>✓</span></div>
         <div class="kpi-value" id="kpiRealized">--</div>
         <div class="kpi-sub" id="pnlStatus">MT5 gross · шимтгэл/своп ороогүй</div>
       </div>
@@ -275,7 +275,6 @@
           signalHistory.map((signal) => [signal.id, signal])
         );
         signalHistory = serverSignals
-          .slice(-MAX_SIGNAL_HISTORY)
           .map((serverSignal) => {
             const signal = createSignalCardData(serverSignal);
             const previous = previousSignals.get(signal.id);
@@ -293,6 +292,18 @@
             }
             return signal;
           });
+        trimSignalHistory();
+      }
+
+      function trimSignalHistory() {
+        const openSignals = signalHistory.filter((signal) => signal.status === 'OPEN');
+        const closedSignals = signalHistory
+          .filter((signal) => signal.status === 'CLOSED')
+          .slice(-MAX_SIGNAL_HISTORY);
+        const retainedIds = new Set(
+          [...openSignals, ...closedSignals].map((signal) => signal.id)
+        );
+        signalHistory = signalHistory.filter((signal) => retainedIds.has(signal.id));
       }
 
       function applySignalEvent(event) {
@@ -315,9 +326,7 @@
           if (signalHistory.some((item) => item.id === signal.id)) continue;
           signalHistory.push(signal);
         }
-        if (signalHistory.length > MAX_SIGNAL_HISTORY) {
-          signalHistory.splice(0, signalHistory.length - MAX_SIGNAL_HISTORY);
-        }
+        trimSignalHistory();
       }
 
       function formatDateTime(timestamp) {
@@ -549,12 +558,14 @@
         }
 
         const filtered = signalHistory
-          .slice(-MAX_SIGNAL_HISTORY)
+          .reverse()
           .filter((signal) =>
             (filterStatus === 'ALL' || signal.status === filterStatus)
             && (filterDirection === 'ALL' || signal.direction === filterDirection)
           )
-          .reverse();
+          .sort((a, b) =>
+            Number(a.status !== 'OPEN') - Number(b.status !== 'OPEN')
+          );
 
         if (!filtered.length) {
           gridEl.innerHTML = `<div class="empty-state">${escapeHtml(signalHistory.length
