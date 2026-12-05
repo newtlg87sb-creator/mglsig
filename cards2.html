@@ -11,6 +11,49 @@
   <link rel="stylesheet" href="/static/main_style.css" />
   <link rel="stylesheet" href="/static/gstyle.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    .ticker-picker { z-index: 20; }
+    .ticker-options {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      z-index: 30;
+      width: 100%;
+      max-height: 320px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+    }
+    .ticker-options[hidden] { display: none; }
+    .ticker-option {
+      display: flex;
+      width: 100%;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      border: 0;
+      border-bottom: 1px solid #e2e8f0;
+      background: #fff;
+      color: #0f172a;
+      cursor: pointer;
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .ticker-option:hover, .ticker-option:focus {
+      background: #e0f2fe;
+      outline: none;
+    }
+    .ticker-option-description {
+      color: #64748b;
+      font-size: 11px;
+    }
+    .ticker-options-empty {
+      color: #64748b;
+      padding: 10px 12px;
+    }
+  </style>
 </head>
 <body class="flex flex-col min-h-screen">
   <script src="/static/js/header.js"></script>
@@ -57,13 +100,13 @@
           <button class="seg-btn" type="button" data-dir="SHORT">SHORT</button>
         </div>
 
-        <div class="search-box">
+        <div class="search-box ticker-picker">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="text" id="pairSearch" class="search-input" list="mt5TickerOptions" value="GOLD" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" />
-          <datalist id="mt5TickerOptions"></datalist>
+          <input type="text" id="pairSearch" class="search-input" value="GOLD" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" aria-autocomplete="list" aria-controls="tickerOptions" aria-expanded="false" />
+          <div id="tickerOptions" class="ticker-options" role="listbox" hidden></div>
         </div>
         <label class="lot-size-control" for="lotSize">
           Lot хэмжээ
@@ -118,7 +161,6 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
-      const MAX_SYMBOLS = 50;
       const MAX_SIGNAL_HISTORY = 100;
       const SIGNAL_INTERVAL = 'M1';
       const PROFIT_REFRESH_MS = 5000;
@@ -145,7 +187,7 @@
       let signalTimeZone = 'GMT+8';
 
       const searchInput = document.getElementById('pairSearch');
-      const tickerOptions = document.getElementById('mt5TickerOptions');
+      const tickerOptions = document.getElementById('tickerOptions');
       const refreshButton = document.getElementById('refreshTickersBtn');
       const timeZoneToggle = document.getElementById('timeZoneToggle');
       const gridEl = document.getElementById('signalsGrid');
@@ -795,6 +837,23 @@
         selectSymbol(findExactSymbol());
       }
 
+      function renderTickerOptions(query = '') {
+        const normalizedQuery = query.trim().toLowerCase();
+        const matches = symbols.filter((item) =>
+          `${item.symbol} ${item.description}`.toLowerCase().includes(normalizedQuery)
+        );
+        tickerOptions.innerHTML = matches.length
+          ? matches.map((item) => `
+            <button class="ticker-option" type="button" role="option" data-symbol="${escapeHtml(item.symbol)}">
+              <span>${escapeHtml(item.symbol)}</span>
+              ${item.description ? `<span class="ticker-option-description">${escapeHtml(item.description)}</span>` : ''}
+            </button>
+          `).join('')
+          : '<div class="ticker-options-empty">Тохирох ticker олдсонгүй.</div>';
+        tickerOptions.hidden = false;
+        searchInput.setAttribute('aria-expanded', 'true');
+      }
+
       async function loadSymbols() {
         if (isLoading) return;
         isLoading = true;
@@ -822,27 +881,20 @@
             .map((item) => typeof item === 'string'
               ? { symbol: item, description: '' }
               : { symbol: String(item.symbol || ''), description: String(item.description || '') })
-            .filter((item) => item.symbol)
-            .slice(0, MAX_SYMBOLS);
+            .filter((item) => item.symbol);
 
           if (!symbols.length) {
-            throw new Error('MT5 Market Watch-д харагдах symbol олдсонгүй.');
+            throw new Error('MT5-д ашиглах боломжтой symbol олдсонгүй.');
           }
 
-          tickerOptions.replaceChildren();
-          for (const item of symbols) {
-            const option = document.createElement('option');
-            option.value = item.symbol;
-            option.label = item.description || item.symbol;
-            tickerOptions.append(option);
-          }
-
-          tickerStatus = `${symbols.length} MT5 Market Watch ticker бэлэн`;
+          tickerStatus = `${symbols.length} MT5 ticker бэлэн`;
           renderDashboard();
           if (searchInput.value.trim()) activateSearchSymbol();
         } catch (error) {
           symbols = [];
           tickerOptions.replaceChildren();
+          tickerOptions.hidden = true;
+          searchInput.setAttribute('aria-expanded', 'false');
           tickerStatus = `MT5 жагсаалтын алдаа: ${error.message || error}`;
           console.error('Could not load MT5 symbols:', error);
           selectSymbol(null);
@@ -853,7 +905,9 @@
         }
       }
 
+      searchInput.addEventListener('focus', () => renderTickerOptions());
       searchInput.addEventListener('input', () => {
+        renderTickerOptions(searchInput.value);
         if (selectionTimer) clearTimeout(selectionTimer);
         const exactSymbol = findExactSymbol();
         if (!exactSymbol) {
@@ -865,6 +919,24 @@
       searchInput.addEventListener('change', activateSearchSymbol);
       searchInput.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') activateSearchSymbol();
+        if (event.key === 'Escape') {
+          tickerOptions.hidden = true;
+          searchInput.setAttribute('aria-expanded', 'false');
+        }
+      });
+      tickerOptions.addEventListener('click', (event) => {
+        const option = event.target.closest('[data-symbol]');
+        if (!option) return;
+        if (selectionTimer) clearTimeout(selectionTimer);
+        searchInput.value = option.dataset.symbol;
+        tickerOptions.hidden = true;
+        searchInput.setAttribute('aria-expanded', 'false');
+        selectSymbol(option.dataset.symbol);
+      });
+      document.addEventListener('click', (event) => {
+        if (event.target.closest('.ticker-picker')) return;
+        tickerOptions.hidden = true;
+        searchInput.setAttribute('aria-expanded', 'false');
       });
 
       statusFilterEl.addEventListener('click', (event) => {
