@@ -900,17 +900,32 @@
         tickerStatus = 'MT5 ticker жагсаалт татаж байна...';
         renderDashboard();
 
+        const requestController = new AbortController();
+        const requestTimeout = setTimeout(() => requestController.abort(), 12000);
         try {
-          const response = await fetch('/mt5-api/api/symbols', { cache: 'no-store' });
-          let payload;
+          const isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+          const apiUrl = isLocalPreview
+            ? 'http://52.65.20.207:5601/api/symbols'
+            : '/mt5-api/api/symbols';
+          const response = await fetch(apiUrl, {
+            cache: 'no-store',
+            signal: requestController.signal,
+          });
+          const responseText = await response.text();
+          let payload = {};
           try {
-            payload = await response.json();
+            payload = JSON.parse(responseText);
           } catch {
-            throw new Error(`API JSON буцаасангүй (${response.status}).`);
+            if (response.ok) {
+              throw new Error(`VPS API JSON буцаасангүй (${response.status}).`);
+            }
           }
 
           if (!response.ok) {
-            throw new Error(payload.detail || `MT5 API алдаа (${response.status}).`);
+            throw new Error(
+              payload.detail ||
+              `VPS-ийн ticker API HTTP ${response.status} буцаалаа. VPS service болон 5601 порт шалгана уу.`
+            );
           }
           if (!Array.isArray(payload.symbols)) {
             throw new Error('MT5 API-ийн symbols жагсаалт буруу форматтай байна.');
@@ -934,11 +949,14 @@
           tickerOptions.replaceChildren();
           tickerOptions.hidden = true;
           searchInput.setAttribute('aria-expanded', 'false');
-          tickerStatus = `MT5 жагсаалтын алдаа: ${error.message || error}`;
+          tickerStatus = error.name === 'AbortError'
+            ? 'VPS ticker API 12 секундэд хариу өгсөнгүй; ticker болон signal өгөгдөл ирэхгүй байна.'
+            : `MT5 жагсаалтын алдаа: ${error.message || error}`;
           console.error('Could not load MT5 symbols:', error);
           selectSymbol(null);
           renderDashboard();
         } finally {
+          clearTimeout(requestTimeout);
           isLoading = false;
           refreshButton.disabled = false;
         }
