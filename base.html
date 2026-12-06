@@ -120,64 +120,6 @@
       .list { grid-template-columns: 1fr; }
       .row:first-child { grid-column: auto; }
     }
-    .signals-screen[hidden] { display: none; }
-    .signals-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      overflow: auto;
-      padding: 24px;
-      background: #0b0f17;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-    }
-    .signals-panel { max-width: 900px; margin: 0 auto; }
-    .signals-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 20px;
-    }
-    .signals-header h1 { margin: 0; font-size: 24px; }
-    .signal-summary { margin: 0 0 18px; color: #94a3b8; }
-    .signal-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 14px;
-    }
-    .signal-card {
-      padding: 18px;
-      border: 1px solid #2b3852;
-      border-radius: 10px;
-      background: #111827;
-    }
-    .signal-card.active.long { border-color: #34d399; }
-    .signal-card.active.short { border-color: #f87171; }
-    .signal-card h2 { margin: 0 0 8px; font-size: 19px; }
-    .signal-card .signal-state {
-      display: inline-block;
-      margin-bottom: 12px;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #1e293b;
-      color: #94a3b8;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .signal-card.active.long .signal-state { background: #064e3b; color: #a7f3d0; }
-    .signal-card.active.short .signal-state { background: #7f1d1d; color: #fecaca; }
-    .signal-condition { margin: 0; color: #cbd5e1; }
-    .signal-values {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 24px;
-      margin-top: 20px;
-      padding: 14px;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      color: #cbd5e1;
-    }
-    .signal-values strong { color: #f8fafc; }
     pre.log {
       margin: 0;
       padding-top: 8px;
@@ -219,18 +161,6 @@
   <div class="list" id="dataList"></div>
   <pre class="log" id="log"></pre>
 
-  <div class="signals-screen" id="signalsScreen" hidden role="dialog" aria-modal="true" aria-labelledby="signalsTitle">
-    <section class="signals-panel">
-      <header class="signals-header">
-        <h1 id="signalsTitle">Техникийн үзүүлэлтүүд</h1>
-        <button id="closeSignalsBtn" type="button" class="secondary">Хаах</button>
-      </header>
-      <p class="signal-summary" id="signalSummary">OHLC дата хүлээж байна...</p>
-      <div class="signal-grid" id="signalGrid"></div>
-      <div class="signal-values" id="signalValues"></div>
-    </section>
-  </div>
-
   <script>
     let socket = null;
     let reconnectTimer = null;
@@ -249,11 +179,6 @@
     const marketEl = document.getElementById("market");
     const symbolEl = document.getElementById("symbol");
     const symbolOptionsEl = document.getElementById("symbolOptions");
-    const signalsScreen = document.getElementById("signalsScreen");
-    const signalSummaryEl = document.getElementById("signalSummary");
-    const signalGridEl = document.getElementById("signalGrid");
-    const signalValuesEl = document.getElementById("signalValues");
-
     function log(msg) {
       const line = `[${new Date().toLocaleTimeString()}] ${msg}\n`;
       logEl.textContent = line + logEl.textContent;
@@ -412,49 +337,6 @@
       return result;
     }
 
-    function formatSignalValue(value) {
-      return Number.isFinite(value)
-        ? value.toLocaleString(undefined, { maximumFractionDigits: 8 })
-        : "-";
-    }
-
-    function renderSignals() {
-      const data = lastPayload || {};
-      const params = getParams();
-      const symbol = data.symbol || params.symbol;
-      const interval = data.interval || params.interval;
-
-      signalSummaryEl.textContent = lastPayload
-        ? `${symbol} · ${interval} · Техникийн өгөгдөл шинэчлэгдэж байна`
-        : `${symbol} · ${interval} · Дата хүлээж байна`;
-
-      signalGridEl.innerHTML = `
-        <article class="signal-card">
-          <h2>Сигналын дүрэм тохируулаагүй</h2>
-          <span class="signal-state">INFO</span>
-          <p class="signal-condition">Үзүүлэлтүүд ирж байгаа боловч арилжааны сигнал гаргах нөхцөл тодорхойлоогүй байна.</p>
-        </article>
-      `;
-
-      const fields = [
-        ["MACD peak", "mpk"],
-        ["MACD peak price", "mpkp"],
-        ["Previous MACD peak", "pmpk"],
-        ["Previous peak price", "pmpkp"],
-        ["MACD trough", "mtr"],
-        ["MACD trough price", "mtrp"],
-        ["Previous MACD trough", "pmtr"],
-        ["Previous trough price", "pmtrp"],
-        ["RSI", "r0r"],
-      ];
-      signalValuesEl.innerHTML = fields
-        .filter(([, key]) => data[key] !== undefined)
-        .map(([label, key]) => (
-          `<span>${escapeHtml(label)}: <strong>${escapeHtml(data[key] ?? "-")}</strong></span>`
-        ))
-        .join("");
-    }
-
     function renderList(statusText = "Disconnected", statusCls = "") {
       const p = getParams();
       const data = lastPayload || {};
@@ -477,7 +359,6 @@
         ...dataFields,
       }, "", rows);
       listEl.innerHTML = rows.join("");
-      renderSignals();
     }
 
     function connectSocket(curSession, params) {
@@ -616,17 +497,7 @@
       startLoop();
     });
     document.getElementById("signalsBtn").addEventListener("click", () => {
-      renderSignals();
-      signalsScreen.hidden = false;
-    });
-    document.getElementById("closeSignalsBtn").addEventListener("click", () => {
-      signalsScreen.hidden = true;
-    });
-    signalsScreen.addEventListener("click", (event) => {
-      if (event.target === signalsScreen) signalsScreen.hidden = true;
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") signalsScreen.hidden = true;
+      window.location.href = "signal.html";
     });
     document.getElementById("wsBase").addEventListener("keydown", (e) => {
       if (e.key === "Enter") startLoop();

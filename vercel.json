@@ -43,6 +43,10 @@
     {
       "source": "/mt5-api/api/profit",
       "destination": "http://52.65.20.207:5601/api/profit"
+    },
+    {
+      "source": "/mt5-api/api/signal-conditions",
+      "destination": "http://52.65.20.207:5601/api/signal-conditions"
     }
   ],
   "headers": [

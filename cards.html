@@ -838,6 +838,33 @@
         if (symbol) connectSignalStream(symbol, session);
       }
 
+      function reconnectForUpdatedConditions() {
+        if (!selectedSymbol) return;
+        signalStatus = 'Шинэ нөхцөлийг ачаалж байна...';
+        signalReconnectDelay = 1000;
+        renderDashboard();
+        if (signalReconnectTimer) clearTimeout(signalReconnectTimer);
+        if (signalSocket) {
+          signalSocket.close();
+        } else {
+          connectSignalStream(selectedSymbol, streamSession);
+        }
+      }
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        const conditionsChannel = new BroadcastChannel('mgl-signal-conditions');
+        conditionsChannel.addEventListener('message', (event) => {
+          if (event.data?.type === 'conditions-updated') {
+            reconnectForUpdatedConditions();
+          }
+        });
+      }
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'mgl-signal-conditions-updated') {
+          reconnectForUpdatedConditions();
+        }
+      });
+
       function findExactSymbol() {
         const query = searchInput.value.trim().toUpperCase();
         if (!query) return null;
