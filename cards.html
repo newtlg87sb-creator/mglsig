@@ -1,1042 +1,1054 @@
-<!DOCTYPE html>
-<html lang="mn" class="light">
+<!doctype html>
+<html lang="mn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MGL Signal | Арилжааны дохио</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="/static/main_style.css" />
-  <link rel="stylesheet" href="/static/gstyle.css" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f6fb">
+  <meta name="signal-bridge-url" content="wss://ws.mglsignal.com/ws/candles">
+  <title>MGL Signal Cards</title>
   <style>
-    .ticker-picker { z-index: 20; }
-    .ticker-options {
-      position: absolute;
-      top: calc(100% + 4px);
-      left: 0;
-      z-index: 30;
-      width: 100%;
-      max-height: 320px;
-      overflow-y: auto;
-      border: 1px solid #cbd5e1;
+    :root {
+      color-scheme: light;
+      --page: #f3f6fb;
+      --surface: #fff;
+      --surface-soft: #f6f8fb;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #17243a;
+      --muted: #64748b;
+      --green: #14805e;
+      --green-soft: #e9f7f0;
+      --red: #c23e48;
+      --red-soft: #fff0f0;
+      --amber: #a56a0a;
+      --amber-soft: #fff6e5;
+      --cyan: #087f9d;
+      --radius: 12px;
+      font-family: Manrope, "Segoe UI", Arial, sans-serif;
+      color: var(--text);
+      background: var(--page);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(180deg, #eef3f9, var(--page) 280px);
+    }
+
+    button, input { font: inherit; }
+
+    .page {
+      width: min(1920px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .02em;
+    }
+
+    .preview-tag {
+      border: 1px solid #d5deea;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      padding: 6px 10px;
+      font: 700 10px/1.2 Consolas, monospace;
+      letter-spacing: .06em;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card, .toolbar, .signal-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 3px 12px rgba(28, 48, 77, .035);
+    }
+
+    .kpi-card {
+      min-height: 102px;
+      padding: 13px 15px;
+    }
+
+    .kpi-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .kpi-value {
+      margin-top: 7px;
+      font: 700 23px/1.2 Consolas, monospace;
+      letter-spacing: -.04em;
+    }
+
+    .kpi-sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font: 10px/1.4 Consolas, monospace;
+    }
+
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+    .amber { color: var(--amber); }
+    .cyan { color: var(--cyan); }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filters, .actions, .segmented, .quote-heading, .quote-sides {
+      display: flex;
+      align-items: center;
+    }
+
+    .filters, .actions { flex-wrap: wrap; gap: 9px; }
+
+    .segmented {
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-soft);
+    }
+
+    .segmented button, .control-button {
+      min-height: 32px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: #52627a;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      border-color: var(--border);
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(28, 48, 77, .08);
+    }
+
+    .segmented button:hover, .control-button:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-soft);
+    }
+
+    .search, .lot-control {
+      min-height: 34px;
+      border: 1px solid var(--border);
       border-radius: 6px;
       background: #fff;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
     }
-    .ticker-options[hidden] { display: none; }
-    .ticker-option {
+
+    .search {
+      width: 185px;
+      padding: 0 10px;
+      color: var(--text);
+      font: 12px Consolas, monospace;
+    }
+
+    .lot-control {
       display: flex;
-      width: 100%;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
+      align-items: center;
+      gap: 8px;
+      padding: 0 8px 0 10px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .lot-control input {
+      width: 54px;
       border: 0;
-      border-bottom: 1px solid #e2e8f0;
+      outline: 0;
+      color: var(--text);
+      font: 12px Consolas, monospace;
+    }
+
+    .control-button {
+      border-color: var(--border-strong);
       background: #fff;
-      color: #0f172a;
-      cursor: pointer;
-      padding: 8px 12px;
-      text-align: left;
+      color: var(--text);
     }
-    .ticker-option:hover, .ticker-option:focus {
-      background: #e0f2fe;
-      outline: none;
+
+    .live-button {
+      border-color: #b7e3ce;
+      background: var(--green-soft);
+      color: var(--green);
     }
-    .ticker-option-description {
-      color: #64748b;
+
+    .quote {
+      min-width: 170px;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fbfdff;
+    }
+
+    .quote-heading {
+      gap: 6px;
+      color: var(--muted);
+      font: 700 9px Consolas, monospace;
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .quote-price {
+      display: block;
+      margin: 3px 0;
+      font: 700 17px Consolas, monospace;
+    }
+
+    .quote-sides {
+      justify-content: space-between;
+      color: var(--muted);
+      font: 9px Consolas, monospace;
+    }
+
+    .quote-time {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font: 9px Consolas, monospace;
+    }
+
+    .stream-status {
+      color: var(--muted);
+      font: 10px Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    .preview-note {
+      margin: 0 0 16px;
+      padding: 9px 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .65);
+      color: var(--muted);
       font-size: 11px;
     }
-    .ticker-options-empty {
-      color: #64748b;
+
+    .backtest-details {
+      margin: 0 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .backtest-details summary {
+      padding: 9px 12px;
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .backtest-details pre {
+      max-height: 340px;
+      overflow: auto;
+      margin: 0;
       padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font: 10px/1.5 Consolas, monospace;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .signal-card {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+      padding: 14px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 42px 18px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .7);
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .signal-card.long { border-top: 2px solid #a9dfc5; }
+    .signal-card.short { border-top: 2px solid #edb5bb; }
+
+    .card-header, .pair, .badges, .pnl-box, .metric-item, .time-row {
+      display: flex;
+      align-items: center;
+    }
+
+    .card-header, .pnl-box, .time-row { justify-content: space-between; }
+    .card-header { gap: 8px; }
+    .pair, .badges { gap: 5px; }
+
+    .signal-id {
+      color: var(--muted);
+      font: 10px Consolas, monospace;
+    }
+
+    .pair-name {
+      font: 700 13px Consolas, monospace;
+    }
+
+    .badge {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font: 700 9px Consolas, monospace;
+    }
+
+    .badge-long { border-color: #b7e3ce; background: var(--green-soft); color: var(--green); }
+    .badge-short { border-color: #f0c4c7; background: var(--red-soft); color: var(--red); }
+    .badge-open { border-color: #ecd39e; background: var(--amber-soft); color: var(--amber); }
+    .badge-closed { border-color: #b7dced; background: #edf8fc; color: var(--cyan); }
+    .badge-demo { background: #f1f4f8; color: var(--muted); }
+
+    .pnl-box {
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: linear-gradient(135deg, #f8fafc, #f2f6fa);
+      padding: 8px 10px;
+    }
+
+    .pnl-label, .metric-label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .pnl-value { font: 700 13px Consolas, monospace; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metric-item {
+      align-items: flex-start;
+      flex-direction: column;
+      min-width: 0;
+      border: 1px solid #edf1f6;
+      border-radius: 5px;
+      background: var(--surface-soft);
+      padding: 6px 8px;
+    }
+
+    .metric-value {
+      max-width: 100%;
+      overflow: hidden;
+      margin-top: 2px;
+      color: var(--text);
+      font: 600 11px Consolas, monospace;
+      text-overflow: ellipsis;
+    }
+
+    .card-footer {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+
+    .time-row { gap: 8px; color: var(--muted); font-size: 10px; }
+    .time-value { color: #52627a; font: 10px Consolas, monospace; }
+
+    @media (max-width: 1450px) {
+      .signals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .signals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 820px) {
+      .page { padding: 18px 14px; }
+      .kpi-grid, .signals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toolbar { align-items: flex-start; }
+      .actions { width: 100%; }
+    }
+
+    @media (max-width: 540px) {
+      .page { padding: 14px 10px; }
+      .kpi-grid, .signals-grid { grid-template-columns: 1fr; }
+      .page-header { align-items: flex-start; }
+      .filters { width: 100%; }
+      .segmented { flex: 1; justify-content: center; }
+      .search { flex: 1; min-width: 130px; }
+      .quote { flex: 1; }
+      .stream-status { white-space: normal; }
     }
   </style>
 </head>
-<body class="flex flex-col min-h-screen">
-  <script src="/static/js/header.js"></script>
-  <div class="app-wrapper">
-    <section class="kpi-grid" aria-label="Сонгосон ticker-ийн сигналын хураангуй">
-      <div class="kpi-card">
-        <div class="kpi-label">Сүүлийн сигналууд <span>Бүх OPEN · CLOSED 100</span></div>
+<body>
+  <main class="page">
+    <header class="page-header">
+      <h1 class="brand">MGL SIGNAL<small>Арилжааны сигналын картын загвар</small></h1>
+      <span class="preview-tag" id="modeTag">STATIC UI · DEMO</span>
+    </header>
+
+    <section class="kpi-grid" aria-label="Signal summary preview">
+      <article class="kpi-card">
+        <div class="kpi-label">Сүүлийн сигналууд <span>OPEN · CLOSED</span></div>
         <div class="kpi-value" id="kpiTotal">0</div>
-        <div class="kpi-sub" id="kpiSelectedTicker">Ticker сонгоогүй</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Нээлттэй (OPEN) <span class="text-amber">●</span></div>
-        <div class="kpi-value text-amber" id="kpiOpen">0</div>
+        <div class="kpi-sub" id="kpiSelectedTicker">GOLD · DEMO</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Нээлттэй <span class="amber">●</span></div>
+        <div class="kpi-value amber" id="kpiOpen">0</div>
         <div class="kpi-sub">Идэвхтэй сигнал</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Хаагдсан (CLOSED) <span>✓</span></div>
-        <div class="kpi-value text-cyan" id="kpiClosed">0</div>
-        <div class="kpi-sub">Сонгосон ticker-ийн түүх</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Бодит PnL · сүүлийн 100 CLOSED <span>✓</span></div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Хаагдсан <span>✓</span></div>
+        <div class="kpi-value cyan" id="kpiClosed">0</div>
+        <div class="kpi-sub">Сигналын түүх</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Realized P/L <span>✓</span></div>
         <div class="kpi-value" id="kpiRealized">--</div>
-        <div class="kpi-sub" id="pnlStatus">MT5 gross · шимтгэл/своп ороогүй</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Live floating PnL <span>●</span></div>
+        <div class="kpi-sub">Backtest · үнийн нэгж</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Open P/L <span>●</span></div>
         <div class="kpi-value" id="kpiFloating">--</div>
-        <div class="kpi-sub">Entry CLOSE-оос live BID/ASK хүртэл · lot хамаарахгүй</div>
-      </div>
+        <div class="kpi-sub">Backtest · үнийн нэгж</div>
+      </article>
     </section>
 
-    <section class="controls-bar" aria-label="Сигнал шүүх болон ticker сонгох">
-      <div class="filter-groups">
-        <div class="segmented-control" id="statusFilter" aria-label="Төлөвөөр шүүх">
-          <button class="seg-btn active" type="button" data-filter="ALL">Бүгд (0)</button>
-          <button class="seg-btn" type="button" data-filter="OPEN">OPEN</button>
-          <button class="seg-btn" type="button" data-filter="CLOSED">CLOSED</button>
+    <section class="toolbar" aria-label="Signal controls preview">
+      <div class="filters">
+        <div class="segmented" aria-label="Төлөв">
+          <button class="active" type="button" data-filter="ALL">Бүгд (0)</button>
+          <button type="button" data-filter="OPEN">OPEN</button>
+          <button type="button" data-filter="CLOSED">CLOSED</button>
         </div>
-
-        <div class="segmented-control" id="dirFilter" aria-label="Чиглэлээр шүүх">
-          <button class="seg-btn active" type="button" data-dir="ALL">Бүх чиглэл</button>
-          <button class="seg-btn" type="button" data-dir="LONG">LONG</button>
-          <button class="seg-btn" type="button" data-dir="SHORT">SHORT</button>
+        <div class="segmented" aria-label="Чиглэл">
+          <button class="active" type="button" data-dir="ALL">Бүх чиглэл</button>
+          <button type="button" data-dir="LONG">LONG</button>
+          <button type="button" data-dir="SHORT">SHORT</button>
         </div>
-
-        <div class="search-box ticker-picker">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input type="text" id="pairSearch" class="search-input" value="GOLD" placeholder="MT5 ticker сонгох (жишээ: GOLD)" autocomplete="off" aria-label="MT5 ticker сонгох" aria-autocomplete="list" aria-controls="tickerOptions" aria-expanded="false" />
-          <div id="tickerOptions" class="ticker-options" role="listbox" hidden></div>
-        </div>
-        <label class="lot-size-control" for="lotSize">
-          Lot хэмжээ
-          <input type="number" id="lotSize" class="search-input" min="0.01" step="0.01" value="0.01" inputmode="decimal" />
+        <input class="search" id="pairSearch" type="search" value="GOLD" list="tickerList" aria-label="Ticker сонгох">
+        <datalist id="tickerList"></datalist>
+        <label class="lot-control" for="lotSize">Lot
+          <input id="lotSize" type="number" min="0.01" step="0.01" value="0.01" aria-label="Lot хэмжээ">
         </label>
-        <button id="timeZoneToggle" class="btn-live-toggle" type="button" aria-label="Цагийн бүс солих" title="Signal болон live цагийг GMT+8, UTC/MT5 хооронд солих">
-          Цаг: GMT+8
-        </button>
+        <button class="control-button" id="timeZoneToggle" type="button">Цаг: GMT+8</button>
       </div>
 
-      <div class="action-buttons">
-        <div class="cards2-live-quote" aria-live="polite">
-          <div class="cards2-live-quote-heading">
-            <span class="live-dot"></span>
-            <span id="livePriceSymbol">--</span>
-            <span id="livePriceSource">LIVE</span>
-          </div>
-          <strong id="livePrice">--</strong>
-          <div class="cards2-live-quote-sides">
-            <span>BID <b id="liveBid">--</b></span>
-            <span>ASK <b id="liveAsk">--</b></span>
-          </div>
-          <span id="livePriceTime" class="cards2-live-quote-time">Үнэ хүлээж байна</span>
+      <div class="actions">
+        <div class="quote" aria-label="Live quote preview">
+          <div class="quote-heading"><span class="live-dot"></span><span id="livePriceSymbol">GOLD</span><span id="livePriceSource">DEMO</span></div>
+          <strong class="quote-price" id="livePrice">--</strong>
+          <div class="quote-sides"><span>BID <b id="liveBid">--</b></span><span>ASK <b id="liveAsk">--</b></span></div>
+          <span class="quote-time" id="livePriceTime">Үнэ хүлээж байна</span>
         </div>
-        <span id="signalStreamStatus" class="kpi-sub" aria-live="polite">Ticker сонгоно уу</span>
-        <button id="refreshTickersBtn" class="btn-live-toggle running" type="button" title="MT5 Market Watch ticker жагсаалтыг шинэчлэх">
-          <span class="live-dot"></span>
-          <span>MT5 жагсаалтыг шинэчлэх</span>
-        </button>
+        <span class="stream-status" id="signalStreamStatus" aria-live="polite">DEMO · bridge холбогдоогүй</span>
+        <button class="control-button live-button" id="refreshTickersBtn" type="button">Ticker шинэчлэх</button>
       </div>
     </section>
 
-    <main class="signals-grid" id="signalsGrid" aria-live="polite"></main>
-  </div>
+    <p class="preview-note" id="previewNote">Backtest илгээгдээгүй байна.</p>
+    <details class="backtest-details" id="backtestDetails" hidden>
+      <summary>Backtest тохиргоо ба үр дүнгийн түүх</summary>
+      <pre id="backtestPayload"></pre>
+    </details>
 
+    <section class="signals-grid" id="signalsGrid" aria-label="Signal cards" aria-live="polite"></section>
+  </main>
   <script>
-    window.tailwind = window.tailwind || {};
-    window.tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              dark: '#05070a',
-              'dark-blue': '#0f1217',
-              gold: '#c5a059',
-              border: '#1f242d'
-            }
-          },
-          fontFamily: { inter: ['Inter', 'sans-serif'] }
-        }
-      }
-    };
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const MAX_SIGNAL_HISTORY = 100;
-      const SIGNAL_INTERVAL = 'M1';
-      const PROFIT_REFRESH_MS = 5000;
-      const PROFIT_ERROR_RETRY_MS = 30000;
-      let isLoading = false;
-      let symbols = [];
-      let selectedSymbol = null;
-      let liveCandle = null;
-      let signalHistory = [];
-      let signalSocket = null;
-      let signalReconnectTimer = null;
-      let signalReconnectDelay = 1000;
-      let selectionTimer = null;
-      let streamSession = 0;
-      let filterStatus = 'ALL';
-      let filterDirection = 'ALL';
-      let tickerStatus = 'MT5 ticker жагсаалтыг ачаалж байна...';
-      let signalStatus = 'Ticker сонгоно уу.';
-      let profitCurrency = null;
-      let profitRefreshTimer = null;
-      let lastProfitRequestAt = 0;
-      let profitRequestController = null;
-      let profitRequestId = 0;
-      let signalTimeZone = 'GMT+8';
-
-      const searchInput = document.getElementById('pairSearch');
-      const tickerOptions = document.getElementById('tickerOptions');
-      const refreshButton = document.getElementById('refreshTickersBtn');
-      const timeZoneToggle = document.getElementById('timeZoneToggle');
-      const gridEl = document.getElementById('signalsGrid');
-      const totalEl = document.getElementById('kpiTotal');
-      const selectedTickerEl = document.getElementById('kpiSelectedTicker');
-      const openCountEl = document.getElementById('kpiOpen');
-      const closedCountEl = document.getElementById('kpiClosed');
-      const realizedPnlEl = document.getElementById('kpiRealized');
-      const floatingPnlEl = document.getElementById('kpiFloating');
-      const pnlStatusEl = document.getElementById('pnlStatus');
-      const streamStatusEl = document.getElementById('signalStreamStatus');
-      const livePriceSymbolEl = document.getElementById('livePriceSymbol');
-      const livePriceSourceEl = document.getElementById('livePriceSource');
-      const livePriceEl = document.getElementById('livePrice');
-      const liveBidEl = document.getElementById('liveBid');
-      const liveAskEl = document.getElementById('liveAsk');
-      const livePriceTimeEl = document.getElementById('livePriceTime');
-      const statusFilterEl = document.getElementById('statusFilter');
-      const directionFilterEl = document.getElementById('dirFilter');
-      const lotSizeInput = document.getElementById('lotSize');
+    (() => {
+      const demoSymbols = [
+        { symbol: "GOLD", description: "Gold · demo" },
+        { symbol: "EURUSD", description: "Euro / US Dollar · demo" },
+        { symbol: "BTCUSDT", description: "Bitcoin · demo" },
+      ];
+      const demoNow = Date.now();
+      const demoSignals = [
+        {
+          id: "DEMO-GOLD-L-1", symbol: "GOLD", direction: "LONG",
+          status: "OPEN", openedAt: demoNow - 25 * 60_000,
+          entryPrice: 2358.4, closePrice: null, closedAt: null, interval: "M1",
+        },
+        {
+          id: "DEMO-GOLD-S-2", symbol: "GOLD", direction: "SHORT",
+          status: "CLOSED", openedAt: demoNow - 95 * 60_000,
+          entryPrice: 2364.2, closePrice: 2361.8,
+          closedAt: demoNow - 42 * 60_000, interval: "M1",
+        },
+        {
+          id: "DEMO-EURUSD-L-3", symbol: "EURUSD", direction: "LONG",
+          status: "OPEN", openedAt: demoNow - 12 * 60_000,
+          entryPrice: 1.0842, closePrice: null, closedAt: null, interval: "M1",
+        },
+        {
+          id: "DEMO-BTCUSDT-S-4", symbol: "BTCUSDT", direction: "SHORT",
+          status: "CLOSED", openedAt: demoNow - 180 * 60_000,
+          entryPrice: 68320, closePrice: 67980,
+          closedAt: demoNow - 130 * 60_000, interval: "M1",
+        },
+      ];
+      const demoQuotes = {
+        GOLD: { bid: 2360.1, ask: 2360.5, close: 2360.3 },
+        EURUSD: { bid: 1.0847, ask: 1.0849, close: 1.0848 },
+        BTCUSDT: { bid: 68120, ask: 68140, close: 68130 },
+      };
+      const byId = (id) => document.getElementById(id);
+      const search = byId("pairSearch");
+      const symbolsList = byId("tickerList");
+      const grid = byId("signalsGrid");
+      const lotInput = byId("lotSize");
+      const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
+        || window.CARD_SIGNAL_BRIDGE_URL
+        || "";
+      const demoMode = !configuredUrl.trim();
+      const state = {
+        symbols: demoMode ? demoSymbols.slice() : [],
+        selectedSymbol: "GOLD",
+        signals: demoMode ? demoSignals.slice() : [],
+        candle: null,
+        statusFilter: "ALL",
+        directionFilter: "ALL",
+        timeZone: "GMT+8",
+        connection: "DEMO · bridge холбогдоогүй",
+        socket: null,
+        reconnectTimer: null,
+        reconnectDelay: 1000,
+        live: false,
+        mode: demoMode ? "demo" : "connecting",
+        backtest: null,
+        backtests: [],
+        hasUserSelectedSymbol: false,
+      };
 
       function escapeHtml(value) {
-        return String(value).replace(/[&<>"']/g, (char) => ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;',
+        return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
         })[char]);
       }
 
-      function toFiniteNumber(value) {
-        if (value === null || value === undefined || value === '') return null;
+      function numberOrNull(value) {
+        if (value === null || value === undefined || value === "") return null;
         const number = Number(value);
         return Number.isFinite(number) ? number : null;
       }
 
-      function resetProfit(signal) {
-        signal.profit = null;
-        signal.profitLot = null;
-        signal.profitKey = null;
-        signal.profitError = null;
-        signal.profitUpdatedAt = 0;
+      function formatPrice(value) {
+        const number = numberOrNull(value);
+        return number === null ? "--" : number.toLocaleString("en-US", {
+          maximumFractionDigits: 8,
+        });
       }
 
-      function createSignalCardData(signal) {
-        const id = signal?.id === null || signal?.id === undefined
-          ? ''
-          : String(signal.id);
-        const openedAt = Number(signal?.openedAt);
-        const entryPrice = toFiniteNumber(signal?.entryPrice);
-        const closedAt = toFiniteNumber(signal?.closedAt);
-        const closePrice = toFiniteNumber(signal?.closePrice);
-        if (!id || !['LONG', 'SHORT'].includes(signal.direction)
-          || !['OPEN', 'CLOSED'].includes(signal.status)
-          || !Number.isFinite(openedAt) || entryPrice === null
-          || (signal.status === 'CLOSED' && (closedAt === null || closePrice === null))) {
-          throw new Error('WebSocket returned an invalid signal record.');
-        }
+      function formatPnl(value) {
+        const number = numberOrNull(value);
+        if (number === null) return "--";
+        const precision = Math.abs(number) < 0.01 ? 5 : 3;
+        return `${number > 0 ? "+" : ""}${number.toFixed(precision)}`;
+      }
 
+      function formatTime(value) {
+        let timestamp = numberOrNull(value);
+        if (timestamp === null) return "--";
+        if (Math.abs(timestamp) < 100_000_000_000) timestamp *= 1000;
+        const offset = state.timeZone === "GMT+8" ? 8 * 60 * 60 * 1000 : 0;
+        const date = new Date(timestamp + offset);
+        if (!Number.isFinite(date.getTime())) return "--";
+        const pad = (part) => String(part).padStart(2, "0");
+        return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+      }
+
+      function currentQuote() {
+        if (Array.isArray(state.candle)) {
+          return {
+            time: state.candle[0],
+            close: numberOrNull(state.candle[4]),
+            ask: numberOrNull(state.candle[6]),
+            bid: numberOrNull(state.candle[7]),
+          };
+        }
         return {
-          id,
-          symbol: selectedSymbol || signal.symbol || '',
-          direction: signal.direction,
-          status: signal.status,
-          openedAt,
-          closedAt,
-          entryPrice,
-          closePrice,
-          interval: signal.interval || SIGNAL_INTERVAL,
-          profit: null,
-          profitLot: null,
-          profitKey: null,
-          profitError: null,
-          profitUpdatedAt: 0,
+          ...(demoMode
+            ? demoQuotes[state.selectedSymbol]
+            : { bid: null, ask: null, close: null }),
+          time: null,
         };
       }
 
-      function replaceSignalHistory(serverSignals) {
-        if (!Array.isArray(serverSignals)) {
-          throw new Error('WebSocket signal history has an invalid format.');
-        }
-
-        const previousSignals = new Map(
-          signalHistory.map((signal) => [signal.id, signal])
-        );
-        signalHistory = serverSignals
-          .map((serverSignal) => {
-            const signal = createSignalCardData(serverSignal);
-            const previous = previousSignals.get(signal.id);
-            const sameClosedTrade = previous
-              && previous.status === 'CLOSED'
-              && signal.status === 'CLOSED'
-              && previous.closedAt === signal.closedAt
-              && previous.closePrice === signal.closePrice;
-            if (sameClosedTrade) {
-              signal.profit = previous.profit;
-              signal.profitLot = previous.profitLot;
-              signal.profitKey = previous.profitKey;
-              signal.profitError = previous.profitError;
-              signal.profitUpdatedAt = previous.profitUpdatedAt;
-            }
-            return signal;
-          });
-        trimSignalHistory();
+      function exitPrice(signal) {
+        if (signal.status === "CLOSED") return numberOrNull(signal.closePrice);
+        const quote = currentQuote();
+        return signal.direction === "LONG"
+          ? quote.bid ?? quote.close ?? quote.ask
+          : quote.ask ?? quote.close ?? quote.bid;
       }
 
-      function trimSignalHistory() {
-        const openSignals = signalHistory.filter((signal) => signal.status === 'OPEN');
-        const closedSignals = signalHistory
-          .filter((signal) => signal.status === 'CLOSED')
-          .slice(-MAX_SIGNAL_HISTORY);
-        const retainedIds = new Set(
-          [...openSignals, ...closedSignals].map((signal) => signal.id)
-        );
-        signalHistory = signalHistory.filter((signal) => retainedIds.has(signal.id));
+      function priceDifference(signal) {
+        const close = exitPrice(signal);
+        if (!(signal.entryPrice > 0) || !(close > 0)) return null;
+        return signal.direction === "LONG"
+          ? close - signal.entryPrice
+          : signal.entryPrice - close;
       }
 
-      function applySignalEvent(event) {
-        if (event === undefined || event === null) return;
-        if (!Array.isArray(event.entries) || !Array.isArray(event.exits)) {
-          throw new Error('WebSocket returned an invalid signal event.');
-        }
-
-        for (const exit of event.exits) {
-          const signal = signalHistory.find((item) => item.id === String(exit.id));
-          if (!signal || signal.status !== 'OPEN') continue;
-          signal.status = 'CLOSED';
-          signal.closedAt = toFiniteNumber(exit.closedAt);
-          signal.closePrice = toFiniteNumber(exit.closePrice);
-          resetProfit(signal);
-        }
-
-        for (const entry of event.entries) {
-          const signal = createSignalCardData(entry);
-          if (signalHistory.some((item) => item.id === signal.id)) continue;
-          signalHistory.push(signal);
-        }
-        trimSignalHistory();
-      }
-
-      function formatDateTime(timestamp) {
-        const date = new Date(Number(timestamp));
-        if (!Number.isFinite(date.getTime())) return '-';
-        const offset = signalTimeZone === 'GMT+8' ? 8 * 60 * 60 * 1000 : 0;
-        const zonedDate = new Date(date.getTime() + offset);
-        const pad = (value) => String(value).padStart(2, '0');
-        return `${zonedDate.getUTCFullYear()}-${pad(zonedDate.getUTCMonth() + 1)}-${pad(zonedDate.getUTCDate())} ${pad(zonedDate.getUTCHours())}:${pad(zonedDate.getUTCMinutes())}`;
-      }
-
-      function updateTimeZoneToggle() {
-        timeZoneToggle.textContent = `Цаг: ${signalTimeZone === 'GMT+8' ? 'GMT+8' : 'UTC (MT5)'}`;
-      }
-
-      function formatPrice(value) {
-        if (value === null || value === undefined || value === '') return '--';
-        const price = Number(value);
-        if (!Number.isFinite(price)) return '--';
-        return price.toLocaleString('en-US', {
-          maximumFractionDigits: 15,
-          useGrouping: true,
-        });
-      }
-
-      function getLotSize() {
-        const lotSize = toFiniteNumber(lotSizeInput.value);
-        return lotSize !== null && lotSize > 0 ? lotSize : null;
-      }
-
-      function formatMoney(value) {
-        if (!Number.isFinite(value)) return '--';
-        const amount = value.toLocaleString('en-US', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        });
-        return `${amount} ${profitCurrency || ''}`.trim();
-      }
-
-      function formatPriceDifference(value) {
-        if (!Number.isFinite(value)) return '--';
-        const formatted = value.toLocaleString('en-US', {
-          minimumFractionDigits: 3,
-          maximumFractionDigits: 3,
-        });
-        return value > 0 ? `+${formatted}` : formatted;
-      }
-
-      function getExitPrice(signal) {
-        if (signal.status === 'CLOSED') return signal.closePrice;
-        const candle = Array.isArray(liveCandle) ? liveCandle : null;
-        const quote = toFiniteNumber(signal.direction === 'LONG' ? candle?.[7] : candle?.[6]);
-        return quote ?? toFiniteNumber(candle?.[4]);
-      }
-
-      function getFloatingPriceDifference(signal) {
-        const exitPrice = getExitPrice(signal);
-        if (!(signal.entryPrice > 0) || !(exitPrice > 0)) return null;
-        return signal.direction === 'LONG'
-          ? exitPrice - signal.entryPrice
-          : signal.entryPrice - exitPrice;
-      }
-
-      function getProfitKey(signal, lotSize, exitPrice) {
-        return `${lotSize}|${signal.entryPrice}|${exitPrice}`;
-      }
-
-      function updateProfitSummary() {
-        const lotSize = getLotSize();
-        const closedSignals = signalHistory.filter((signal) => signal.status === 'CLOSED');
-        const openSignals = signalHistory.filter((signal) => signal.status === 'OPEN');
-        const closedReady = closedSignals.every((signal) =>
-          signal.profit !== null && signal.profitLot === lotSize
-        );
-        const floatingValues = openSignals.map(getFloatingPriceDifference);
-        const floatingReady = floatingValues.every((value) => value !== null);
-        const hasErrors = closedSignals.some((signal) =>
-          signal.profitError && signal.profitLot === lotSize
-        );
-        const realizedTotal = closedSignals.reduce((total, signal) =>
-          total + (signal.profitLot === lotSize && signal.profit !== null ? signal.profit : 0), 0
-        );
-        const floatingTotal = floatingValues.reduce((total, value) => total + (value ?? 0), 0);
-
-        realizedPnlEl.textContent = closedReady
-          ? formatMoney(realizedTotal)
-          : hasErrors ? 'Тооцооллын алдаа' : 'Тооцоолж байна...';
-        floatingPnlEl.textContent = floatingReady
-          ? formatPriceDifference(floatingTotal)
-          : 'Live үнэ хүлээж байна';
-        realizedPnlEl.classList.toggle('text-profit', closedReady && realizedTotal >= 0);
-        realizedPnlEl.classList.toggle('text-loss', closedReady && realizedTotal < 0);
-        floatingPnlEl.classList.toggle('text-profit', floatingReady && floatingTotal >= 0);
-        floatingPnlEl.classList.toggle('text-loss', floatingReady && floatingTotal < 0);
-
-        if (!lotSize) {
-          pnlStatusEl.textContent = 'Lot хэмжээг 0-ээс ихээр оруулна уу';
-        } else if (hasErrors) {
-          const error = closedSignals.find((signal) =>
-            signal.profitError && signal.profitLot === lotSize
-          )?.profitError;
-          pnlStatusEl.textContent = error || 'MT5 PnL тооцоолол амжилтгүй';
-        } else {
-          pnlStatusEl.textContent = profitCurrency
-            ? `Дүн ${lotSize} lot · ${profitCurrency}`
-            : `Дүн ${lotSize} lot · MT5 account currency`;
-        }
-      }
-
-      function updateLiveQuote() {
-        const candle = Array.isArray(liveCandle) ? liveCandle : null;
-        const bid = candle?.[7];
-        const ask = candle?.[6];
-        const lastPrice = candle?.[4];
-        const validBid = bid !== null && bid !== undefined && bid !== ''
-          && Number.isFinite(Number(bid));
-        const validAsk = ask !== null && ask !== undefined && ask !== ''
-          && Number.isFinite(Number(ask));
-        const price = validBid ? bid : validAsk ? ask : lastPrice;
-        livePriceSymbolEl.textContent = selectedSymbol || '--';
-        livePriceEl.textContent = formatPrice(price);
-        livePriceSourceEl.textContent = validBid
-          ? 'BROKER BID'
-          : validAsk ? 'BROKER ASK' : 'CANDLE CLOSE';
-        liveAskEl.textContent = formatPrice(ask);
-        liveBidEl.textContent = formatPrice(bid);
-        livePriceTimeEl.textContent = candle
-          ? formatDateTime(candle[0])
-          : 'Үнэ хүлээж байна';
-      }
-
-      function renderSignalCard(signal, index) {
-        const directionClass = signal.direction === 'LONG' ? 'badge-long' : 'badge-short';
-        const cardClass = signal.direction === 'LONG' ? 'is-profit' : 'is-loss';
-        const statusClass = signal.status === 'OPEN' ? 'badge-open' : 'badge-closed';
-        const closedRow = signal.status === 'CLOSED'
-          ? `<div class="time-row"><span>Хаагдсан:</span><span class="time-val">${escapeHtml(formatDateTime(signal.closedAt))}</span></div>`
-          : '<div class="time-row"><span>Хаагдсан:</span><span class="time-val active-timer">Одоогоор нээлттэй</span></div>';
-        const exitPrice = getExitPrice(signal);
-        const lotSize = getLotSize();
-        const isOpen = signal.status === 'OPEN';
-        const currentProfit = isOpen
-          ? getFloatingPriceDifference(signal)
-          : signal.profitLot === lotSize ? signal.profit : null;
-        const pnlLabel = isOpen
-          ? currentProfit === null ? 'Live үнэ хүлээж байна' : formatPriceDifference(currentProfit)
-          : signal.profitError && signal.profitLot === lotSize
-            ? signal.profitError
-            : currentProfit === null ? 'Тооцоолж байна...' : formatMoney(currentProfit);
-        const pnlClass = currentProfit === null ? '' : currentProfit >= 0 ? 'tp-val' : 'sl-val';
-        const exitLabel = signal.status === 'CLOSED' ? 'Гарах CLOSE үнэ' : 'Live гарах үнэ';
+      function renderCard(signal, index) {
+        const long = signal.direction === "LONG";
+        const isOpen = signal.status === "OPEN";
+        const delta = priceDifference(signal);
+        const hasBacktestPnl = numberOrNull(signal.pnl) !== null;
+        const pnl = hasBacktestPnl ? numberOrNull(signal.pnl) : delta;
+        const pnlText = formatPnl(pnl);
+        const pnlLabel = hasBacktestPnl
+          ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
+          : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
+        const closedRow = isOpen
+          ? '<div class="time-row"><span>Төлөв:</span><span class="time-value">Нээлттэй</span></div>'
+          : `<div class="time-row"><span>Хаагдсан:</span><span class="time-value">${escapeHtml(formatTime(signal.closedAt))}</span></div>`;
+        const reasonRows = [
+          signal.entryReason
+            ? `<div class="time-row"><span>Орох нөхцөл:</span><span class="time-value">${escapeHtml(signal.entryReason)}</span></div>`
+            : "",
+          signal.exitReason
+            ? `<div class="time-row"><span>Гарах нөхцөл:</span><span class="time-value">${escapeHtml(signal.exitReason)}</span></div>`
+            : "",
+          signal.returnPercent !== null
+            ? `<div class="time-row"><span>Өгөөж:</span><span class="time-value">${escapeHtml(formatPnl(signal.returnPercent))}%</span></div>`
+            : "",
+        ].join("");
 
         return `
-          <article class="signal-card ${cardClass}">
-            <div class="card-header">
-              <div class="pair-group">
-                <span class="signal-id">#${String(index + 1).padStart(2, '0')}</span>
-                <span class="pair-name">${escapeHtml(signal.symbol)}</span>
+          <article class="signal-card ${long ? "long" : "short"}">
+            <header class="card-header">
+              <div class="pair"><span class="signal-id">#${String(index + 1).padStart(2, "0")}</span><span class="pair-name">${escapeHtml(signal.symbol)}</span></div>
+              <div class="badges">
+                <span class="badge ${long ? "badge-long" : "badge-short"}">${escapeHtml(signal.direction)}</span>
+                <span class="badge ${isOpen ? "badge-open" : "badge-closed"}">${escapeHtml(signal.status)}</span>
+                ${signal.backtestId ? '<span class="badge badge-demo">BACKTEST</span>' : state.mode === "demo" ? '<span class="badge badge-demo">DEMO</span>' : ""}
               </div>
-              <div class="badges-group">
-                <span class="badge ${directionClass}">${escapeHtml(signal.direction)}</span>
-                <span class="badge ${statusClass}">${escapeHtml(signal.status)}</span>
-              </div>
+            </header>
+            <div class="pnl-box"><span class="pnl-label">${escapeHtml(pnlLabel)}</span><span class="pnl-value">${escapeHtml(pnlText)}</span></div>
+            <div class="metrics">
+              <div class="metric-item"><span class="metric-label">Орох үнэ</span><span class="metric-value">${escapeHtml(formatPrice(signal.entryPrice))}</span></div>
+              <div class="metric-item"><span class="metric-label">${isOpen ? "Одоогийн үнэ" : "Гарах үнэ"}</span><span class="metric-value">${escapeHtml(formatPrice(exitPrice(signal)))}</span></div>
+              <div class="metric-item"><span class="metric-label">Lot</span><span class="metric-value">${escapeHtml(lotInput.value || "--")}</span></div>
+              <div class="metric-item"><span class="metric-label">Хугацааны нэгж</span><span class="metric-value">${escapeHtml(signal.interval || "M1")}</span></div>
             </div>
-            <div class="pnl-box">
-              <span class="pnl-label">${isOpen ? 'Live үнийн зөрүү' : 'Бодит PnL'}</span>
-              <div class="pnl-numbers">
-                <span class="pnl-pct ${pnlClass}">${escapeHtml(pnlLabel)}</span>
-              </div>
-            </div>
-            <div class="metrics-grid">
-              <div class="metric-item">
-                <span class="metric-lbl">Орох CLOSE үнэ</span>
-                <span class="metric-val">${escapeHtml(formatPrice(signal.entryPrice))}</span>
-              </div>
-              <div class="metric-item">
-                <span class="metric-lbl">${escapeHtml(exitLabel)}</span>
-                <span class="metric-val">${escapeHtml(formatPrice(exitPrice))}</span>
-              </div>
-              <div class="metric-item">
-                <span class="metric-lbl">Lot</span>
-                <span class="metric-val">${escapeHtml(lotSize === null ? '--' : String(lotSize))}</span>
-              </div>
-              <div class="metric-item">
-                <span class="metric-lbl">Хугацааны нэгж</span>
-                <span class="metric-val">${escapeHtml(signal.interval)}</span>
-              </div>
-            </div>
-            <div class="card-footer">
-              <div class="time-row">
-                <span>Нээгдсэн:</span>
-                <span class="time-val">${escapeHtml(formatDateTime(signal.openedAt))}</span>
-              </div>
+            <footer class="card-footer">
+              <div class="time-row"><span>Нээгдсэн:</span><span class="time-value">${escapeHtml(formatTime(signal.openedAt))}</span></div>
               ${closedRow}
-            </div>
-          </article>
-        `;
+              ${reasonRows}
+            </footer>
+          </article>`;
       }
 
-      function updateSummary() {
-        const openCount = signalHistory.filter((signal) => signal.status === 'OPEN').length;
-        const closedCount = signalHistory.filter((signal) => signal.status === 'CLOSED').length;
-
-        totalEl.textContent = String(signalHistory.length);
-        selectedTickerEl.textContent = selectedSymbol || 'Ticker сонгоогүй';
-        openCountEl.textContent = String(openCount);
-        closedCountEl.textContent = String(closedCount);
-        updateProfitSummary();
-        streamStatusEl.textContent = selectedSymbol ? signalStatus : tickerStatus;
-        updateLiveQuote();
-
-        for (const button of statusFilterEl.querySelectorAll('[data-filter]')) {
-          const count = button.dataset.filter === 'ALL'
-            ? signalHistory.length
-            : button.dataset.filter === 'OPEN' ? openCount : closedCount;
-          button.textContent = button.dataset.filter === 'ALL'
-            ? `Бүгд (${count})`
-            : `${button.dataset.filter} (${count})`;
+      function renderSymbols() {
+        symbolsList.replaceChildren();
+        for (const item of state.symbols) {
+          const option = document.createElement("option");
+          option.value = item.symbol;
+          option.label = item.description || item.symbol;
+          symbolsList.append(option);
         }
       }
 
-      function renderDashboard() {
-        updateSummary();
-        if (!selectedSymbol) {
-          gridEl.innerHTML = `<div class="empty-state">${escapeHtml(tickerStatus === 'MT5 ticker жагсаалтыг ачаалж байна...'
-            ? tickerStatus
-            : 'MT5 ticker-ээ сонгосноор тухайн ticker-ийн сүүлийн сигналууд харагдана.')}</div>`;
-          return;
-        }
-
-        const filtered = signalHistory
-          .slice()
-          .reverse()
-          .filter((signal) =>
-            (filterStatus === 'ALL' || signal.status === filterStatus)
-            && (filterDirection === 'ALL' || signal.direction === filterDirection)
-          )
-          .sort((a, b) =>
-            Number(a.status !== 'OPEN') - Number(b.status !== 'OPEN')
-          );
-
-        if (!filtered.length) {
-          gridEl.innerHTML = `<div class="empty-state">${escapeHtml(signalHistory.length
-            ? 'Сонгосон шүүлтүүрт тохирох сигнал алга.'
-            : signalStatus)}</div>`;
-          return;
-        }
-
-        gridEl.innerHTML = filtered
-          .map((signal, index) => renderSignalCard(signal, index))
-          .join('');
+      function renderQuote() {
+        const quote = currentQuote();
+        byId("livePriceSymbol").textContent = state.selectedSymbol || "--";
+        byId("livePriceSource").textContent = state.mode === "backtest"
+          ? "BACKTEST" : state.mode === "live" ? "LIVE"
+            : demoMode ? "DEMO" : "WAIT";
+        byId("livePrice").textContent = formatPrice(quote.bid ?? quote.ask ?? quote.close);
+        byId("liveBid").textContent = formatPrice(quote.bid);
+        byId("liveAsk").textContent = formatPrice(quote.ask);
+        byId("livePriceTime").textContent = quote.time
+          ? formatTime(quote.time)
+          : state.mode === "backtest" ? "Backtest-ийн сүүлийн candle"
+            : state.mode === "live" ? "Live candle хүлээж байна"
+              : demoMode ? "Demo үнэ" : "Bridge-ээс үнэ хүлээж байна";
       }
 
-      function scheduleProfitRefresh(force = false) {
-        if (!signalHistory.some((signal) => signal.status === 'CLOSED')) return;
-        if (profitRefreshTimer) clearTimeout(profitRefreshTimer);
-        const delay = force
-          ? 0
-          : Math.max(0, PROFIT_REFRESH_MS - (Date.now() - lastProfitRequestAt));
-        profitRefreshTimer = setTimeout(() => {
-          profitRefreshTimer = null;
-          refreshProfit(force);
-        }, delay);
+      function render() {
+        const selected = state.signals.filter((signal) =>
+          signal.symbol.toUpperCase() === state.selectedSymbol
+        );
+        const open = selected.filter((signal) => signal.status === "OPEN");
+        const closed = selected.filter((signal) => signal.status === "CLOSED");
+        const filtered = selected.filter((signal) =>
+          (state.statusFilter === "ALL" || signal.status === state.statusFilter)
+          && (state.directionFilter === "ALL" || signal.direction === state.directionFilter)
+        );
+        const realized = selected
+          .filter((signal) => signal.pnlType === "realized")
+          .reduce((total, signal) => total + (signal.pnl || 0), 0);
+        const floating = selected
+          .filter((signal) => signal.pnlType === "unrealized")
+          .reduce((total, signal) => total + (signal.pnl || 0), 0);
+
+        byId("kpiTotal").textContent = String(selected.length);
+        byId("kpiOpen").textContent = String(open.length);
+        byId("kpiClosed").textContent = String(closed.length);
+        byId("kpiSelectedTicker").textContent = `${state.selectedSymbol} · ${state.mode.toUpperCase()}`;
+        byId("signalStreamStatus").textContent = state.connection;
+        byId("modeTag").textContent = state.mode === "backtest"
+          ? "BACKTEST SIGNALS"
+          : state.mode === "live" ? "BRIDGE LIVE"
+            : state.mode === "offline" ? "BRIDGE OFFLINE"
+              : demoMode ? "STATIC UI · DEMO" : "BRIDGE CONNECTING";
+        byId("previewNote").textContent = state.mode === "backtest"
+          ? `${state.backtests.length} backtest хадгалагдсан · P/L нь арилжааны мөнгөн дүн биш, үнийн нэгжийн зөрүү.`
+          : state.mode === "live"
+            ? "VPS bridge-ээс live өгөгдөл авч байна."
+            : demoMode
+              ? "DEMO харагдац. VPS bridge холбогдсоны дараа backtest signal орж ирнэ."
+              : "VPS bridge холбогдоход backtest signal картууд энд гарна.";
+        byId("kpiRealized").textContent = state.mode === "backtest" ? formatPnl(realized) : "--";
+        byId("kpiFloating").textContent = state.mode === "backtest" ? formatPnl(floating) : "--";
+        byId("backtestDetails").hidden = state.backtests.length === 0;
+        byId("backtestPayload").textContent = state.backtests.length
+          ? JSON.stringify(state.backtests, null, 2) : "";
+
+        for (const button of document.querySelectorAll("[data-filter]")) {
+          const count = button.dataset.filter === "ALL"
+            ? selected.length
+            : button.dataset.filter === "OPEN" ? open.length : closed.length;
+          button.textContent = button.dataset.filter === "ALL"
+            ? `Бүгд (${count})` : `${button.dataset.filter} (${count})`;
+          button.classList.toggle("active", button.dataset.filter === state.statusFilter);
+        }
+        for (const button of document.querySelectorAll("[data-dir]")) {
+          button.classList.toggle("active", button.dataset.dir === state.directionFilter);
+        }
+
+        renderQuote();
+        grid.innerHTML = filtered.length
+          ? filtered.slice().reverse().map(renderCard).join("")
+          : '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>';
       }
 
-      async function refreshProfit(force = false) {
-        if (!selectedSymbol) return;
-        const lotSize = getLotSize();
-        if (lotSize === null) {
-          pnlStatusEl.textContent = 'Lot хэмжээг 0-ээс ихээр оруулна уу';
-          renderDashboard();
-          return;
+      function setSymbols(items) {
+        if (!Array.isArray(items)) throw new Error("symbols must be an array");
+        state.symbols = items.map((item) => typeof item === "string"
+          ? { symbol: item, description: "" }
+          : { symbol: String(item.symbol || ""), description: String(item.description || "") }
+        ).filter((item) => item.symbol);
+        renderSymbols();
+      }
+
+      function normalizeSignal(signal) {
+        const result = {
+          id: String(signal?.id ?? ""),
+          backtestId: String(signal?.backtestId ?? ""),
+          symbol: String(signal?.symbol || state.selectedSymbol).toUpperCase(),
+          direction: String(signal?.direction || "").toUpperCase(),
+          status: String(signal?.status || "").toUpperCase(),
+          openedAt: numberOrNull(signal?.openedAt),
+          closedAt: numberOrNull(signal?.closedAt),
+          entryPrice: numberOrNull(signal?.entryPrice),
+          closePrice: numberOrNull(signal?.closePrice),
+          interval: String(signal?.interval || "M1").toUpperCase(),
+          pnl: numberOrNull(signal?.pnl),
+          pnlType: String(signal?.pnlType || ""),
+          returnPercent: numberOrNull(signal?.returnPercent),
+          entryReason: String(signal?.entryReason || ""),
+          exitReason: String(signal?.exitReason || ""),
+        };
+        if (!result.id || !["LONG", "SHORT"].includes(result.direction)
+          || !["OPEN", "CLOSED"].includes(result.status)
+          || result.openedAt === null || result.entryPrice === null
+          || (result.status === "CLOSED"
+            && (result.closedAt === null || result.closePrice === null))) {
+          throw new Error("Bridge signal message has invalid fields.");
         }
+        return result;
+      }
 
-        if (profitRequestController) {
-          if (!force) return;
-          profitRequestController.abort();
-          profitRequestController = null;
-        }
-
-        const now = Date.now();
-        const calculations = [];
-        for (const signal of signalHistory) {
-          if (signal.status !== 'CLOSED') continue;
-          const exitPrice = getExitPrice(signal);
-          if (!(signal.entryPrice > 0) || !(exitPrice > 0)) {
-            signal.profit = null;
-            signal.profitLot = lotSize;
-            signal.profitKey = null;
-            signal.profitError = 'Орох эсвэл гарах үнэ ирээгүй байна';
-            signal.profitUpdatedAt = now;
-            continue;
+      function receive(message) {
+        if (!message || typeof message !== "object") return;
+        if (message.type === "error") {
+          state.connection = `Bridge алдаа: ${message.error || "unknown"}`;
+        } else if (message.type === "snapshot") {
+          if (!Array.isArray(message.signals)) throw new Error("snapshot.signals must be an array");
+          state.signals = message.signals.map(normalizeSignal);
+          state.candle = Array.isArray(message.candle) ? message.candle : null;
+          state.backtests = Array.isArray(message.backtests)
+            ? message.backtests
+            : message.backtest ? [message.backtest] : [];
+          state.backtest = message.backtest || state.backtests.at(-1) || null;
+          if (Array.isArray(message.symbols)) setSymbols(message.symbols);
+          if (state.backtest?.symbol && !state.hasUserSelectedSymbol) {
+            state.selectedSymbol = String(state.backtest.symbol).toUpperCase();
+            search.value = state.selectedSymbol;
           }
-
-          const profitKey = getProfitKey(signal, lotSize, exitPrice);
-          const sameCalculation = signal.profitKey === profitKey
-            && signal.profitLot === lotSize;
-          if (signal.status === 'CLOSED') {
-            if (sameCalculation && signal.profit !== null) continue;
-            if (sameCalculation && signal.profitError
-              && now - signal.profitUpdatedAt < PROFIT_ERROR_RETRY_MS) continue;
-          }
-
-          signal.profit = null;
-          signal.profitLot = lotSize;
-          signal.profitKey = profitKey;
-          signal.profitError = null;
-          signal.profitUpdatedAt = now;
-          calculations.push({
-            signal_id: signal.id,
-            symbol: signal.symbol,
-            direction: signal.direction,
-            volume: lotSize,
-            entry_price: signal.entryPrice,
-            close_price: exitPrice,
-          });
-        }
-
-        if (!calculations.length) {
-          renderDashboard();
-          return;
-        }
-
-        const requestId = ++profitRequestId;
-        const controller = new AbortController();
-        profitRequestController = controller;
-        lastProfitRequestAt = now;
-        try {
-          const response = await fetch('/mt5-api/api/profit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            cache: 'no-store',
-            signal: controller.signal,
-            body: JSON.stringify({ calculations }),
-          });
-          let payload;
-          try {
-            payload = await response.json();
-          } catch {
-            throw new Error(`MT5 PnL API JSON буцаасангүй (${response.status}).`);
-          }
-          if (!response.ok) {
-            throw new Error(payload.detail || `MT5 PnL API алдаа (${response.status}).`);
-          }
-          if (requestId !== profitRequestId || selectedSymbol !== calculations[0].symbol) return;
-          if (!Array.isArray(payload.results)) {
-            throw new Error('MT5 PnL API-ийн хариу буруу форматтай байна.');
-          }
-          profitCurrency = payload.currency || null;
-          const resultsById = new Map(
-            payload.results.map((result) => [String(result.signal_id), result])
-          );
-          for (const calculation of calculations) {
-            const signal = signalHistory.find((item) => item.id === calculation.signal_id);
-            if (!signal || signal.profitLot !== lotSize
-              || signal.profitKey !== getProfitKey(signal, lotSize, getExitPrice(signal))) continue;
-            const result = resultsById.get(calculation.signal_id);
-            if (!result) {
-              signal.profitError = 'MT5 PnL API сигналын үр дүн буцаасангүй';
-            } else if (result.error) {
-              signal.profitError = String(result.error);
-            } else if (toFiniteNumber(result.profit) === null) {
-              signal.profitError = 'MT5 PnL API буруу ашгийн утга буцаалаа';
-            } else {
-              signal.profit = Number(result.profit);
-              profitCurrency = result.currency || profitCurrency;
+          state.live = true;
+          state.mode = message.source === "python_pyqt6_backtest" ? "backtest" : "live";
+          state.connection = `${state.selectedSymbol} · түүх ачааллаа`;
+        } else if (message.type === "candle") {
+          if (Array.isArray(message.candle)) state.candle = message.candle;
+          const event = message.signal_event;
+          if (event) {
+            if (!Array.isArray(event.entries) || !Array.isArray(event.exits)) {
+              throw new Error("signal_event.entries/exits must be arrays");
             }
-            signal.profitUpdatedAt = Date.now();
-          }
-        } catch (error) {
-          if (error.name !== 'AbortError' && requestId === profitRequestId) {
-            const message = error.message || String(error);
-            for (const calculation of calculations) {
-              const signal = signalHistory.find((item) => item.id === calculation.signal_id);
-              if (signal && signal.profitLot === lotSize
-                && signal.profitKey === getProfitKey(signal, lotSize, getExitPrice(signal))) {
-                signal.profitError = message;
-                signal.profitUpdatedAt = Date.now();
+            for (const exit of event.exits) {
+              const signal = state.signals.find((item) => item.id === String(exit.id));
+              if (!signal || signal.status !== "OPEN") continue;
+              signal.status = "CLOSED";
+              signal.closedAt = numberOrNull(exit.closedAt);
+              signal.closePrice = numberOrNull(exit.closePrice);
+            }
+            for (const entry of event.entries) {
+              const signal = normalizeSignal(entry);
+              if (!state.signals.some((item) => item.id === signal.id)) {
+                state.signals.push(signal);
               }
             }
-            console.error('Could not calculate MT5 signal PnL:', error);
           }
-        } finally {
-          if (profitRequestController === controller) profitRequestController = null;
-          if (requestId === profitRequestId) {
-            renderDashboard();
-          }
+          state.live = true;
+          state.mode = "live";
+          state.connection = `${state.selectedSymbol} · LIVE`;
         }
+        render();
       }
 
-      function connectSignalStream(symbol, session) {
-        const query = new URLSearchParams({
-          market: 'forex',
-          symbol,
-          interval: SIGNAL_INTERVAL,
-          mode: 'signals',
-        });
-        let socket;
-        try {
-          const wsUrl = new URL('wss://ws.mglsignal.com/ws/candles');
-          wsUrl.search = query.toString();
-          socket = new WebSocket(wsUrl.toString());
-        } catch (error) {
-          signalStatus = `WebSocket эхлүүлж чадсангүй: ${error.message || error}`;
-          renderDashboard();
+      function closeBridge() {
+        if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+        if (state.socket) {
+          state.socket.onclose = null;
+          state.socket.close();
+        }
+        state.socket = null;
+      }
+
+      function connectBridge() {
+        closeBridge();
+        state.live = false;
+        if (state.backtests.length) state.mode = "backtest";
+        else state.mode = demoMode ? "demo" : "connecting";
+        state.candle = null;
+        const bridgeUrl = configuredUrl.trim();
+        if (!bridgeUrl) {
+          state.connection = "DEMO · bridge холбогдоогүй";
+          render();
           return;
         }
-
-        signalSocket = socket;
-        socket.addEventListener('open', () => {
-          if (session !== streamSession) return;
-          signalStatus = `${symbol} — түүх хүлээж байна...`;
-          renderDashboard();
-        });
-
-        socket.addEventListener('message', (event) => {
-          if (session !== streamSession) return;
-          let message;
-          try {
-            message = JSON.parse(event.data);
-          } catch (error) {
-            signalStatus = `WebSocket JSON алдаа: ${error.message || error}`;
-            renderDashboard();
-            return;
-          }
-
-          if (message.type === 'error') {
-            signalStatus = `Server алдаа: ${message.error || 'Unknown error'}`;
-            renderDashboard();
-            return;
-          }
-
-          if (message.type === 'snapshot') {
-            if (!Array.isArray(message.signals)) {
-              signalStatus = 'WebSocket сигналын түүх буруу форматтай байна.';
-              renderDashboard();
-              return;
-            }
-            liveCandle = Array.isArray(message.candle) ? message.candle : null;
-            try {
-              replaceSignalHistory(message.signals);
-            } catch (error) {
-              signalStatus = error.message || String(error);
-              renderDashboard();
-              return;
-            }
-            signalStatus = `${symbol} — түүх ачааллаа`;
-            signalReconnectDelay = 1000;
-            renderDashboard();
-            scheduleProfitRefresh();
-            return;
-          }
-
-          if (message.type === 'candle') {
-            if (Array.isArray(message.candle)) liveCandle = message.candle;
-            try {
-              applySignalEvent(message.signal_event);
-            } catch (error) {
-              signalStatus = `WebSocket сигналын event алдаа: ${error.message || error}`;
-              renderDashboard();
-              return;
-            }
-            signalStatus = `${symbol} · live`;
-            signalReconnectDelay = 1000;
-            renderDashboard();
-            scheduleProfitRefresh();
-          }
-        });
-
-        socket.addEventListener('error', () => {
-          if (session !== streamSession) return;
-          signalStatus = `${symbol} WebSocket холболтын алдаа`;
-          renderDashboard();
-        });
-
-        socket.addEventListener('close', () => {
-          if (session !== streamSession) return;
-          signalSocket = null;
-          const delay = signalReconnectDelay;
-          signalReconnectDelay = Math.min(signalReconnectDelay * 2, 30000);
-          signalStatus = `${symbol} холболт тасарлаа; ${Math.ceil(delay / 1000)} сек дараа дахин холбогдоно`;
-          renderDashboard();
-          signalReconnectTimer = setTimeout(
-            () => connectSignalStream(symbol, session),
-            delay
-          );
-        });
-      }
-
-      function selectSymbol(symbol) {
-        if (selectedSymbol === symbol && (symbol === null || signalSocket)) return;
-        streamSession += 1;
-        const session = streamSession;
-        if (signalReconnectTimer) clearTimeout(signalReconnectTimer);
-        if (profitRefreshTimer) clearTimeout(profitRefreshTimer);
-        if (profitRequestController) profitRequestController.abort();
-        profitRequestController = null;
-        profitRequestId += 1;
-        lastProfitRequestAt = 0;
-        if (signalSocket) signalSocket.close();
-        signalSocket = null;
-        signalReconnectDelay = 1000;
-        selectedSymbol = symbol;
-        liveCandle = null;
-        signalHistory = [];
-        profitCurrency = null;
-        signalStatus = symbol ? `${symbol} холбогдож байна...` : 'Ticker сонгоно уу.';
-        renderDashboard();
-        if (symbol) connectSignalStream(symbol, session);
-      }
-
-      function reconnectForUpdatedConditions() {
-        if (!selectedSymbol) return;
-        signalStatus = 'Шинэ нөхцөлийг ачаалж байна...';
-        signalReconnectDelay = 1000;
-        renderDashboard();
-        if (signalReconnectTimer) clearTimeout(signalReconnectTimer);
-        if (signalSocket) {
-          signalSocket.close();
-        } else {
-          connectSignalStream(selectedSymbol, streamSession);
-        }
-      }
-
-      if (typeof BroadcastChannel !== 'undefined') {
-        const conditionsChannel = new BroadcastChannel('mgl-signal-conditions');
-        conditionsChannel.addEventListener('message', (event) => {
-          if (event.data?.type === 'conditions-updated') {
-            reconnectForUpdatedConditions();
-          }
-        });
-      }
-      window.addEventListener('storage', (event) => {
-        if (event.key === 'mgl-signal-conditions-updated') {
-          reconnectForUpdatedConditions();
-        }
-      });
-
-      function findExactSymbol() {
-        const query = searchInput.value.trim().toUpperCase();
-        if (!query) return null;
-        return symbols.find((item) => item.symbol.toUpperCase() === query)?.symbol || null;
-      }
-
-      function activateSearchSymbol() {
-        if (selectionTimer) clearTimeout(selectionTimer);
-        selectSymbol(findExactSymbol());
-      }
-
-      function renderTickerOptions(query = '') {
-        const normalizedQuery = query.trim().toLowerCase();
-        const matches = symbols.filter((item) =>
-          `${item.symbol} ${item.description}`.toLowerCase().includes(normalizedQuery)
-        );
-        tickerOptions.innerHTML = matches.length
-          ? matches.map((item) => `
-            <button class="ticker-option" type="button" role="option" data-symbol="${escapeHtml(item.symbol)}">
-              <span>${escapeHtml(item.symbol)}</span>
-              ${item.description ? `<span class="ticker-option-description">${escapeHtml(item.description)}</span>` : ''}
-            </button>
-          `).join('')
-          : '<div class="ticker-options-empty">Тохирох ticker олдсонгүй.</div>';
-        tickerOptions.hidden = false;
-        searchInput.setAttribute('aria-expanded', 'true');
-      }
-
-      async function loadSymbols() {
-        if (isLoading) return;
-        isLoading = true;
-        refreshButton.disabled = true;
-        tickerStatus = 'MT5 ticker жагсаалт татаж байна...';
-        renderDashboard();
-
-        const requestController = new AbortController();
-        const requestTimeout = setTimeout(() => requestController.abort(), 45000);
         try {
-          const isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-          const apiUrl = isLocalPreview
-            ? 'http://52.65.20.207:5601/api/symbols'
-            : '/mt5-api/api/symbols';
-          const response = await fetch(apiUrl, {
-            cache: 'no-store',
-            signal: requestController.signal,
-          });
-          const responseText = await response.text();
-          let payload = {};
-          try {
-            payload = JSON.parse(responseText);
-          } catch {
-            if (response.ok) {
-              throw new Error(`VPS API JSON буцаасангүй (${response.status}).`);
+          const url = new URL(bridgeUrl);
+          url.searchParams.set("market", "forex");
+          url.searchParams.set("symbol", state.selectedSymbol);
+          url.searchParams.set("interval", "M1");
+          url.searchParams.set("mode", "signals");
+          const socket = new WebSocket(url.toString());
+          state.socket = socket;
+          state.connection = `${state.selectedSymbol} · холбогдож байна...`;
+          socket.onopen = () => {
+            state.reconnectDelay = 1000;
+            state.connection = `${state.selectedSymbol} · түүх хүлээж байна...`;
+            render();
+          };
+          socket.onmessage = (event) => {
+            try {
+              receive(JSON.parse(event.data));
+            } catch (error) {
+              state.connection = `Bridge өгөгдлийн алдаа: ${error.message || error}`;
+              render();
             }
-          }
+          };
+          socket.onerror = () => {
+            state.connection = `${state.selectedSymbol} · WebSocket алдаа`;
+            render();
+          };
+          socket.onclose = () => {
+            if (state.socket !== socket) return;
+            state.socket = null;
+            const delay = state.reconnectDelay;
+            state.reconnectDelay = Math.min(delay * 2, 30000);
+            if (!state.backtests.length && !demoMode) state.mode = "offline";
+            state.connection = `Холболт тасарлаа · ${Math.ceil(delay / 1000)} сек дараа дахин оролдоно`;
+            render();
+            state.reconnectTimer = setTimeout(connectBridge, delay);
+          };
+          render();
+        } catch (error) {
+          state.connection = `Bridge URL алдаа: ${error.message || error}`;
+          render();
+        }
+      }
 
+      function chooseSymbol(rawSymbol) {
+        const symbol = String(rawSymbol || "").trim().toUpperCase();
+        if (!symbol || symbol === state.selectedSymbol) return;
+        state.hasUserSelectedSymbol = true;
+        state.selectedSymbol = symbol;
+        search.value = symbol;
+        if (state.symbols.some((item) => item.symbol.toUpperCase() === symbol)) {
+          state.signals = state.signals.filter((item) => item.symbol.toUpperCase() === symbol);
+          if (demoMode) state.signals = demoSignals.filter((item) => item.symbol === symbol);
+        } else if (demoMode) {
+          state.signals = [];
+        }
+        connectBridge();
+      }
+
+      async function refreshTickers() {
+        const button = byId("refreshTickersBtn");
+        button.disabled = true;
+        state.connection = "MT5 ticker жагсаалт татаж байна...";
+        render();
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 45000);
+        try {
+          const localPreview = ["localhost", "127.0.0.1"].includes(
+            window.location.hostname
+          );
+          const apiUrl = localPreview
+            ? "http://52.65.20.207:5601/api/symbols"
+            : "/mt5-api/api/symbols";
+          const response = await fetch(apiUrl, {
+            cache: "no-store",
+            signal: controller.signal,
+          });
+          const payload = await response.json();
           if (!response.ok) {
             throw new Error(
-              payload.detail ||
-              `VPS-ийн ticker API HTTP ${response.status} буцаалаа. VPS service болон 5601 порт шалгана уу.`
+              payload.detail || `Ticker API HTTP ${response.status}.`
             );
           }
           if (!Array.isArray(payload.symbols)) {
-            throw new Error('MT5 API-ийн symbols жагсаалт буруу форматтай байна.');
+            throw new Error("MT5 ticker API буруу форматтай хариу өглөө.");
           }
-
-          symbols = payload.symbols
-            .map((item) => typeof item === 'string'
-              ? { symbol: item, description: '' }
-              : { symbol: String(item.symbol || ''), description: String(item.description || '') })
-            .filter((item) => item.symbol);
-
-          if (!symbols.length) {
-            throw new Error('MT5-д ашиглах боломжтой symbol олдсонгүй.');
-          }
-
-          tickerStatus = `${symbols.length} MT5 ticker бэлэн`;
-          renderDashboard();
-          if (searchInput.value.trim()) activateSearchSymbol();
+          setSymbols(payload.symbols);
+          state.connection = `MT5 ticker жагсаалт шинэчлэгдлээ · ${state.symbols.length}`;
         } catch (error) {
-          symbols = [];
-          tickerOptions.replaceChildren();
-          tickerOptions.hidden = true;
-          searchInput.setAttribute('aria-expanded', 'false');
-          tickerStatus = error.name === 'AbortError'
-            ? 'VPS ticker API 45 секундэд хариу өгсөнгүй; ticker болон signal өгөгдөл ирэхгүй байна.'
-            : `MT5 жагсаалтын алдаа: ${error.message || error}`;
-          if (error.name !== 'AbortError') {
-            console.error('Could not load MT5 symbols:', error);
-          }
-          selectSymbol(null);
-          renderDashboard();
+          state.connection = `Ticker татах алдаа: ${error.message || error}`;
         } finally {
-          clearTimeout(requestTimeout);
-          isLoading = false;
-          refreshButton.disabled = false;
+          clearTimeout(timeout);
+          button.disabled = false;
+          render();
         }
       }
 
-      searchInput.addEventListener('focus', () => renderTickerOptions());
-      searchInput.addEventListener('input', () => {
-        renderTickerOptions(searchInput.value);
-        if (selectionTimer) clearTimeout(selectionTimer);
-        const exactSymbol = findExactSymbol();
-        if (!exactSymbol) {
-          selectSymbol(null);
-          return;
+      document.querySelectorAll("[data-filter]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.statusFilter = button.dataset.filter;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-dir]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.directionFilter = button.dataset.dir;
+          render();
+        });
+      });
+      search.addEventListener("change", () => chooseSymbol(search.value));
+      search.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          chooseSymbol(search.value);
+          search.blur();
         }
-        selectionTimer = setTimeout(() => selectSymbol(exactSymbol), 300);
       });
-      searchInput.addEventListener('change', activateSearchSymbol);
-      searchInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') activateSearchSymbol();
-        if (event.key === 'Escape') {
-          tickerOptions.hidden = true;
-          searchInput.setAttribute('aria-expanded', 'false');
+      lotInput.addEventListener("input", render);
+      byId("timeZoneToggle").addEventListener("click", (event) => {
+        state.timeZone = state.timeZone === "GMT+8" ? "UTC" : "GMT+8";
+        event.currentTarget.textContent = `Цаг: ${state.timeZone === "GMT+8" ? "GMT+8" : "UTC (MT5)"}`;
+        render();
+      });
+      byId("refreshTickersBtn").addEventListener("click", () => {
+        if (typeof window.CARD_SIGNAL_REFRESH_SYMBOLS === "function") {
+          window.CARD_SIGNAL_REFRESH_SYMBOLS(window.cardUi);
+        } else if (!demoMode) {
+          refreshTickers();
+        } else {
+          setSymbols(demoSymbols);
+          state.connection = "DEMO ticker жагсаалт шинэчлэгдлээ";
+          render();
         }
       });
-      tickerOptions.addEventListener('click', (event) => {
-        const option = event.target.closest('[data-symbol]');
-        if (!option) return;
-        if (selectionTimer) clearTimeout(selectionTimer);
-        searchInput.value = option.dataset.symbol;
-        tickerOptions.hidden = true;
-        searchInput.setAttribute('aria-expanded', 'false');
-        selectSymbol(option.dataset.symbol);
-      });
-      document.addEventListener('click', (event) => {
-        if (event.target.closest('.ticker-picker')) return;
-        tickerOptions.hidden = true;
-        searchInput.setAttribute('aria-expanded', 'false');
-      });
 
-      statusFilterEl.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-filter]');
-        if (!button) return;
-        filterStatus = button.dataset.filter;
-        for (const option of statusFilterEl.querySelectorAll('.seg-btn')) {
-          option.classList.toggle('active', option === button);
-        }
-        renderDashboard();
-      });
+      window.cardUi = {
+        setSymbols,
+        receive,
+        setConnectionStatus(message) {
+          state.connection = String(message || "");
+          render();
+        },
+        selectSymbol: chooseSymbol,
+        refreshSymbols() {
+          byId("refreshTickersBtn").click();
+        },
+      };
 
-      directionFilterEl.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-dir]');
-        if (!button) return;
-        filterDirection = button.dataset.dir;
-        for (const option of directionFilterEl.querySelectorAll('.seg-btn')) {
-          option.classList.toggle('active', option === button);
-        }
-        renderDashboard();
-      });
-
-      lotSizeInput.addEventListener('input', () => {
-        scheduleProfitRefresh(true);
-        renderDashboard();
-      });
-
-      refreshButton.addEventListener('click', loadSymbols);
-      timeZoneToggle.addEventListener('click', () => {
-        signalTimeZone = signalTimeZone === 'GMT+8' ? 'UTC' : 'GMT+8';
-        updateTimeZoneToggle();
-        renderDashboard();
-      });
-
-      updateTimeZoneToggle();
-      renderDashboard();
-      loadSymbols();
-    });
-
+      renderSymbols();
+      render();
+      if (!demoMode) refreshTickers();
+      connectBridge();
+    })();
   </script>
-
-  <script src="/static/js/footer.js"></script>
 </body>
 </html>
