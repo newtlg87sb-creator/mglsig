@@ -498,7 +498,7 @@
         <label class="lot-control" for="lotSize">Lot
           <input id="lotSize" type="number" min="0.01" step="0.01" value="0.01" aria-label="Lot хэмжээ">
         </label>
-        <button class="control-button" id="timeZoneToggle" type="button">Цаг: GMT+8</button>
+        <button class="control-button" id="timeZoneToggle" type="button">Цаг: Улаанбаатар (UTC+8)</button>
       </div>
 
       <div class="actions">
@@ -574,7 +574,8 @@
         candle: null,
         statusFilter: "ALL",
         directionFilter: "ALL",
-        timeZone: "GMT+8",
+        timeZone: "Asia/Ulaanbaatar",
+        mt5ServerOffsetMinutes: null,
         connection: "DEMO · bridge холбогдоогүй",
         quoteStatus: "waiting",
         socket: null,
@@ -617,11 +618,38 @@
         let timestamp = numberOrNull(value);
         if (timestamp === null) return "--";
         if (Math.abs(timestamp) < 100_000_000_000) timestamp *= 1000;
-        const offset = state.timeZone === "GMT+8" ? 8 * 60 * 60 * 1000 : 0;
-        const date = new Date(timestamp + offset);
+        if (state.timeZone === "MT5") {
+          if (state.mt5ServerOffsetMinutes === null) return "--";
+          timestamp += state.mt5ServerOffsetMinutes * 60_000;
+        }
+        const date = new Date(timestamp);
         if (!Number.isFinite(date.getTime())) return "--";
-        const pad = (part) => String(part).padStart(2, "0");
-        return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: state.timeZone === "Asia/Ulaanbaatar"
+            ? state.timeZone : "UTC",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23",
+        }).formatToParts(date);
+        const fields = Object.fromEntries(
+          parts.map((part) => [part.type, part.value])
+        );
+        return `${fields.year}-${fields.month}-${fields.day} ${fields.hour}:${fields.minute}`;
+      }
+
+      function timeZoneLabel() {
+        if (state.timeZone === "Asia/Ulaanbaatar") {
+          return "Цаг: Улаанбаатар (UTC+8)";
+        }
+        if (state.timeZone === "UTC") return "Цаг: UTC";
+        const offset = state.mt5ServerOffsetMinutes;
+        if (offset === null) return "Цаг: MT5 сервер (offset хүлээж байна)";
+        const amount = Math.abs(offset) % 60 === 0
+          ? `${Math.abs(offset) / 60}h` : `${Math.abs(offset)}min`;
+        return `Цаг: MT5 сервер (UTC${offset >= 0 ? "+" : "-"}${amount})`;
       }
 
       function currentQuote() {
@@ -655,6 +683,15 @@
         return signal.direction === "LONG"
           ? close - signal.entryPrice
           : signal.entryPrice - close;
+      }
+
+      function sumPnl(signals, valueFor) {
+        const values = signals
+          .map(valueFor)
+          .filter((value) => value !== null);
+        return values.length
+          ? values.reduce((total, value) => total + value, 0)
+          : null;
       }
 
       function renderCard(signal, index) {
@@ -752,18 +789,16 @@
           (state.statusFilter === "ALL" || signal.status === state.statusFilter)
           && (state.directionFilter === "ALL" || signal.direction === state.directionFilter)
         );
-        const realized = closed
-          .reduce((total, signal) => total + (numberOrNull(signal.pnl) || 0), 0);
-        const floating = open
-          .reduce((total, signal) => {
-            const value = signal.signalType === "live_condition"
-              ? priceDifference(signal) : numberOrNull(signal.pnl);
-            return total + (value || 0);
-          }, 0);
+        const realized = sumPnl(
+          closed,
+          (signal) => numberOrNull(signal.pnl) ?? priceDifference(signal),
+        );
+        const floating = sumPnl(open, priceDifference);
 
         byId("kpiTotal").textContent = String(selected.length);
         byId("kpiOpen").textContent = String(open.length);
         byId("kpiClosed").textContent = String(closed.length);
+        byId("timeZoneToggle").textContent = timeZoneLabel();
         byId("kpiSelectedTicker").textContent = `${state.selectedSymbol} · ${state.mode.toUpperCase()}`;
         byId("signalStreamStatus").textContent = state.connection;
         byId("modeTag").textContent = state.mode === "backtest"
@@ -858,6 +893,9 @@
         } else if (message.type === "snapshot") {
           if (!Array.isArray(message.signals)) throw new Error("snapshot.signals must be an array");
           state.signals = message.signals.map(normalizeSignal);
+          state.mt5ServerOffsetMinutes = numberOrNull(
+            message.mt5_server_offset_minutes,
+          );
           state.candle = Array.isArray(message.candle) ? message.candle : null;
           state.quoteStatus = state.candle?.length > 7
             && numberOrNull(state.candle[6]) !== null
@@ -878,6 +916,11 @@
           state.connection = `${state.selectedSymbol} · түүх ачааллаа`;
         } else if (message.type === "candle") {
           if (Array.isArray(message.candle)) state.candle = message.candle;
+          if ("mt5_server_offset_minutes" in message) {
+            state.mt5ServerOffsetMinutes = numberOrNull(
+              message.mt5_server_offset_minutes,
+            );
+          }
           if (message.source === "mt5_live_quote") state.quoteStatus = "live";
           const event = message.signal_event;
           if (event) {
@@ -1059,9 +1102,9 @@
       });
       lotInput.addEventListener("input", render);
       byId("timeZoneToggle").addEventListener("click", (event) => {
-        state.timeZone = state.timeZone === "GMT+8" ? "UTC" : "GMT+8";
-        event.currentTarget.textContent = `Цаг: ${state.timeZone === "GMT+8" ? "GMT+8" : "UTC (MT5)"}`;
-        render();
+         state.timeZone = state.timeZone === "Asia/Ulaanbaatar"
+           ? "MT5" : state.timeZone === "MT5" ? "UTC" : "Asia/Ulaanbaatar";
+         render();
       });
       byId("refreshTickersBtn").addEventListener("click", () => {
         if (typeof window.CARD_SIGNAL_REFRESH_SYMBOLS === "function") {
