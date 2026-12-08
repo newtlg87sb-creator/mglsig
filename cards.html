@@ -472,12 +472,12 @@
       <article class="kpi-card">
         <div class="kpi-label">Realized P/L <span>✓</span></div>
         <div class="kpi-value" id="kpiRealized">--</div>
-        <div class="kpi-sub">Backtest · үнийн нэгж</div>
+        <div class="kpi-sub">Price units · realized</div>
       </article>
       <article class="kpi-card">
         <div class="kpi-label">Open P/L <span>●</span></div>
         <div class="kpi-value" id="kpiFloating">--</div>
-        <div class="kpi-sub">Backtest · үнийн нэгж</div>
+        <div class="kpi-sub">Price units · floating</div>
       </article>
     </section>
 
@@ -576,6 +576,7 @@
         directionFilter: "ALL",
         timeZone: "GMT+8",
         connection: "DEMO · bridge холбогдоогүй",
+        quoteStatus: "waiting",
         socket: null,
         reconnectTimer: null,
         reconnectDelay: 1000,
@@ -659,13 +660,17 @@
       function renderCard(signal, index) {
         const long = signal.direction === "LONG";
         const isOpen = signal.status === "OPEN";
+        const isLiveRule = signal.signalType === "live_condition";
         const delta = priceDifference(signal);
-        const hasBacktestPnl = numberOrNull(signal.pnl) !== null;
-        const pnl = hasBacktestPnl ? numberOrNull(signal.pnl) : delta;
+        const storedPnl = numberOrNull(signal.pnl);
+        const pnl = isOpen && isLiveRule
+          ? delta : storedPnl !== null ? storedPnl : delta;
         const pnlText = formatPnl(pnl);
-        const pnlLabel = hasBacktestPnl
-          ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
-          : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
+        const pnlLabel = isLiveRule
+          ? `LIVE RULE ${isOpen ? "floating" : "realized"} · price units`
+          : storedPnl !== null
+            ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
+            : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
         const closedRow = isOpen
           ? '<div class="time-row"><span>Төлөв:</span><span class="time-value">Нээлттэй</span></div>'
           : `<div class="time-row"><span>Хаагдсан:</span><span class="time-value">${escapeHtml(formatTime(signal.closedAt))}</span></div>`;
@@ -688,7 +693,7 @@
               <div class="badges">
                 <span class="badge ${long ? "badge-long" : "badge-short"}">${escapeHtml(signal.direction)}</span>
                 <span class="badge ${isOpen ? "badge-open" : "badge-closed"}">${escapeHtml(signal.status)}</span>
-                ${signal.backtestId ? '<span class="badge badge-demo">BACKTEST</span>' : state.mode === "demo" ? '<span class="badge badge-demo">DEMO</span>' : ""}
+                ${isLiveRule ? '<span class="badge badge-demo">LIVE RULE</span>' : signal.backtestId ? '<span class="badge badge-demo">BACKTEST</span>' : state.mode === "demo" ? '<span class="badge badge-demo">DEMO</span>' : ""}
               </div>
             </header>
             <div class="pnl-box"><span class="pnl-label">${escapeHtml(pnlLabel)}</span><span class="pnl-value">${escapeHtml(pnlText)}</span></div>
@@ -718,9 +723,14 @@
 
       function renderQuote() {
         const quote = currentQuote();
+        const hasBidAsk = quote.bid !== null && quote.ask !== null;
+        const quoteAge = quote.time === null
+          ? Infinity : Math.max(0, Date.now() - quote.time);
+        const quoteIsFresh = hasBidAsk && quoteAge <= 60_000;
         byId("livePriceSymbol").textContent = state.selectedSymbol || "--";
-        byId("livePriceSource").textContent = state.mode === "backtest"
-          ? "BACKTEST" : state.mode === "live" ? "LIVE"
+        byId("livePriceSource").textContent = hasBidAsk
+          ? quoteIsFresh ? "MT5 LIVE" : "MT5 STALE"
+          : state.mode === "backtest" ? "BACKTEST"
             : demoMode ? "DEMO" : "WAIT";
         byId("livePrice").textContent = formatPrice(quote.bid ?? quote.ask ?? quote.close);
         byId("liveBid").textContent = formatPrice(quote.bid);
@@ -742,12 +752,14 @@
           (state.statusFilter === "ALL" || signal.status === state.statusFilter)
           && (state.directionFilter === "ALL" || signal.direction === state.directionFilter)
         );
-        const realized = selected
-          .filter((signal) => signal.pnlType === "realized")
-          .reduce((total, signal) => total + (signal.pnl || 0), 0);
-        const floating = selected
-          .filter((signal) => signal.pnlType === "unrealized")
-          .reduce((total, signal) => total + (signal.pnl || 0), 0);
+        const realized = closed
+          .reduce((total, signal) => total + (numberOrNull(signal.pnl) || 0), 0);
+        const floating = open
+          .reduce((total, signal) => {
+            const value = signal.signalType === "live_condition"
+              ? priceDifference(signal) : numberOrNull(signal.pnl);
+            return total + (value || 0);
+          }, 0);
 
         byId("kpiTotal").textContent = String(selected.length);
         byId("kpiOpen").textContent = String(open.length);
@@ -766,8 +778,8 @@
             : demoMode
               ? "DEMO харагдац. VPS bridge холбогдсоны дараа backtest signal орж ирнэ."
               : "VPS bridge холбогдоход backtest signal картууд энд гарна.";
-        byId("kpiRealized").textContent = state.mode === "backtest" ? formatPnl(realized) : "--";
-        byId("kpiFloating").textContent = state.mode === "backtest" ? formatPnl(floating) : "--";
+        byId("kpiRealized").textContent = formatPnl(realized);
+        byId("kpiFloating").textContent = formatPnl(floating);
         byId("backtestDetails").hidden = state.backtests.length === 0;
         byId("backtestPayload").textContent = state.backtests.length
           ? JSON.stringify(state.backtests, null, 2) : "";
@@ -785,8 +797,19 @@
         }
 
         renderQuote();
-        grid.innerHTML = filtered.length
-          ? filtered.slice().reverse().map(renderCard).join("")
+        const ordered = filtered.slice().sort((left, right) => {
+          if (left.status !== right.status) {
+            return left.status === "OPEN" ? -1 : 1;
+          }
+          const leftTime = left.status === "CLOSED"
+            ? left.closedAt ?? left.openedAt : left.openedAt;
+          const rightTime = right.status === "CLOSED"
+            ? right.closedAt ?? right.openedAt : right.openedAt;
+          return (rightTime ?? 0) - (leftTime ?? 0)
+            || right.id.localeCompare(left.id);
+        });
+        grid.innerHTML = ordered.length
+          ? ordered.map(renderCard).join("")
           : '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>';
       }
 
@@ -803,6 +826,7 @@
         const result = {
           id: String(signal?.id ?? ""),
           backtestId: String(signal?.backtestId ?? ""),
+          signalType: String(signal?.signalType || ""),
           symbol: String(signal?.symbol || state.selectedSymbol).toUpperCase(),
           direction: String(signal?.direction || "").toUpperCase(),
           status: String(signal?.status || "").toUpperCase(),
@@ -835,6 +859,10 @@
           if (!Array.isArray(message.signals)) throw new Error("snapshot.signals must be an array");
           state.signals = message.signals.map(normalizeSignal);
           state.candle = Array.isArray(message.candle) ? message.candle : null;
+          state.quoteStatus = state.candle?.length > 7
+            && numberOrNull(state.candle[6]) !== null
+            && numberOrNull(state.candle[7]) !== null
+            ? "live" : "waiting";
           state.backtests = Array.isArray(message.backtests)
             ? message.backtests
             : message.backtest ? [message.backtest] : [];
@@ -845,10 +873,12 @@
             search.value = state.selectedSymbol;
           }
           state.live = true;
-          state.mode = message.source === "python_pyqt6_backtest" ? "backtest" : "live";
+          state.mode = message.source === "python_pyqt6_backtest"
+            ? "backtest" : "live";
           state.connection = `${state.selectedSymbol} · түүх ачааллаа`;
         } else if (message.type === "candle") {
           if (Array.isArray(message.candle)) state.candle = message.candle;
+          if (message.source === "mt5_live_quote") state.quoteStatus = "live";
           const event = message.signal_event;
           if (event) {
             if (!Array.isArray(event.entries) || !Array.isArray(event.exits)) {
@@ -860,6 +890,13 @@
               signal.status = "CLOSED";
               signal.closedAt = numberOrNull(exit.closedAt);
               signal.closePrice = numberOrNull(exit.closePrice);
+              signal.pnl = numberOrNull(exit.pnl) ?? (
+                signal.direction === "LONG"
+                  ? signal.closePrice - signal.entryPrice
+                  : signal.entryPrice - signal.closePrice
+              );
+              signal.pnlType = "realized";
+              signal.exitReason = String(exit.exitReason || "");
             }
             for (const entry of event.entries) {
               const signal = normalizeSignal(entry);
@@ -871,6 +908,13 @@
           state.live = true;
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · LIVE`;
+        } else if (message.type === "quote_status") {
+          state.quoteStatus = String(message.state || "offline");
+          state.connection = message.state === "offline"
+            ? `${message.symbol || state.selectedSymbol} · MT5 quote offline`
+            : message.state === "stale"
+              ? `${message.symbol || state.selectedSymbol} · MT5 quote stale`
+              : `${message.symbol || state.selectedSymbol} · MT5 LIVE`;
         }
         render();
       }
@@ -1048,6 +1092,7 @@
       render();
       if (!demoMode) refreshTickers();
       connectBridge();
+      window.setInterval(renderQuote, 1000);
     })();
   </script>
 </body>
