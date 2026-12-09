@@ -41,6 +41,10 @@
       "destination": "http://52.65.20.207:5601/api/backtest-signals"
     },
     {
+      "source": "/mt5-api/api/live-conditions/stop",
+      "destination": "http://52.65.20.207:5601/api/live-conditions/stop"
+    },
+    {
       "source": "/mt5-api/api/market-symbols",
       "destination": "http://52.65.20.207:5601/api/market-symbols"
     },
