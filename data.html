@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WS Data Inspector</title>
+  <style>
+    body {
+      background: #0a0a0a;
+      color: #e5e7eb;
+      font-family: monospace;
+      padding: 16px;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    input, button {
+      background: #141820;
+      color: #fff;
+      border: 1px solid #2b3342;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+    button {
+      cursor: pointer;
+    }
+    pre {
+      background: #11151d;
+      border: 1px solid #232a37;
+      padding: 12px;
+      border-radius: 8px;
+      max-height: 75vh;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <input id="wsUrl" type="text" value="wss://ws.mglsignal.com/ws/candles?market=forex&amp;symbol=EURUSD&amp;interval=M1&amp;mode=signals" size="32" />
+    <button id="connectBtn">Connect</button>
+    <button id="clearBtn">Clear</button>
+    <span id="status">Disconnected</span>
+  </div>
+
+  <pre id="log"></pre>
+
+  <script>
+    const wsUrlInput = document.getElementById("wsUrl");
+    const connectBtn = document.getElementById("connectBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusEl = document.getElementById("status");
+    const logEl = document.getElementById("log");
+
+    let ws = null;
+    let count = 0;
+
+    function appendLog(label, payload) {
+      count += 1;
+      const time = new Date().toISOString().slice(11, 23);
+      const text = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+      logEl.textContent = `[#${count} ${time}] ${label}\n${text}\n\n` + logEl.textContent;
+    }
+
+    connectBtn.addEventListener("click", () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.close();
+        return;
+      }
+
+      const url = wsUrlInput.value.trim();
+      ws = new WebSocket(url);
+      statusEl.textContent = "Connecting...";
+
+      ws.addEventListener("open", () => {
+        statusEl.textContent = "Connected";
+        appendLog("OPEN", url);
+      });
+
+      ws.addEventListener("message", (event) => {
+        let parsed = event.data;
+        try {
+          parsed = JSON.parse(event.data);
+        } catch (_) {}
+        appendLog("MESSAGE", parsed);
+      });
+
+      ws.addEventListener("close", (e) => {
+        statusEl.textContent = "Disconnected";
+        appendLog("CLOSE", { code: e.code, reason: e.reason });
+      });
+
+      ws.addEventListener("error", () => {
+        statusEl.textContent = "Error";
+        appendLog("ERROR", "WebSocket error occurred");
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      count = 0;
+      logEl.textContent = "";
+    });
+  </script>
+</body>
+</html>

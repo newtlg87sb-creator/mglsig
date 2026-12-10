@@ -1,1114 +1,827 @@
-/**
- * MGL Signal - Quantitative Trading & Technical Analysis Engine (JavaScript Port)
- * Python data.py файлын логикийг бүрэн орлох JavaScript сан.
- */
-
-// ================= MYDATA CACHE =================
-const MYDATA_CACHE_TTL = 1000;
-const myDataCache = new Map();
-const EXCHANGE_INFO_TTL = 60 * 60 * 1000;
-const exchangeInfoCache = new Map();
-const lastBinanceWeight = { spot: null, futures: null };
-const fallbackWeightWindow = { spot: null, futures: null };
-
-function readUsedWeight(response) {
-    const minuteWeight = response.headers.get("x-mbx-used-weight-1m");
-    if (minuteWeight !== null && minuteWeight !== "" && Number.isFinite(Number(minuteWeight))) {
-        return Number(minuteWeight);
-    }
-
-    let found = null;
-    response.headers.forEach((value, key) => {
-        if (found === null && key.toLowerCase().includes("used-weight") && Number.isFinite(Number(value))) {
-            found = Number(value);
-        }
-    });
-    return found;
-}
-
-function fallbackRequestWeight(market, endpoint) {
-    if (endpoint === "exchangeInfo") return market === "futures" ? 1 : 20;
-    if (endpoint === "klines") return market === "futures" ? 5 : 2;
-    return 1;
-}
-
-function rememberBinanceWeight(market, usedWeight, endpoint) {
-    if (usedWeight !== null) {
-        lastBinanceWeight[market] = usedWeight;
-        return;
-    }
-
-    const now = Date.now();
-    const windowState = fallbackWeightWindow[market];
-    if (!windowState || now - windowState.start >= 60000) {
-        fallbackWeightWindow[market] = { start: now, total: 0 };
-    }
-    fallbackWeightWindow[market].total += fallbackRequestWeight(market, endpoint);
-    lastBinanceWeight[market] = fallbackWeightWindow[market].total;
-}
-
-async function binanceFetch(market, url, endpoint, ledger) {
-    let response;
-    try {
-        response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    } catch (error) {
-        ledger.push({ endpoint, status: 0, weight: null });
-        rememberBinanceWeight(market, null, endpoint);
-        throw error;
-    }
-
-    const usedWeight = readUsedWeight(response);
-    rememberBinanceWeight(market, usedWeight, endpoint);
-    ledger.push({ endpoint, status: response.status, weight: usedWeight });
-    return response;
-}
-
-function readWeightLimit(info, market) {
-    const found = (info.rateLimits || []).find(item =>
-        item.rateLimitType === "REQUEST_WEIGHT" &&
-        item.interval === "MINUTE" &&
-        Number(item.intervalNum) === 1
-    );
-    if (found && Number(found.limit) > 0) return Number(found.limit);
-    return market === "futures" ? 2400 : 6000;
-}
-
-function filterTradingPairs(info, market) {
-    return (info.symbols || []).filter(item =>
-        item.status === "TRADING" &&
-        item.quoteAsset === "USDT" &&
-        (market !== "futures" || item.contractType === "PERPETUAL" || !item.contractType)
-    ).map(item => ({
-        symbol: item.symbol,
-        baseAsset: item.baseAsset,
-        quoteAsset: item.quoteAsset
-    }));
-}
-
-async function ensureExchangeInfo(market, ledger) {
-    const cached = exchangeInfoCache.get(market);
-    if (cached && Date.now() - cached.time < EXCHANGE_INFO_TTL) return cached;
-
-    const url = market === "futures"
-        ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
-        : "https://api.binance.com/api/v3/exchangeInfo";
-    const response = await binanceFetch(market, url, "exchangeInfo", ledger);
-    if (!response.ok) {
-        const error = new Error("exchangeInfo failed");
-        error.status = response.status;
-        throw error;
-    }
-
-    const info = await response.json();
-    const entry = {
-        time: Date.now(),
-        limit: readWeightLimit(info, market),
-        symbols: filterTradingPairs(info, market)
-    };
-    exchangeInfoCache.set(market, entry);
-    return entry;
-}
-
-function applyUsageHeaders(res, market, ledger) {
-    const endpoints = ledger.map(item => item.endpoint);
-    res.setHeader("X-MyData-Binance-Calls", String(ledger.length));
-    res.setHeader("X-MyData-Endpoints", endpoints.join(",") || "-");
-    res.setHeader("X-Binance-Market", market);
-
-    const limit = exchangeInfoCache.get(market)?.limit;
-    if (limit) res.setHeader("X-Binance-Weight-Limit", String(limit));
-
-    const weight = lastBinanceWeight[market];
-    if (weight !== null && Number.isFinite(weight)) {
-        res.setHeader("X-Binance-Used-Weight-1m", String(weight));
-    }
-}
-
-// --- GMT+8 Цагийн форматлагч ---
 function _formatTimeGmt8(timestamp) {
-    if (timestamp === null || timestamp === undefined) return null;
-    let num = Number(timestamp);
-    if (num < 1e12) num *= 1000; // Секундийг миллисекунд болгох
-    let d = new Date(num);
-    let utc = d.getTime() + (d.getTimezoneOffset() * 60000);
-    let gmt8Date = new Date(utc + (3600000 * 8));
-    
-    let year = gmt8Date.getFullYear();
-    let month = String(gmt8Date.getMonth() + 1).padStart(2, '0');
-    let day = String(gmt8Date.getDate()).padStart(2, '0');
-    let hours = String(gmt8Date.getHours()).padStart(2, '0');
-    let minutes = String(gmt8Date.getMinutes()).padStart(2, '0');
-    let seconds = String(gmt8Date.getSeconds()).padStart(2, '0');
-    
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+  if (timestamp === null || timestamp === undefined) {
+    return null;
+  }
+
+  const gmt8Ms = Number(timestamp) + 8 * 60 * 60 * 1000;
+  const date = new Date(gmt8Ms);
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const year = date.getUTCFullYear();
+  const month = pad2(date.getUTCMonth() + 1);
+  const day = pad2(date.getUTCDate());
+  const hours = pad2(date.getUTCHours());
+  const minutes = pad2(date.getUTCMinutes());
+  const seconds = pad2(date.getUTCSeconds());
+
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
 }
 
-// --- EMA (Exponential Moving Average) Туслах функц ---
-function calculateEMA(data, span) {
-    let k = 2 / (span + 1);
-    let emaArray = [];
-    let prevEMA = data[0];
-    for (let i = 0; i < data.length; i++) {
-        if (i === 0) {
-            prevEMA = data[0];
-        } else {
-            prevEMA = (data[i] * k) + (prevEMA * (1 - k));
-        }
-        emaArray.push(prevEMA);
+function _ewmSeries(values, alpha, minPeriods = 1) {
+  const result = new Array(values.length).fill(NaN);
+  if (values.length === 0) {
+    return result;
+  }
+
+  const effectiveMin = Math.max(1, Number(minPeriods));
+  let ema = Number(values[0]);
+
+  for (let i = 0; i < values.length; i++) {
+    const val = Number(values[i]);
+    if (i === 0) {
+      ema = val;
+    } else {
+      ema = alpha * val + (1.0 - alpha) * ema;
     }
-    return emaArray;
+    if (i + 1 >= effectiveMin) {
+      result[i] = ema;
+    }
+  }
+
+  return result;
 }
 
-// --- Нэгдсэн MACD цуваа тооцоолох ---
 function _calculateMacdSeries(klines, fast = 12, slow = 26, signal = 9) {
-    if (!klines || klines.length === 0) {
-        throw new Error("Kline data is empty");
-    }
-    let closes = klines.map(k => Number(k[4]));
-    let fastEma = calculateEMA(closes, Number(fast));
-    let slowEma = calculateEMA(closes, Number(slow));
-    let macdLine = fastEma.map((v, i) => v - slowEma[i]);
-    let macdSignal = calculateEMA(macdLine, Number(signal));
-    let macdHistogram = macdLine.map((v, i) => v - macdSignal[i]);
-    return { macdLine, macdSignal, macdHistogram };
+  if (!Array.isArray(klines) || klines.length === 0) {
+    throw new Error("Kline data is empty");
+  }
+
+  const closes = klines.map((kline) => Number(kline[4]));
+  const fastAlpha = 2.0 / (Number(fast) + 1.0);
+  const slowAlpha = 2.0 / (Number(slow) + 1.0);
+  const signalAlpha = 2.0 / (Number(signal) + 1.0);
+
+  const fastEma = _ewmSeries(closes, fastAlpha, 1);
+  const slowEma = _ewmSeries(closes, slowAlpha, 1);
+  const macdLine = fastEma.map((v, idx) => v - slowEma[idx]);
+  const macdSignal = _ewmSeries(macdLine, signalAlpha, 1);
+  const macdHistogram = macdLine.map((v, idx) => v - macdSignal[idx]);
+
+  return [macdLine, macdSignal, macdHistogram];
 }
 
-// ==================== MACD VALUES ====================
-function calculateMacdValues(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal, macdHistogram } = _calculateMacdSeries(klines, fast, slow, signal);
-    if (macdLine.length < 5) {
-        throw new Error("At least five MACD values are required");
-    }
-    let n = macdLine.length;
-    return {
-        "latest_macd_line": macdLine[n - 1].toFixed(8),
-        "previous_macd_line": macdLine[n - 2].toFixed(8),
-        "previous_2_macd_line": macdLine[n - 3].toFixed(8),
-        "previous_3_macd_line": macdLine[n - 4].toFixed(8),
-        "previous_4_macd_line": macdLine[n - 5].toFixed(8),
-        "latest_macd_signal": macdSignal[n - 1].toFixed(8),
-        "previous_macd_signal": macdSignal[n - 2].toFixed(8),
-        "previous_2_macd_signal": macdSignal[n - 3].toFixed(8),
-        "previous_3_macd_signal": macdSignal[n - 4].toFixed(8),
-        "previous_4_macd_signal": macdSignal[n - 5].toFixed(8),
-        "latest_macd_histogram": macdHistogram[n - 1].toFixed(8),
-        "previous_macd_histogram": macdHistogram[n - 2].toFixed(8),
-        "previous_2_macd_histogram": macdHistogram[n - 3].toFixed(8),
-        "previous_3_macd_histogram": macdHistogram[n - 4].toFixed(8),
-        "previous_4_macd_histogram": macdHistogram[n - 5].toFixed(8),
-    };
-}
+function calculateMacdValuesFromArrays(macdLine, macdSignal, macdHistogram) {
+  if (!Array.isArray(macdLine) || macdLine.length < 5) {
+    throw new Error("At least five MACD values are required");
+  }
 
-// ==================== MACD CROSS ====================
-function calculateMacdCross(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal } = _calculateMacdSeries(klines, fast, slow, signal);
-    if (macdLine.length < 3) {
-        throw new Error("At least three MACD values are required");
-    }
-    let n = macdLine.length;
-    let prevMacdLine = macdLine[n - 2];
-    let prev2MacdLine = macdLine[n - 3];
-    let prevMacdSignal = macdSignal[n - 2];
-    let prev2MacdSignal = macdSignal[n - 3];
-    return {
-        "macd_upcross": Boolean(prev2MacdLine <= prev2MacdSignal && prevMacdLine > prevMacdSignal),
-        "macd_downcross": Boolean(prev2MacdLine >= prev2MacdSignal && prevMacdLine < prevMacdSignal),
-    };
-}
-
-// ==================== MACD STATE ====================
-function calculateMacdState(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal } = _calculateMacdSeries(klines, fast, slow, signal);
-    let n = macdLine.length;
-    let prevMacdLine = macdLine[n - 2];
-    let prevMacdSignal = macdSignal[n - 2];
-    return {
-        "macd_line_up": Boolean(prevMacdLine > 0),
-        "macd_line_down": Boolean(prevMacdLine < 0),
-        "macd_up": Boolean(prevMacdLine > prevMacdSignal),
-        "macd_down": Boolean(prevMacdLine < prevMacdSignal),
-    };
-}
-
-// ==================== MACD TREND ====================
-function calculateMacdTrend(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal } = _calculateMacdSeries(klines, fast, slow, signal);
-    if (macdLine.length < 3) {
-        throw new Error("At least three MACD values are required");
-    }
-    let trend = "None";
-    for (let index = macdLine.length - 2; index >= 1; index--) {
-        if (macdLine[index - 1] <= macdSignal[index - 1] && macdLine[index] > macdSignal[index]) {
-            trend = "UP";
-            break;
-        }
-        if (macdLine[index - 1] >= macdSignal[index - 1] && macdLine[index] < macdSignal[index]) {
-            trend = "DOWN";
-            break;
-        }
-    }
-    return { "macd_trend": trend };
+  const n = macdLine.length;
+  return {
+    ml0r: Number(macdLine[n - 1]).toFixed(8),
+    ml1r: Number(macdLine[n - 2]).toFixed(8),
+    ml2r: Number(macdLine[n - 3]).toFixed(8),
+    ml3r: Number(macdLine[n - 4]).toFixed(8),
+    ml4r: Number(macdLine[n - 5]).toFixed(8),
+    ms0r: Number(macdSignal[n - 1]).toFixed(8),
+    ms1r: Number(macdSignal[n - 2]).toFixed(8),
+    ms2r: Number(macdSignal[n - 3]).toFixed(8),
+    ms3r: Number(macdSignal[n - 4]).toFixed(8),
+    ms4r: Number(macdSignal[n - 5]).toFixed(8),
+    mh0r: Number(macdHistogram[n - 1]).toFixed(8),
+    mh1r: Number(macdHistogram[n - 2]).toFixed(8),
+    mh2r: Number(macdHistogram[n - 3]).toFixed(8),
+    mh3r: Number(macdHistogram[n - 4]).toFixed(8),
+    mh4r: Number(macdHistogram[n - 5]).toFixed(8),
+    mlu: Boolean(macdLine[n - 2] > macdLine[n - 3]),
+    mld: Boolean(macdLine[n - 2] < macdLine[n - 3]),
+    ml0u: Boolean(macdLine[n - 2] > 0),
+    ml0d: Boolean(macdLine[n - 2] < 0),
+    mlsu: Boolean(macdLine[n - 2] > macdSignal[n - 2]),
+    mlsd: Boolean(macdLine[n - 2] < macdSignal[n - 2]),
+    mlsuc: Boolean(macdLine[n - 2] <= macdSignal[n - 2] && macdLine[n - 1] > macdSignal[n - 1]),
+    mlsdc: Boolean(macdLine[n - 2] >= macdSignal[n - 2] && macdLine[n - 1] < macdSignal[n - 1]),
+  };
 }
 
 // ==================== MACD PEAKS ====================
-function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine } = _calculateMacdSeries(klines, fast, slow, signal);
-    let offset = klines.length - macdLine.length;
+function calculateMacdPeaks(
+  klines,
+  fast = 12,
+  slow = 26,
+  signal = 9,
+  macdLineValues = null
+) {
+  let values = macdLineValues;
+  if (!values) {
+    const [macdLine] = _calculateMacdSeries(klines, fast, slow, signal);
+    values = macdLine;
+  }
 
-    function pointAt(index) {
-        let klineIndex = index + offset;
-        if (klineIndex < 0 || klineIndex >= klines.length) return null;
-        return {
-            "macd_value": Number(macdLine[index]),
-            "price": Number(klines[klineIndex][1]),
-            "time": _formatTimeGmt8(klines[klineIndex][0]),
-        };
+  const offset = klines.length - values.length;
+
+  function pointAt(index) {
+    const klineIndex = index + offset;
+    if (klineIndex < 0 || klineIndex >= klines.length) {
+      return null;
     }
-
-    let macd_peak = { "macd_value": 0.0, "price": 0.0 };
-    let macd_trough = { "macd_value": 0.0, "price": 0.0 };
-    let previous_macd_peak = null;
-    let previous_macd_trough = null;
-    let has_macd_peak = false;
-    let has_macd_trough = false;
-    let macd_peak_maxprice = 0.0;
-    let macd_trough_minprice = 0.0;
-    let active_peak = null;
-    let active_trough = null;
-    let active_peak_maxprice = null;
-    let active_trough_minprice = null;
-    let last_peak = null;
-    let last_trough = null;
-    let closed_length = Math.max(0, macdLine.length - 1);
-
-    for (let index = 0; index < closed_length; index++) {
-        let value = Number(macdLine[index]);
-        let previous = index > 0 ? Number(macdLine[index - 1]) : 0.0;
-        let point = pointAt(index);
-
-        if (previous >= 0 && value < 0) {
-            if (active_peak !== null) {
-                previous_macd_peak = has_macd_peak ? macd_peak : null;
-                macd_peak = { "macd_value": active_peak.macd_value, "price": active_peak.price };
-                has_macd_peak = true;
-                macd_peak_maxprice = active_peak_maxprice;
-            }
-            active_peak = null;
-            active_peak_maxprice = null;
-            active_trough = point;
-            active_trough_minprice = point.price;
-        } else if (previous <= 0 && value > 0) {
-            if (active_trough !== null) {
-                previous_macd_trough = has_macd_trough ? macd_trough : null;
-                macd_trough = { "macd_value": active_trough.macd_value, "price": active_trough.price };
-                has_macd_trough = true;
-                macd_trough_minprice = active_trough_minprice;
-            }
-            active_trough = null;
-            active_trough_minprice = null;
-            active_peak = point;
-            active_peak_maxprice = point.price;
-        } else if (value > 0) {
-            if (active_peak === null || point.macd_value > active_peak.macd_value) {
-                active_peak = point;
-            }
-            if (active_peak_maxprice === null || point.price > active_peak_maxprice) {
-                active_peak_maxprice = point.price;
-            }
-        } else if (value < 0) {
-            if (active_trough === null || point.macd_value < active_trough.macd_value) {
-                active_trough = point;
-            }
-            if (active_trough_minprice === null || point.price < active_trough_minprice) {
-                active_trough_minprice = point.price;
-            }
-        }
-    }
-
-    let latest_closed = macdLine.length > 1 ? Number(macdLine[macdLine.length - 2]) : null;
-    if (latest_closed !== null && latest_closed > 0) {
-        last_peak = active_peak;
-    } else if (latest_closed !== null && latest_closed < 0) {
-        last_trough = active_trough;
-    }
-
     return {
-        "macd_peak_value": macd_peak.macd_value,
-        "macd_peak_price": macd_peak.price,
-        "macd_prev_peak_price": previous_macd_peak ? previous_macd_peak.price : null,
-        "macd_peak_maxprice": macd_peak_maxprice,
-        "macd_trough_value": macd_trough.macd_value,
-        "macd_trough_price": macd_trough.price,
-        "macd_prev_trough_price": previous_macd_trough ? previous_macd_trough.price : null,
-        "macd_trough_minprice": macd_trough_minprice,
-        "last_peak_value": last_peak ? last_peak.macd_value : null,
-        "last_peak_price": last_peak ? last_peak.price : null,
-        "last_peak_time": last_peak ? last_peak.time : null,
-        "last_trough_value": last_trough ? last_trough.macd_value : null,
-        "last_trough_price": last_trough ? last_trough.price : null,
-        "last_trough_time": last_trough ? last_trough.time : null,
+      macd_value: Number(values[index]),
+      price: Number(klines[klineIndex][1]),
+      time: _formatTimeGmt8(klines[klineIndex][0]),
     };
-}
+  }
 
-// ==================== MACD AVERAGE ====================
-function calculateMacdAverage(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine } = _calculateMacdSeries(klines, fast, slow, signal);
-    if (macdLine.length < 4) {
-        throw new Error("At least four MACD values are required");
+  let macdPeak = null;
+  let macdTrough = null;
+  let previousMacdPeak = null;
+  let previousMacdTrough = null;
+  let activePeak = null;
+  let activeTrough = null;
+  let lastPeak = null;
+  let lastTrough = null;
+
+  const closedLength = Math.max(0, values.length - 1);
+
+  for (let index = 0; index < closedLength; index++) {
+    const value = Number(values[index]);
+    const previous = index > 0 ? Number(values[index - 1]) : 0.0;
+    const point = pointAt(index);
+
+    if (previous >= 0 && value < 0) {
+      if (activePeak !== null) {
+        previousMacdPeak = macdPeak;
+        macdPeak = activePeak;
+      }
+      activePeak = null;
+      activeTrough = point;
+    } else if (previous <= 0 && value > 0) {
+      if (activeTrough !== null) {
+        previousMacdTrough = macdTrough;
+        macdTrough = activeTrough;
+      }
+      activeTrough = null;
+      activePeak = point;
+    } else if (value > 0) {
+      if (activePeak === null || point.macd_value > activePeak.macd_value) {
+        activePeak = point;
+      }
+    } else if (value < 0) {
+      if (activeTrough === null || point.macd_value < activeTrough.macd_value) {
+        activeTrough = point;
+      }
     }
-    let values = macdLine.slice(Math.max(0, macdLine.length - 5), macdLine.length - 1).map(Number);
-    let peaks = calculateMacdPeaks(klines, fast, slow, signal);
-    let peak_value = peaks.macd_peak_value;
-    let trough_value = peaks.macd_trough_value;
-    let minVal = Math.min(...values);
-    let maxVal = Math.max(...values);
-    return {
-        "macd_min": minVal.toFixed(8),
-        "macd_max": maxVal.toFixed(8),
-        "macd_average": ((peak_value + trough_value) / 2.0).toFixed(8),
-    };
+  }
+
+  const latestClosed = values.length > 1 ? Number(values[values.length - 2]) : null;
+  if (latestClosed !== null && latestClosed > 0) {
+    lastPeak = activePeak;
+  } else if (latestClosed !== null && latestClosed < 0) {
+    lastTrough = activeTrough;
+  }
+
+  const peakVal = macdPeak ? Number(macdPeak.macd_value) : 0.0;
+  const troughVal = macdTrough ? Number(macdTrough.macd_value) : 0.0;
+  const mavVal = (peakVal + troughVal) / 2.0;
+
+  return {
+    mpk: macdPeak ? peakVal.toFixed(8) : (0.0).toFixed(8),
+    mpkp: macdPeak ? Number(macdPeak.price).toFixed(2) : (0.0).toFixed(2),
+    pmpk: previousMacdPeak ? Number(previousMacdPeak.macd_value).toFixed(8) : null,
+    pmpkp: previousMacdPeak ? Number(previousMacdPeak.price).toFixed(2) : null,
+    mtr: macdTrough ? troughVal.toFixed(8) : (0.0).toFixed(8),
+    mtrp: macdTrough ? Number(macdTrough.price).toFixed(2) : (0.0).toFixed(2),
+    pmtr: previousMacdTrough ? Number(previousMacdTrough.macd_value).toFixed(8) : null,
+    pmtrp: previousMacdTrough ? Number(previousMacdTrough.price).toFixed(2) : null,
+    mlpk: lastPeak ? Number(lastPeak.macd_value).toFixed(8) : null,
+    mlpkp: lastPeak ? Number(lastPeak.price).toFixed(2) : null,
+    mltr: lastTrough ? Number(lastTrough.macd_value).toFixed(8) : null,
+    mltrp: lastTrough ? Number(lastTrough.price).toFixed(2) : null,
+    mav: mavVal.toFixed(8),
+  };
 }
 
 // ==================== MACD LIMITS ====================
-function calculateMacdLimits(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal } = _calculateMacdSeries(klines, fast, slow, signal);
-    if (macdLine.length < 5) {
-        throw new Error("At least five MACD values are required");
+function calculateMacdLimits(
+  klines,
+  fast = 12,
+  slow = 26,
+  signal = 9,
+  macdLineValues = null,
+  macdSignalValues = null
+) {
+  let lineVals = macdLineValues;
+  let sigVals = macdSignalValues;
+
+  if (!lineVals || !sigVals) {
+    const [macdLine, macdSignal] = _calculateMacdSeries(klines, fast, slow, signal);
+    lineVals = macdLine;
+    sigVals = macdSignal;
+  }
+
+  if (lineVals.length < 5) {
+    throw new Error("At least five MACD values are required");
+  }
+
+  let upLimit = null;
+  let downLimit = null;
+  let upCrossLine = null;
+  let downCrossLine = null;
+
+  for (let index = lineVals.length - 2; index > 2; index--) {
+    const previousMacdLine = lineVals[index];
+    const previous2MacdLine = lineVals[index - 1];
+    const previousMacdSignal = sigVals[index];
+    const previous2MacdSignal = sigVals[index - 1];
+    const window = lineVals.slice(index - 3, index + 1);
+
+    if (
+      upLimit === null &&
+      previousMacdLine > previousMacdSignal &&
+      previous2MacdLine < previous2MacdSignal
+    ) {
+      upLimit = Math.min(...window);
+      upCrossLine = previousMacdLine;
     }
 
-    let up_limit = null;
-    let down_limit = null;
-    let up_cross_line = null;
-    let down_cross_line = null;
-
-    for (let index = macdLine.length - 2; index > 2; index--) {
-        let previous_macd_line = macdLine[index];
-        let previous_2_macd_line = macdLine[index - 1];
-        let previous_macd_signal = macdSignal[index];
-        let previous_2_macd_signal = macdSignal[index - 1];
-        let windowSlice = macdLine.slice(index - 3, index + 1);
-
-        if (up_limit === null && previous_macd_line > previous_macd_signal && previous_2_macd_line < previous_2_macd_signal) {
-            up_limit = Math.min(...windowSlice);
-            up_cross_line = Number(previous_macd_line);
-        }
-        if (down_limit === null && previous_macd_line < previous_macd_signal && previous_2_macd_line > previous_2_macd_signal) {
-            down_limit = Math.max(...windowSlice);
-            down_cross_line = Number(previous_macd_line);
-        }
-        if (up_limit !== null && down_limit !== null) {
-            break;
-        }
+    if (
+      downLimit === null &&
+      previousMacdLine < previousMacdSignal &&
+      previous2MacdLine > previous2MacdSignal
+    ) {
+      downLimit = Math.max(...window);
+      downCrossLine = previousMacdLine;
     }
 
-    return {
-        "macd_uplimit": up_limit,
-        "macd_downlimit": down_limit,
-        "uplimit_cross_line": up_cross_line,
-        "downlimit_cross_line": down_cross_line,
-    };
+    if (upLimit !== null && downLimit !== null) {
+      break;
+    }
+  }
+
+  return {
+    mul: upLimit !== null ? Number(upLimit).toFixed(8) : null,
+    mdl: downLimit !== null ? Number(downLimit).toFixed(8) : null,
+    mulcl: upCrossLine !== null ? Number(upCrossLine).toFixed(8) : null,
+    mdlcl: downCrossLine !== null ? Number(downCrossLine).toFixed(8) : null,
+  };
 }
 
 // ==================== MACD INITIAL CROSSES ====================
-function calculateMacdInitialCrosses(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal } = _calculateMacdSeries(klines, fast, slow, signal);
-    let offset = klines.length - macdLine.length;
-    let macd_initial_up = null;
-    let macd_initial_down = null;
-    let signal_initial_up = null;
-    let signal_initial_down = null;
+function calculateMacdInitialCrosses(
+  klines,
+  fast = 12,
+  slow = 26,
+  signal = 9,
+  macdLineValues = null,
+  macdSignalValues = null
+) {
+  let lineVals = macdLineValues;
+  let sigVals = macdSignalValues;
 
-    for (let index = macdLine.length - 2; index > 0; index--) {
-        let previous_macd_line = macdLine[index];
-        let previous_2_macd_line = macdLine[index - 1];
-        let previous_macd_signal = macdSignal[index];
-        let previous_2_macd_signal = macdSignal[index - 1];
-        let kline_index = index + offset;
-        if (kline_index < 0 || kline_index >= klines.length) continue;
+  if (!lineVals || !sigVals) {
+    const [macdLine, macdSignal] = _calculateMacdSeries(klines, fast, slow, signal);
+    lineVals = macdLine;
+    sigVals = macdSignal;
+  }
 
-        let item = {
-            "price": Number(klines[kline_index][1]),
-            "time": _formatTimeGmt8(klines[kline_index][0]),
-        };
-        if (macd_initial_up === null && previous_2_macd_line < 0 && previous_macd_line > 0) {
-            macd_initial_up = item;
-        }
-        if (macd_initial_down === null && previous_2_macd_line > 0 && previous_macd_line < 0) {
-            macd_initial_down = item;
-        }
-        if (signal_initial_up === null && previous_2_macd_signal < 0 && previous_macd_signal > 0) {
-            signal_initial_up = item;
-        }
-        if (signal_initial_down === null && previous_2_macd_signal > 0 && previous_macd_signal < 0) {
-            signal_initial_down = item;
-        }
-        if (macd_initial_up !== null && macd_initial_down !== null && signal_initial_up !== null && signal_initial_down !== null) {
-            break;
-        }
+  const offset = klines.length - lineVals.length;
+  let macdInitialUp = null;
+  let macdInitialDown = null;
+  let signalInitialUp = null;
+  let signalInitialDown = null;
+
+  for (let index = lineVals.length - 2; index > 0; index--) {
+    const previousMacdLine = lineVals[index];
+    const previous2MacdLine = lineVals[index - 1];
+    const previousMacdSignal = sigVals[index];
+    const previous2MacdSignal = sigVals[index - 1];
+    const klineIndex = index + offset;
+
+    if (klineIndex < 0 || klineIndex >= klines.length) {
+      continue;
     }
 
-    return {
-        "macd_initial_up_price": macd_initial_up ? macd_initial_up.price : null,
-        "macd_initial_up_time": macd_initial_up ? macd_initial_up.time : null,
-        "macd_initial_down_price": macd_initial_down ? macd_initial_down.price : null,
-        "macd_initial_down_time": macd_initial_down ? macd_initial_down.time : null,
-        "signal_initial_up_price": signal_initial_up ? signal_initial_up.price : null,
-        "signal_initial_up_time": signal_initial_up ? signal_initial_up.time : null,
-        "signal_initial_down_price": signal_initial_down ? signal_initial_down.price : null,
-        "signal_initial_down_time": signal_initial_down ? signal_initial_down.time : null,
-    };
-}
-
-// ==================== CUMULATIVE WEIGHT ====================
-function calculateCumulativeWeight(klines) {
-    if (!klines || klines.length < 2) {
-        throw new Error("At least two klines are required");
-    }
-    let total_weight = 0.0;
-    let bar_weights = [];
-
-    for (let kline of klines) {
-        let open_price = Number(kline[1]);
-        let close_price = Number(kline[4]);
-        let weight = close_price - open_price;
-        total_weight += weight;
-        bar_weights.push(weight);
-    }
-
-    let latest_weight = bar_weights[bar_weights.length - 1];
-
-    return {
-        "latest_bar_weight": (latest_weight >= 0 ? "+" : "") + latest_weight.toFixed(2),
-        "cumulative_weight": (total_weight >= 0 ? "+" : "") + total_weight.toFixed(2),
-        "cumulative_weight_float": Number(total_weight),
-        "is_positive": Boolean(total_weight > 0),
-        "is_negative": Boolean(total_weight < 0),
-    };
-}
-
-// ==================== ALL MACD INDICATORS ====================
-function calculateAllMacdIndicators(klines, fast = 12, slow = 26, signal = 9) {
-    return {
-        ...calculateMacdValues(klines, fast, slow, signal),
-        ...calculateMacdCross(klines, fast, slow, signal),
-        ...calculateMacdState(klines, fast, slow, signal),
-        ...calculateMacdTrend(klines, fast, slow, signal),
-        ...calculateMacdAverage(klines, fast, slow, signal),
-        ...calculateMacdLimits(klines, fast, slow, signal),
-        ...calculateMacdInitialCrosses(klines, fast, slow, signal),
-        ...calculateMacdPeaks(klines, fast, slow, signal),
-        ...calculateCumulativeWeight(klines),
-    };
-}
-
-export function calculateTradeSignalHistory(klines, fast = 12, slow = 26, signal = 9) {
-    const { macdLine } = _calculateMacdSeries(klines, fast, slow, signal);
-    const signals = [];
-    let macdPeak = null;
-    let previousMacdPeak = null;
-    let macdTrough = null;
-    let previousMacdTrough = null;
-    let activePeak = null;
-    let activeTrough = null;
-    let observedPeakIndex = null;
-    let observedTroughIndex = null;
-    let position = null;
-
-    const pointAt = index => ({
-        index,
-        macdValue: Number(macdLine[index]),
-        price: Number(klines[index][1])
-    });
-
-    const recordSignal = (index, type, price, level) => {
-        signals.push({
-            timestamp: Number(klines[index][0]),
-            type,
-            price,
-            level
-        });
+    const item = {
+      price: Number(klines[klineIndex][1]),
+      time: _formatTimeGmt8(klines[klineIndex][0]),
     };
 
-    for (let index = 0; index < klines.length; index++) {
-        // Match data.py by confirming extrema only through the prior closed candle.
-        const closedIndex = index - 1;
-        if (closedIndex >= 0) {
-            const value = Number(macdLine[closedIndex]);
-            const previous = closedIndex > 0 ? Number(macdLine[closedIndex - 1]) : 0;
-            const point = pointAt(closedIndex);
-
-            if (previous >= 0 && value < 0) {
-                if (activePeak !== null) {
-                    previousMacdPeak = macdPeak;
-                    macdPeak = activePeak;
-                }
-                activePeak = null;
-                activeTrough = point;
-            } else if (previous <= 0 && value > 0) {
-                if (activeTrough !== null) {
-                    previousMacdTrough = macdTrough;
-                    macdTrough = activeTrough;
-                }
-                activeTrough = null;
-                activePeak = point;
-            } else if (value > 0) {
-                if (activePeak === null || point.macdValue > activePeak.macdValue) {
-                    activePeak = point;
-                }
-            } else if (value < 0) {
-                if (activeTrough === null || point.macdValue < activeTrough.macdValue) {
-                    activeTrough = point;
-                }
-            }
-        }
-
-        const newPeak = macdPeak !== null && macdPeak.index !== observedPeakIndex;
-        const newTrough = macdTrough !== null && macdTrough.index !== observedTroughIndex;
-        if (newPeak) observedPeakIndex = macdPeak.index;
-        if (newTrough) observedTroughIndex = macdTrough.index;
-
-        const longEntry = newPeak &&
-            previousMacdPeak !== null &&
-            macdPeak.price > previousMacdPeak.price;
-        const shortEntry = newTrough &&
-            previousMacdTrough !== null &&
-            macdTrough.price < previousMacdTrough.price;
-        const open = Number(klines[index][1]);
-
-        if (position === "LONG") {
-            if (macdTrough !== null && open < macdTrough.price) {
-                recordSignal(index, "LONG_EXIT", open, macdTrough.price);
-                position = null;
-            }
-        } else if (position === "SHORT") {
-            if (macdPeak !== null && open > macdPeak.price) {
-                recordSignal(index, "SHORT_EXIT", open, macdPeak.price);
-                position = null;
-            }
-        } else if (longEntry) {
-            recordSignal(index, "LONG_ENTRY", open, macdPeak.price);
-            position = "LONG";
-        } else if (shortEntry) {
-            recordSignal(index, "SHORT_ENTRY", open, macdTrough.price);
-            position = "SHORT";
-        }
+    if (macdInitialUp === null && previous2MacdLine < 0 && previousMacdLine > 0) {
+      macdInitialUp = item;
+    }
+    if (macdInitialDown === null && previous2MacdLine > 0 && previousMacdLine < 0) {
+      macdInitialDown = item;
+    }
+    if (signalInitialUp === null && previous2MacdSignal < 0 && previousMacdSignal > 0) {
+      signalInitialUp = item;
+    }
+    if (signalInitialDown === null && previous2MacdSignal > 0 && previousMacdSignal < 0) {
+      signalInitialDown = item;
     }
 
-    return signals;
+    if (
+      macdInitialUp !== null &&
+      macdInitialDown !== null &&
+      signalInitialUp !== null &&
+      signalInitialDown !== null
+    ) {
+      break;
+    }
+  }
+
+  return {
+    mlup: macdInitialUp ? Number(macdInitialUp.price).toFixed(2) : null,
+    mldp: macdInitialDown ? Number(macdInitialDown.price).toFixed(2) : null,
+    msup: signalInitialUp ? Number(signalInitialUp.price).toFixed(2) : null,
+    msdp: signalInitialDown ? Number(signalInitialDown.price).toFixed(2) : null,
+  };
 }
 
-// ==================== RSI ARRAY & SERIES (Wilder's Smoothing) ====================
-function calculateRsiArray(klines, window = 7) {
-    if (!klines || klines.length === 0) {
-        throw new Error("Kline data is empty");
-    }
-    let closes = klines.map(k => Number(k[4]));
-    let win = Number(window);
+// ==================== RSI SERIES ====================
+function _getRsiSeries(klines, window = 7) {
+  if (!Array.isArray(klines) || klines.length === 0) {
+    throw new Error("Kline data is empty");
+  }
 
-    let deltas = [];
-    for (let i = 1; i < closes.length; i++) {
-        deltas.push(closes[i] - closes[i - 1]);
-    }
-    let gains = deltas.map(d => d > 0 ? d : 0);
-    let losses = deltas.map(d => d < 0 ? -d : 0);
+  const win = Number(window);
+  const closes = klines.map((kline) => Number(kline[4]));
+  const deltas = closes.map((val, idx) => (idx === 0 ? NaN : val - closes[idx - 1]));
+  const upward = deltas.map((d) => (Number.isNaN(d) ? NaN : d > 0 ? d : 0.0));
+  const downward = deltas.map((d) => (Number.isNaN(d) ? NaN : d < 0 ? -d : 0.0));
 
-    let avgGain = 0;
-    let avgLoss = 0;
-    for (let i = 0; i < win; i++) {
-        avgGain += gains[i];
-        avgLoss += losses[i];
-    }
-    avgGain /= win;
-    avgLoss /= win;
+  const alpha = 1.0 / win;
 
-    let rsiArrayFull = new Array(closes.length).fill(NaN);
-    if (avgLoss === 0) {
-        rsiArrayFull[win] = 100;
-    } else {
-        let rs = avgGain / avgLoss;
-        rsiArrayFull[win] = 100 - (100 / (1 + rs));
+  // ta.momentum.RSIIndicator initializes with SMA over `window` periods (index win) then Wilder EWM
+  const avgUp = new Array(closes.length).fill(NaN);
+  const avgDown = new Array(closes.length).fill(NaN);
+
+  if (closes.length > win) {
+    let sumUp = 0.0;
+    let sumDown = 0.0;
+    for (let i = 1; i <= win; i++) {
+      sumUp += upward[i];
+      sumDown += downward[i];
     }
+    avgUp[win] = sumUp / win;
+    avgDown[win] = sumDown / win;
 
     for (let i = win + 1; i < closes.length; i++) {
-        let gain = gains[i - 1];
-        let loss = losses[i - 1];
-        avgGain = (avgGain * (win - 1) + gain) / win;
-        avgLoss = (avgLoss * (win - 1) + loss) / win;
-        if (avgLoss === 0) {
-            rsiArrayFull[i] = 100;
-        } else {
-            let rs = avgGain / avgLoss;
-            rsiArrayFull[i] = 100 - (100 / (1 + rs));
-        }
+      avgUp[i] = alpha * upward[i] + (1.0 - alpha) * avgUp[i - 1];
+      avgDown[i] = alpha * downward[i] + (1.0 - alpha) * avgDown[i - 1];
     }
+  }
 
-    return rsiArrayFull.filter(v => !isNaN(v));
+  const rsiArray = [];
+  for (let i = 0; i < closes.length; i++) {
+    if (!Number.isNaN(avgUp[i]) && !Number.isNaN(avgDown[i])) {
+      const rsi =
+        avgDown[i] === 0
+          ? 100.0
+          : 100.0 - 100.0 / (1.0 + avgUp[i] / avgDown[i]);
+      rsiArray.push(rsi);
+    }
+  }
+
+  return rsiArray;
 }
 
+function calculateRsiValuesFromArray(rsiValues) {
+  if (!Array.isArray(rsiValues) || rsiValues.length < 5) {
+    throw new Error("At least five RSI values are required");
+  }
+
+  const latest = rsiValues.slice(-5).map((v) => Number(v));
+  const [r4r, r3r, r2r, r1r, r0r] = latest;
+
+  return {
+    r0r: r0r.toFixed(2),
+    r1r: r1r.toFixed(2),
+    r2r: r2r.toFixed(2),
+    r3r: r3r.toFixed(2),
+    r4r: r4r.toFixed(2),
+    c3u: r2r <= 30 && r1r > 30 ? "UP" : "--",
+    c7u: r2r <= 70 && r1r > 70 ? "UP" : "--",
+    c3d: r2r >= 30 && r1r < 30 ? "DOWN" : "--",
+    c7d: r2r >= 70 && r1r < 70 ? "DOWN" : "--",
+  };
+}
+
+// ==================== RSI VALUES ====================
 function calculateRsiValues(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 4) {
-        throw new Error("At least four RSI values are required");
-    }
-    let n = rsi_series.length;
-    return {
-        "rsi0": Number(rsi_series[n - 1]),
-        "rsi1": Number(rsi_series[n - 2]),
-        "rsi2": Number(rsi_series[n - 3]),
-        "rsi3": Number(rsi_series[n - 4]),
-    };
-}
-
-// ==================== RSI CROSS ====================
-function calculateRsiCross(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 4) {
-        throw new Error("At least four RSI values are required");
-    }
-    let n = rsi_series.length;
-    let rsi1 = Number(rsi_series[n - 2]);
-    let rsi2 = Number(rsi_series[n - 3]);
-
-    return {
-        "30_up": (rsi2 <= 30 && rsi1 > 30) ? "UP" : "--",
-        "70_up": (rsi2 <= 70 && rsi1 > 70) ? "UP" : "--",
-        "30_down": (rsi2 >= 30 && rsi1 < 30) ? "DOWN" : "--",
-        "70_down": (rsi2 >= 70 && rsi1 < 70) ? "DOWN" : "--",
-    };
+  const rsiSeries = _getRsiSeries(klines, window);
+  return calculateRsiValuesFromArray(rsiSeries);
 }
 
 // ==================== RSI STATES ====================
-function calculateRsiStates(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 5) {
-        return { "cross_history": {} };
+function calculateRsiStates(klines, window = 7, rsiValues = null) {
+  const values = rsiValues || _getRsiSeries(klines, window);
+
+  if (!Array.isArray(values) || values.length < 5) {
+    return {
+      s30u0: null,
+      s30u1: null,
+      s30d0: null,
+      s30d1: null,
+      s70u0: null,
+      s70u1: null,
+      s70d0: null,
+      s70d1: null,
+    };
+  }
+
+  const offset = klines.length - values.length;
+  const priceHistory = {
+    rsi_30_up: [],
+    rsi_30_down: [],
+    rsi_70_up: [],
+    rsi_70_down: [],
+  };
+  const timeHistory = {
+    rsi_30_up: [],
+    rsi_30_down: [],
+    rsi_70_up: [],
+    rsi_70_down: [],
+  };
+
+  for (let index = values.length - 2; index > 2; index--) {
+    const previousRsi = Number(values[index - 1]);
+    const currentRsi = Number(values[index]);
+    const windowKlines = klines.slice(index + offset - 3, index + offset + 1);
+    const opens = windowKlines.map((kline) => Number(kline[1]));
+
+    if (opens.length < 4) {
+      continue;
     }
 
-    let offset = klines.length - rsi_series.length;
-    let price_history = {
-        "rsi_30_up": [], "rsi_30_down": [],
-        "rsi_70_up": [], "rsi_70_down": []
-    };
-    let time_history = {
-        "rsi_30_up": [], "rsi_30_down": [],
-        "rsi_70_up": [], "rsi_70_down": []
-    };
-
-    for (let index = rsi_series.length - 2; index > 2; index--) {
-        let previous_rsi = Number(rsi_series[index - 1]);
-        let current_rsi = Number(rsi_series[index]);
-        let window_klines = klines.slice(index + offset - 3, index + offset + 1);
-        let opens = window_klines.map(k => Number(k[1]));
-        if (opens.length < 4) continue;
-
-        let matched_time = _formatTimeGmt8(klines[index + offset][0]);
-        if (previous_rsi <= 30 && current_rsi > 30) {
-            price_history.rsi_30_up.push(Math.min(...opens));
-            time_history.rsi_30_up.push(matched_time);
-        } else if (previous_rsi >= 30 && current_rsi < 30) {
-            price_history.rsi_30_down.push(Math.max(...opens));
-            time_history.rsi_30_down.push(matched_time);
-        } else if (previous_rsi <= 70 && current_rsi > 70) {
-            price_history.rsi_70_up.push(Math.min(...opens));
-            time_history.rsi_70_up.push(matched_time);
-        } else if (previous_rsi >= 70 && current_rsi < 70) {
-            price_history.rsi_70_down.push(Math.max(...opens));
-            time_history.rsi_70_down.push(matched_time);
-        }
+    const matchedTime = _formatTimeGmt8(klines[index + offset][0]);
+    if (previousRsi <= 30 && currentRsi > 30) {
+      priceHistory.rsi_30_up.push(Math.min(...opens));
+      timeHistory.rsi_30_up.push(matchedTime);
+    } else if (previousRsi >= 30 && currentRsi < 30) {
+      priceHistory.rsi_30_down.push(Math.max(...opens));
+      timeHistory.rsi_30_down.push(matchedTime);
+    } else if (previousRsi <= 70 && currentRsi > 70) {
+      priceHistory.rsi_70_up.push(Math.min(...opens));
+      timeHistory.rsi_70_up.push(matchedTime);
+    } else if (previousRsi >= 70 && currentRsi < 70) {
+      priceHistory.rsi_70_down.push(Math.max(...opens));
+      timeHistory.rsi_70_down.push(matchedTime);
     }
+  }
 
-    let cross_history = {
-        "s30u": price_history.rsi_30_up[0] !== undefined ? price_history.rsi_30_up[0] : null,
-        "s30u_time": time_history.rsi_30_up[0] !== undefined ? time_history.rsi_30_up[0] : null,
-        "s30u_prev": price_history.rsi_30_up[1] !== undefined ? price_history.rsi_30_up[1] : null,
-        "s30u_prev_time": time_history.rsi_30_up[1] !== undefined ? time_history.rsi_30_up[1] : null,
-        "s30d": price_history.rsi_30_down[0] !== undefined ? price_history.rsi_30_down[0] : null,
-        "s30d_time": time_history.rsi_30_down[0] !== undefined ? time_history.rsi_30_down[0] : null,
-        "s30d_prev": price_history.rsi_30_down[1] !== undefined ? price_history.rsi_30_down[1] : null,
-        "s30d_prev_time": time_history.rsi_30_down[1] !== undefined ? time_history.rsi_30_down[1] : null,
-        "s70u": price_history.rsi_70_up[0] !== undefined ? price_history.rsi_70_up[0] : null,
-        "s70u_time": time_history.rsi_70_up[0] !== undefined ? time_history.rsi_70_up[0] : null,
-        "s70u_prev": price_history.rsi_70_up[1] !== undefined ? price_history.rsi_70_up[1] : null,
-        "s70u_prev_time": time_history.rsi_70_up[1] !== undefined ? time_history.rsi_70_up[1] : null,
-        "s70d": price_history.rsi_70_down[0] !== undefined ? price_history.rsi_70_down[0] : null,
-        "s70d_time": time_history.rsi_70_down[0] !== undefined ? time_history.rsi_70_down[0] : null,
-        "s70d_prev": price_history.rsi_70_down[1] !== undefined ? price_history.rsi_70_down[1] : null,
-        "s70d_prev_time": time_history.rsi_70_down[1] !== undefined ? time_history.rsi_70_down[1] : null,
-    };
-
-    return { "cross_history": cross_history };
+  return {
+    s30u0: priceHistory.rsi_30_up.length > 0 ? priceHistory.rsi_30_up[0] : null,
+    s30u1: priceHistory.rsi_30_up.length > 1 ? priceHistory.rsi_30_up[1] : null,
+    s30d0: priceHistory.rsi_30_down.length > 0 ? priceHistory.rsi_30_down[0] : null,
+    s30d1: priceHistory.rsi_30_down.length > 1 ? priceHistory.rsi_30_down[1] : null,
+    s70u0: priceHistory.rsi_70_up.length > 0 ? priceHistory.rsi_70_up[0] : null,
+    s70u1: priceHistory.rsi_70_up.length > 1 ? priceHistory.rsi_70_up[1] : null,
+    s70d0: priceHistory.rsi_70_down.length > 0 ? priceHistory.rsi_70_down[0] : null,
+    s70d1: priceHistory.rsi_70_down.length > 1 ? priceHistory.rsi_70_down[1] : null,
+  };
 }
 
 // ==================== RSI LAST STATUS ====================
-function calculateRsiLaststatus(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 4) {
-        return { "last_status": "None", "last_status_time": null };
+function calculateRsiLaststatus(klines, window = 7, rsiValues = null) {
+  const values = rsiValues || _getRsiSeries(klines, window);
+
+  if (!Array.isArray(values) || values.length < 4) {
+    return { rls: "None" };
+  }
+
+  const offset = klines.length - values.length;
+  for (let index = values.length - 2; index > 0; index--) {
+    const previousRsi = values[index - 1];
+    const currentRsi = values[index];
+    const _statusTime = _formatTimeGmt8(klines[index + offset][0]);
+
+    if (previousRsi <= 30 && currentRsi > 30) {
+      return { rls: "30U" };
     }
-
-    let offset = klines.length - rsi_series.length;
-    for (let index = rsi_series.length - 2; index > 0; index--) {
-        let previous_rsi = Number(rsi_series[index - 1]);
-        let current_rsi = Number(rsi_series[index]);
-        let status_time = _formatTimeGmt8(klines[index + offset][0]);
-
-        if (previous_rsi <= 30 && current_rsi > 30) return { "last_status": "30U", "last_status_time": status_time };
-        if (previous_rsi >= 30 && current_rsi < 30) return { "last_status": "30D", "last_status_time": status_time };
-        if (previous_rsi <= 70 && current_rsi > 70) return { "last_status": "70U", "last_status_time": status_time };
-        if (previous_rsi >= 70 && current_rsi < 70) return { "last_status": "70D", "last_status_time": status_time };
+    if (previousRsi >= 30 && currentRsi < 30) {
+      return { rls: "30D" };
     }
+    if (previousRsi <= 70 && currentRsi > 70) {
+      return { rls: "70U" };
+    }
+    if (previousRsi >= 70 && currentRsi < 70) {
+      return { rls: "70D" };
+    }
+  }
 
-    return { "last_status": "None", "last_status_time": null };
+  return { rls: "None" };
 }
 
 // ==================== RSI TREND ====================
-function calculateRsiTrend(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 4) {
-        return { "trend": "None" };
+function calculateRsiTrend(klines, window = 7, rsiValues = null) {
+  const values = rsiValues || _getRsiSeries(klines, window);
+
+  if (!Array.isArray(values) || values.length < 4) {
+    return { trend: "None" };
+  }
+
+  const maxLen = 10;
+  const trendStatusHistory = [];
+
+  for (let index = values.length - 2; index > 0; index--) {
+    const previousRsi = values[index - 1];
+    const currentRsi = values[index];
+    let status = null;
+
+    if (previousRsi <= 30 && currentRsi > 30) {
+      status = "30U";
+    } else if (previousRsi >= 30 && currentRsi < 30) {
+      status = "30D";
+    } else if (previousRsi <= 50 && currentRsi > 50) {
+      status = "50U";
+    } else if (previousRsi >= 50 && currentRsi < 50) {
+      status = "50D";
+    } else if (previousRsi <= 70 && currentRsi > 70) {
+      status = "70U";
+    } else if (previousRsi >= 70 && currentRsi < 70) {
+      status = "70D";
     }
 
-    let trend_status_history = [];
-    for (let index = rsi_series.length - 2; index > 0; index--) {
-        let previous_rsi = Number(rsi_series[index - 1]);
-        let current_rsi = Number(rsi_series[index]);
-        let status = null;
-
-        if (previous_rsi <= 30 && current_rsi > 30) status = "30U";
-        else if (previous_rsi >= 30 && current_rsi < 30) status = "30D";
-        else if (previous_rsi <= 50 && current_rsi > 50) status = "50U";
-        else if (previous_rsi >= 50 && current_rsi < 50) status = "50D";
-        else if (previous_rsi <= 70 && current_rsi > 70) status = "70U";
-        else if (previous_rsi >= 70 && current_rsi < 70) status = "70D";
-
-        if (status && (trend_status_history.length === 0 || trend_status_history[0] !== status)) {
-            trend_status_history.unshift(status);
-        }
+    if (status && (trendStatusHistory.length === 0 || trendStatusHistory[0] !== status)) {
+      trendStatusHistory.unshift(status);
+      if (trendStatusHistory.length > maxLen) {
+        trendStatusHistory.pop();
+      }
     }
+  }
 
-    let trend = "None";
-    for (let index = trend_status_history.length - 1; index > 0; index--) {
-        let current_status = trend_status_history[index];
-        let previous_status = trend_status_history[index - 1];
-        if (previous_status === "30U" && current_status === "50U") { trend = "uptrand1"; break; }
-        if (previous_status === "50U" && current_status === "70U") { trend = "uptrand2"; break; }
-        if (previous_status === "70D" && current_status === "50D") { trend = "downtrand1"; break; }
-        if (previous_status === "50D" && current_status === "30D") { trend = "downtrand2"; break; }
+  let trend = "None";
+  for (let index = trendStatusHistory.length - 1; index > 0; index--) {
+    const currentStatus = trendStatusHistory[index];
+    const previousStatus = trendStatusHistory[index - 1];
+
+    if (previousStatus === "30U" && currentStatus === "50U") {
+      trend = "uptrand1";
+      break;
     }
+    if (previousStatus === "50U" && currentStatus === "70U") {
+      trend = "uptrand2";
+      break;
+    }
+    if (previousStatus === "70D" && currentStatus === "50D") {
+      trend = "downtrand1";
+      break;
+    }
+    if (previousStatus === "50D" && currentStatus === "30D") {
+      trend = "downtrand2";
+      break;
+    }
+  }
 
-    return { "trend": trend };
+  return { rtr: trend };
 }
 
 // ==================== RSI AVERAGE ====================
-function calculateRsiAverage(klines, window = 7) {
-    let rsi_series = calculateRsiArray(klines, window);
-    if (rsi_series.length < 4) {
-        return { "average_status": null };
+function calculateRsiAverage(klines, window = 7, rsiValues = null) {
+  const values = rsiValues || _getRsiSeries(klines, window);
+
+  if (!Array.isArray(values) || values.length < 4) {
+    return { average_status: null };
+  }
+
+  const offset = klines.length - values.length;
+  const priceHistory = {
+    rsi_30_up: [],
+    rsi_30_down: [],
+    rsi_70_up: [],
+    rsi_70_down: [],
+  };
+
+  for (let index = values.length - 2; index > 2; index--) {
+    const previousRsi = Number(values[index - 1]);
+    const currentRsi = Number(values[index]);
+    const windowKlines = klines.slice(index + offset - 3, index + offset + 1);
+    const opens = windowKlines.map((kline) => Number(kline[1]));
+
+    if (previousRsi <= 30 && currentRsi > 30) {
+      priceHistory.rsi_30_up.push(Math.min(...opens));
     }
-
-    let offset = klines.length - rsi_series.length;
-    let s30 = null;
-    let s70 = null;
-
-    for (let index = rsi_series.length - 2; index > 2; index--) {
-        let previous_rsi = Number(rsi_series[index - 1]);
-        let current_rsi = Number(rsi_series[index]);
-        let window_klines = klines.slice(index + offset - 3, index + offset + 1);
-        let opens = window_klines.map(k => Number(k[1]));
-
-        if (s30 === null) {
-            if (previous_rsi <= 30 && current_rsi > 30) s30 = Math.min(...opens);
-            else if (previous_rsi >= 30 && current_rsi < 30) s30 = Math.max(...opens);
-        }
-        if (s70 === null) {
-            if (previous_rsi <= 70 && current_rsi > 70) s70 = Math.min(...opens);
-            else if (previous_rsi >= 70 && current_rsi < 70) s70 = Math.max(...opens);
-        }
-        if (s30 !== null && s70 !== null) break;
+    if (previousRsi >= 30 && currentRsi < 30) {
+      priceHistory.rsi_30_down.push(Math.max(...opens));
     }
+    if (previousRsi <= 70 && currentRsi > 70) {
+      priceHistory.rsi_70_up.push(Math.min(...opens));
+    }
+    if (previousRsi >= 70 && currentRsi < 70) {
+      priceHistory.rsi_70_down.push(Math.max(...opens));
+    }
+  }
 
-    return {
-        "average_status": (s30 !== null && s70 !== null) ? (s30 + s70) / 2.0 : null,
-    };
-}
+  const s30u = priceHistory.rsi_30_up.length > 0 ? priceHistory.rsi_30_up[0] : null;
+  const s70d = priceHistory.rsi_70_down.length > 0 ? priceHistory.rsi_70_down[0] : null;
 
-// ==================== ALL RSI INDICATORS ====================
-function calculateAllRsiIndicators(klines, window = 7) {
-    return {
-        ...calculateRsiValues(klines, window),
-        ...calculateRsiCross(klines, window),
-        ...calculateRsiStates(klines, window),
-        ...calculateRsiLaststatus(klines, window),
-        ...calculateRsiTrend(klines, window),
-        ...calculateRsiAverage(klines, window),
-    };
+  return {
+    ravs: s30u !== null && s70d !== null ? ((s30u + s70d) / 2.0).toFixed(2) : null,
+  };
 }
 
 // ==================== ADVANCED OHLC TRACKER ====================
-function calculateOhlcTrackerReport(klines, symbol = "UNKNOWN", stateDict = {}) {
-    if (!stateDict[symbol]) {
-        stateDict[symbol] = {
-            "last_openup_limit": null,
-            "last_opendown_limit": null,
-            "prev_openup": false,
-            "prev_opendown": false,
-        };
+function calculateOhlcTrackerReport(klines, symbol = "UNKNOWN", _stateDict = null) {
+  try {
+    if (!Array.isArray(klines) || klines.length < 4) {
+      return { error: "Not enough kline data for OHLC tracker" };
     }
 
-    try {
-        if (!klines || klines.length < 4) {
-            return { "error": "Not enough kline data for OHLC tracker" };
-        }
+    const last4 = klines.slice(-4);
+    const rows = last4.map((kline) => ({
+      open: Number(kline[1]),
+      high: Number(kline[2]),
+      low: Number(kline[3]),
+      close: Number(kline[4]),
+    }));
 
-        let last_4 = klines.slice(-4);
-        let index_keys = ["-3", "-2", "-1", "0"];
-        let ohlc_dict = {};
-        let ohlc_list_for_df = [];
+    const o0r = rows[3].open;
+    const h0r = rows[3].high;
+    const l0r = rows[3].low;
+    const c0r = rows[3].close;
 
-        for (let i = 0; i < 4; i++) {
-            let kline = last_4[i];
-            let idx_key = index_keys[i];
-            let candle_data = {
-                "open": Number(kline[1]),
-                "high": Number(kline[2]),
-                "low": Number(kline[3]),
-                "close": Number(kline[4]),
-            };
-            ohlc_dict[idx_key] = candle_data;
-            ohlc_list_for_df.push(candle_data);
-        }
+    const o1r = rows[2].open;
+    const h1r = rows[2].high;
+    const l1r = rows[2].low;
+    const c1r = rows[2].close;
 
-        let opens = ohlc_list_for_df.map(c => c.open);
-        let closes = ohlc_list_for_df.map(c => c.close);
-        let highs = ohlc_list_for_df.map(c => c.high);
-        let lows = ohlc_list_for_df.map(c => c.low);
+    const o2r = rows[1].open;
+    const h2r = rows[1].high;
+    const l2r = rows[1].low;
+    const c2r = rows[1].close;
 
-        let min_open = Math.min(...opens);
-        let max_open = Math.max(...opens);
-        let min_close = Math.min(...closes);
-        let max_close = Math.max(...closes);
-        let max_high = Math.max(...highs);
-        let min_low = Math.min(...lows);
+    const o3r = rows[0].open;
+    const h3r = rows[0].high;
+    const l3r = rows[0].low;
+    const c3r = rows[0].close;
 
-        let open0 = ohlc_list_for_df[3].open;
-        let open1 = ohlc_list_for_df[2].open;
+    const opens = [o0r, o1r, o2r, o3r];
+    const highs = [h0r, h1r, h2r, h3r];
+    const lows = [l0r, l1r, l2r, l3r];
+    const closes = [c0r, c1r, c2r, c3r];
 
-        let openup = open0 > open1;
-        let opendown = open0 < open1;
-
-        let st = stateDict[symbol];
-
-        if (openup && !st.prev_openup) {
-            st.last_openup_limit = min_open;
-        }
-        if (opendown && !st.prev_opendown) {
-            st.last_opendown_limit = max_open;
-        }
-
-        st.prev_openup = openup;
-        st.prev_opendown = opendown;
-
-        return {
-            "symbol": symbol,
-            "candle_open_0": ohlc_dict["0"] ? ohlc_dict["0"].open : 0,
-            "candle_high_0": ohlc_dict["0"] ? ohlc_dict["0"].high : 0,
-            "candle_low_0": ohlc_dict["0"] ? ohlc_dict["0"].low : 0,
-            "candle_close_0": ohlc_dict["0"] ? ohlc_dict["0"].close : 0,
-            "candle_open_1": ohlc_dict["-1"] ? ohlc_dict["-1"].open : 0,
-            "candle_high_1": ohlc_dict["-1"] ? ohlc_dict["-1"].high : 0,
-            "candle_low_1": ohlc_dict["-1"] ? ohlc_dict["-1"].low : 0,
-            "candle_close_1": ohlc_dict["-1"] ? ohlc_dict["-1"].close : 0,
-            "candle_open_2": ohlc_dict["-2"] ? ohlc_dict["-2"].open : 0,
-            "candle_high_2": ohlc_dict["-2"] ? ohlc_dict["-2"].high : 0,
-            "candle_low_2": ohlc_dict["-2"] ? ohlc_dict["-2"].low : 0,
-            "candle_close_2": ohlc_dict["-2"] ? ohlc_dict["-2"].close : 0,
-            "candle_open_3": ohlc_dict["-3"] ? ohlc_dict["-3"].open : 0,
-            "candle_high_3": ohlc_dict["-3"] ? ohlc_dict["-3"].high : 0,
-            "candle_low_3": ohlc_dict["-3"] ? ohlc_dict["-3"].low : 0,
-            "candle_close_3": ohlc_dict["-3"] ? ohlc_dict["-3"].close : 0,
-            "min_open": min_open,
-            "max_open": max_open,
-            "min_close": min_close,
-            "max_close": max_close,
-            "max_high": max_high,
-            "min_low": min_low,
-            "openup": openup,
-            "opendown": opendown,
-            "openup_limit": st.last_openup_limit,
-            "opendown_limit": st.last_opendown_limit,
-        };
-    } catch (e) {
-        return { "error": e.toString() };
-    }
-}
-
-// ==================== MACD ARRAYS ====================
-function calculateMacdArrays(klines, fast = 12, slow = 26, signal = 9) {
-    let { macdLine, macdSignal, macdHistogram } = _calculateMacdSeries(klines, fast, slow, signal);
     return {
-        "macd_line_array": macdLine.map(Number),
-        "macd_signal_array": macdSignal.map(Number),
-        "macd_histogram_array": macdHistogram.map(Number),
+      symbol,
+      o0r,
+      h0r,
+      l0r,
+      c0r,
+      o1r,
+      h1r,
+      l1r,
+      c1r,
+      o2r,
+      h2r,
+      l2r,
+      c2r,
+      o3r,
+      h3r,
+      l3r,
+      c3r,
+      mino: Math.min(...opens),
+      maxo: Math.max(...opens),
+      minc: Math.min(...closes),
+      maxc: Math.max(...closes),
+      maxh: Math.max(...highs),
+      minl: Math.min(...lows),
+      o_u: Boolean(o0r > o1r),
+      o_d: Boolean(o0r < o1r),
     };
+  } catch (e) {
+    return { error: String(e && e.message ? e.message : e) };
+  }
 }
 
-export default async function handler(req, res) {
-    res.setHeader("Cache-Control", "no-store");
+// ==================== INCREMENTAL INDICATOR STATE ====================
+function initializeIncrementalIndicatorState(
+  klines,
+  fast = 12,
+  slow = 26,
+  signal = 9,
+  rsiWindow = 7
+) {
+  if (!Array.isArray(klines) || klines.length < 2) {
+    throw new Error("At least two klines are required");
+  }
 
-    if (req.method !== "GET") {
-        return res.status(405).json({ error: "Method not allowed" });
+  const win = Number(rsiWindow);
+  const closes = klines.map((kline) => Number(kline[4]));
+  const fastAlpha = 2.0 / (Number(fast) + 1.0);
+  const slowAlpha = 2.0 / (Number(slow) + 1.0);
+  const signalAlpha = 2.0 / (Number(signal) + 1.0);
+  const rsiAlpha = 1.0 / win;
+
+  const fastEma = _ewmSeries(closes, fastAlpha, 1);
+  const slowEma = _ewmSeries(closes, slowAlpha, 1);
+  const macdLine = fastEma.map((v, idx) => v - slowEma[idx]);
+  const macdSignal = _ewmSeries(macdLine, signalAlpha, 1);
+
+  const avgUp = new Array(closes.length).fill(0.0);
+  const avgDown = new Array(closes.length).fill(0.0);
+
+  if (closes.length >= win) {
+    let upSeed = 0.0;
+    let downSeed = 0.0;
+    const seedStart = Math.max(1, closes.length - win);
+    for (let i = seedStart; i < closes.length; i++) {
+      const diff = closes[i] - closes[i - 1];
+      if (diff > 0) upSeed += diff;
+      if (diff < 0) downSeed += -diff;
     }
+    const count = Math.max(1, closes.length - seedStart);
+    avgUp[win - 1] = upSeed / count;
+    avgDown[win - 1] = downSeed / count;
 
-    const secretKey = req.query?.secret;
-    const cronSecret = "21f19ae0-b35e-4984-b8dc-dc8e463b0155";
-    const isCronJob = secretKey === cronSecret;
-
-    let user = null;
-
-    if (req.method === "GET") {
-        const symbol = String(req.query?.symbol || "BTCUSDT").trim().toUpperCase();
-        const interval = String(req.query?.interval || "1m").trim();
-        const market = String(req.query?.market || "spot").trim().toLowerCase();
-        const fast = Number(req.query?.fast || 12);
-        const slow = Number(req.query?.slow || 26);
-        const signal = Number(req.query?.signal || 9);
-        const rsiPeriod = Number(req.query?.rsiPeriod || 7);
-        const supportedIntervals = new Set([
-            "1s", "1m", "3m", "5m", "15m", "30m", "1h", "2h",
-            "4h", "6h", "8h", "12h", "1d", "3d", "1w", "1M"
-        ]);
-
-        if (!["spot", "futures"].includes(market)) {
-            return res.status(400).json({ error: "Invalid symbol, interval, or market" });
-        }
-
-        if (String(req.query?.catalog || "") === "1") {
-            const ledger = [];
-            try {
-                const entry = await ensureExchangeInfo(market, ledger);
-                applyUsageHeaders(res, market, ledger);
-                return res.status(200).json({
-                    status: "OK",
-                    market,
-                    weight_limit: entry.limit,
-                    symbols: entry.symbols
-                });
-            } catch (error) {
-                applyUsageHeaders(res, market, ledger);
-                const status = error.status === 429 || error.status === 418 ? error.status : 502;
-                return res.status(status).json({ error: "Unable to load exchange info" });
-            }
-        }
-
-        if (!/^[A-Z0-9]{2,20}$/.test(symbol) || !supportedIntervals.has(interval)) {
-            return res.status(400).json({ error: "Invalid symbol, interval, or market" });
-        }
-        if (![fast, slow, signal].every(period =>
-            Number.isInteger(period) && period > 0 && period <= 500
-        ) || fast >= slow ||
-            !Number.isInteger(rsiPeriod) || rsiPeriod < 1 || rsiPeriod > 500) {
-            return res.status(400).json({ error: "Invalid indicator periods" });
-        }
-
-        // ================= MYDATA CACHE CHECK =================
-
-        const cacheKey = [
-            user?.id || (isCronJob ? "cron" : "public"),
-            symbol,
-            market,
-            interval,
-            fast,
-            slow,
-            signal,
-            rsiPeriod
-        ].join(":");
-
-        const cached = myDataCache.get(cacheKey);
-
-        if (cached && Date.now() - cached.timestamp < MYDATA_CACHE_TTL) {
-            res.setHeader("X-MyData-Cache", "HIT");
-            applyUsageHeaders(res, market, []);
-            return res.status(200).json(cached.data);
-        }
-
-        res.setHeader("X-MyData-Cache", "MISS");
-
-        const ledger = [];
-        try {
-            if (!exchangeInfoCache.get(market)?.limit) {
-                await ensureExchangeInfo(market, ledger);
-            }
-
-            const baseUrl = market === "futures"
-                ? "https://fapi.binance.com/fapi/v1/klines"
-                : "https://api.binance.com/api/v3/klines";
-            const marketResponse = await binanceFetch(
-                market,
-                `${baseUrl}?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=1000`,
-                "klines",
-                ledger
-            );
-            applyUsageHeaders(res, market, ledger);
-
-            // Binance 429 / 418 алдааг frontend-д дамжуулах
-            if (!marketResponse.ok) {
-                const status = marketResponse.status;
-
-                if (status === 429 || status === 418) {
-                    const retryAfter = marketResponse.headers.get("Retry-After");
-
-                    if (retryAfter) {
-                        res.setHeader("Retry-After", retryAfter);
-                    }
-
-                    return res.status(status).json({
-                        error: status === 429
-                            ? "Binance rate limit exceeded"
-                            : "Binance IP temporarily banned"
-                    });
-                }
-
-                console.error(
-                    "[MYDATA SOURCE ERROR]",
-                    status
-                );
-
-                return res.status(502).json({
-                    error: "Unable to load market data"
-                });
-            }
-            const klines = await marketResponse.json();
-            if (!Array.isArray(klines) || klines.length < Math.max(slow + signal, rsiPeriod + 5)) {
-                return res.status(502).json({ error: "Not enough market data to calculate indicators" });
-            }
-
-            const macd = calculateAllMacdIndicators(klines, fast, slow, signal);
-            const rsi = calculateAllRsiIndicators(klines, rsiPeriod);
-            const ohlc = calculateOhlcTrackerReport(klines, symbol, {});
-            const signals = calculateTradeSignalHistory(klines, fast, slow, signal);
-            const responseData = {
-                status: "OK",
-                data: {
-                    symbol,
-                    latest_price: Number(klines[klines.length - 1][4]),
-                    timestamp: Number(klines[klines.length - 1][0]),
-                    macd,
-                    rsi,
-                    ohlc,
-                    signals
-                }
-            };
-
-            // Cache-д хадгалах
-            myDataCache.set(cacheKey, {
-                timestamp: Date.now(),
-                data: responseData
-            });
-
-            return res.status(200).json(responseData);
-        } catch (error) {
-            console.error("[MYDATA CALCULATION ERROR]", error);
-            return res.status(502).json({ error: "Unable to calculate MyData indicators" });
-        }
+    for (let i = win; i < closes.length; i++) {
+      const diff = closes[i] - closes[i - 1];
+      const upVal = diff > 0 ? diff : 0.0;
+      const downVal = diff < 0 ? -diff : 0.0;
+      avgUp[i] = rsiAlpha * upVal + (1.0 - rsiAlpha) * avgUp[i - 1];
+      avgDown[i] = rsiAlpha * downVal + (1.0 - rsiAlpha) * avgDown[i - 1];
     }
+  }
+
+  const baseIndex = closes.length - 2;
+  return {
+    timestamp: Number(klines[klines.length - 1][0]),
+    sample_count: klines.length,
+    rsi_window: win,
+    base: {
+      close: Number(closes[baseIndex]),
+      fast_ema: Number(fastEma[baseIndex]),
+      slow_ema: Number(slowEma[baseIndex]),
+      signal_ema: Number(macdSignal[baseIndex]),
+      average_up: Number(avgUp[baseIndex]),
+      average_down: Number(avgDown[baseIndex]),
+    },
+  };
+}
+
+function _stepIncrementalIndicatorState(
+  base,
+  close,
+  fast,
+  slow,
+  signal,
+  rsiWindow
+) {
+  const fastAlpha = 2.0 / (Number(fast) + 1.0);
+  const slowAlpha = 2.0 / (Number(slow) + 1.0);
+  const signalAlpha = 2.0 / (Number(signal) + 1.0);
+  const rsiAlpha = 1.0 / Number(rsiWindow);
+
+  const fastEma = fastAlpha * close + (1.0 - fastAlpha) * base.fast_ema;
+  const slowEma = slowAlpha * close + (1.0 - slowAlpha) * base.slow_ema;
+  const macdLine = fastEma - slowEma;
+  const signalEma = signalAlpha * macdLine + (1.0 - signalAlpha) * base.signal_ema;
+
+  const change = close - base.close;
+  const upward = Math.max(change, 0.0);
+  const downward = Math.max(-change, 0.0);
+  const averageUp = rsiAlpha * upward + (1.0 - rsiAlpha) * base.average_up;
+  const averageDown = rsiAlpha * downward + (1.0 - rsiAlpha) * base.average_down;
+  const rsi =
+    averageDown === 0
+      ? 100.0
+      : 100.0 - 100.0 / (1.0 + averageUp / averageDown);
+
+  return {
+    close,
+    fast_ema: fastEma,
+    slow_ema: slowEma,
+    macd_line: macdLine,
+    signal_ema: signalEma,
+    histogram: macdLine - signalEma,
+    average_up: averageUp,
+    average_down: averageDown,
+    rsi,
+  };
+}
+
+function updateIncrementalIndicatorState(
+  state,
+  candle,
+  previousCandle = null,
+  fast = 12,
+  slow = 26,
+  signal = 9,
+  rsiWindow = 7
+) {
+  const timestamp = Number(candle[0]);
+  if (timestamp !== state.timestamp) {
+    if (!previousCandle || Number(previousCandle[0]) !== state.timestamp) {
+      throw new Error("Previous candle does not match indicator state");
+    }
+    state.base = _stepIncrementalIndicatorState(
+      state.base,
+      Number(previousCandle[4]),
+      fast,
+      slow,
+      signal,
+      rsiWindow
+    );
+    state.timestamp = timestamp;
+    state.sample_count += 1;
+  }
+
+  const current = _stepIncrementalIndicatorState(
+    state.base,
+    Number(candle[4]),
+    fast,
+    slow,
+    signal,
+    rsiWindow
+  );
+  current.rsi_ready = state.sample_count >= Number(rsiWindow);
+  state.current = current;
+  return current;
 }

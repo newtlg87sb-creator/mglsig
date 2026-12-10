@@ -9,12 +9,6 @@
     const RIGHT = 60;
     const TOP = 28;
     const BOTTOM = 30;
-    const SIGNAL_MARKER_STYLES = {
-        LONG_ENTRY: { label: "LONG", color: "#26c98b", below: true },
-        SHORT_ENTRY: { label: "SHORT", color: "#f05d68", below: false },
-        LONG_EXIT: { label: "EXIT LONG", color: "#f0b90b", below: false },
-        SHORT_EXIT: { label: "EXIT SHORT", color: "#f0b90b", below: true }
-    };
 
     const canvas = document.getElementById("chart");
     if (!canvas) return;
@@ -82,10 +76,17 @@
         loading: false,
         requestId: 0,
         controller: null,
-        tradeSignals: []
+        latestData: null
     };
     let selectedTradeAction = null;
     let isFetchingApiData1 = false;
+    let liveRenderScheduled = false;
+    const liveStream = {
+        socket: null,
+        retryTimer: null,
+        retryDelay: 1000,
+        generation: 0
+    };
 
     async function fetchApiData1() {
         if (isFetchingApiData1 || document.hidden || !state.candles.length) return;
@@ -103,28 +104,158 @@
             });
 
             const res = await fetch(`/api/data1?${params}`, { cache: "no-store" });
-            if (!res.ok) {
-                throw new Error(`Signal data request failed (HTTP ${res.status})`);
-            }
+            if (!res.ok) return;
 
-            const payload = await res.json();
-            const currentParams = new URLSearchParams({
-                symbol: state.symbol,
-                market: state.market,
-                interval: state.interval,
-                fast: String(state.periods.fast),
-                slow: String(state.periods.slow),
-                signal: String(state.periods.signal),
-                rsiPeriod: String(state.periods.rsi)
-            });
-            if (params.toString() !== currentParams.toString()) return;
+            state.latestData = await res.json();
+            const payload = state.latestData;
+            const d = payload?.data || {}; // /api/data1-ийн data объект
+            const macd = d.macd || {};
+            const rsi = d.rsi || {};
+            const ohlc = d.ohlc || {};
+            const ch = rsi.cross_history || {};
 
-            const signals = payload?.data?.signals;
-            if (!Array.isArray(signals)) {
-                throw new Error("Signal data response is missing its signals list");
-            }
-            state.tradeSignals = signals;
-            draw();
+            // --- META ---
+            const apiSymbol = d.symbol;
+            const latestPrice = d.latest_price;
+            const apiTimestamp = d.timestamp;
+
+            // --- MACD VALUES ---
+            const latestMacdLine = macd.latest_macd_line;
+            const previousMacdLine = macd.previous_macd_line;
+            const previous2MacdLine = macd.previous_2_macd_line;
+            const previous3MacdLine = macd.previous_3_macd_line;
+            const previous4MacdLine = macd.previous_4_macd_line;
+
+            const latestMacdSignal = macd.latest_macd_signal;
+            const previousMacdSignal = macd.previous_macd_signal;
+            const previous2MacdSignal = macd.previous_2_macd_signal;
+            const previous3MacdSignal = macd.previous_3_macd_signal;
+            const previous4MacdSignal = macd.previous_4_macd_signal;
+
+            const latestMacdHistogram = macd.latest_macd_histogram;
+            const previousMacdHistogram = macd.previous_macd_histogram;
+            const previous2MacdHistogram = macd.previous_2_macd_histogram;
+            const previous3MacdHistogram = macd.previous_3_macd_histogram;
+            const previous4MacdHistogram = macd.previous_4_macd_histogram;
+
+            // --- MACD CROSS & STATE & TREND ---
+            const macdUpcross = macd.macd_upcross;
+            const macdDowncross = macd.macd_downcross;
+            const macdLineUp = macd.macd_line_up;
+            const macdLineDown = macd.macd_line_down;
+            const macdUp = macd.macd_up;
+            const macdDown = macd.macd_down;
+            const macdTrend = macd.macd_trend;
+
+            // --- MACD PEAKS & TROUGHS ---
+            const macdPeakValue = macd.macd_peak_value;
+            const macdPeakPrice = macd.macd_peak_price;
+            const macdPeakMaxprice = macd.macd_peak_maxprice;
+            const macdTroughValue = macd.macd_trough_value;
+            const macdTroughPrice = macd.macd_trough_price;
+            const macdTroughMinprice = macd.macd_trough_minprice;
+            const lastPeakValue = macd.last_peak_value;
+            const lastPeakPrice = macd.last_peak_price;
+            const lastPeakTime = macd.last_peak_time;
+            const lastTroughValue = macd.last_trough_value;
+            const lastTroughPrice = macd.last_trough_price;
+            const lastTroughTime = macd.last_trough_time;
+
+            // --- MACD AVERAGE & LIMITS ---
+            const macdMin = macd.macd_min;
+            const macdMax = macd.macd_max;
+            const macdAverage = macd.macd_average;
+            const macdUplimit = macd.macd_uplimit;
+            const macdDownlimit = macd.macd_downlimit;
+            const uplimitCrossLine = macd.uplimit_cross_line;
+            const downlimitCrossLine = macd.downlimit_cross_line;
+
+            // --- MACD INITIAL CROSSES ---
+            const macdInitialUpPrice = macd.macd_initial_up_price;
+            const macdInitialUpTime = macd.macd_initial_up_time;
+            const macdInitialDownPrice = macd.macd_initial_down_price;
+            const macdInitialDownTime = macd.macd_initial_down_time;
+            const signalInitialUpPrice = macd.signal_initial_up_price;
+            const signalInitialUpTime = macd.signal_initial_up_time;
+            const signalInitialDownPrice = macd.signal_initial_down_price;
+            const signalInitialDownTime = macd.signal_initial_down_time;
+
+            // --- CUMULATIVE WEIGHT ---
+            const latestBarWeight = macd.latest_bar_weight;
+            const cumulativeWeight = macd.cumulative_weight;
+            const cumulativeWeightFloat = macd.cumulative_weight_float;
+            const isPositive = macd.is_positive;
+            const isNegative = macd.is_negative;
+
+            // --- RSI VALUES & CROSS ---
+            const rsi0 = rsi.rsi0;
+            const rsi1 = rsi.rsi1;
+            const rsi2 = rsi.rsi2;
+            const rsi3 = rsi.rsi3;
+            const rsi30Up = rsi["30_up"];
+            const rsi70Up = rsi["70_up"];
+            const rsi30Down = rsi["30_down"];
+            const rsi70Down = rsi["70_down"];
+
+            // --- RSI CROSS HISTORY ---
+            const s30u = ch.s30u;
+            const s30uTime = ch.s30u_time;
+            const s30uPrev = ch.s30u_prev;
+            const s30uPrevTime = ch.s30u_prev_time;
+            const s30d = ch.s30d;
+            const s30dTime = ch.s30d_time;
+            const s30dPrev = ch.s30d_prev;
+            const s30dPrevTime = ch.s30d_prev_time;
+            const s70u = ch.s70u;
+            const s70uTime = ch.s70u_time;
+            const s70uPrev = ch.s70u_prev;
+            const s70uPrevTime = ch.s70u_prev_time;
+            const s70d = ch.s70d;
+            const s70dTime = ch.s70d_time;
+            const s70dPrev = ch.s70d_prev;
+            const s70dPrevTime = ch.s70d_prev_time;
+
+            // --- RSI STATUS, TREND & AVERAGE ---
+            const lastStatus = rsi.last_status;
+            const lastStatusTime = rsi.last_status_time;
+            const rsiTrend = rsi.trend;
+            const averageStatus = rsi.average_status;
+
+            // --- OHLC TRACKER ---
+            const candleOpen0 = ohlc.candle_open_0;
+            const candleHigh0 = ohlc.candle_high_0;
+            const candleLow0 = ohlc.candle_low_0;
+            const candleClose0 = ohlc.candle_close_0;
+            const candleOpen1 = ohlc.candle_open_1;
+            const candleHigh1 = ohlc.candle_high_1;
+            const candleLow1 = ohlc.candle_low_1;
+            const candleClose1 = ohlc.candle_close_1;
+            const candleOpen2 = ohlc.candle_open_2;
+            const candleHigh2 = ohlc.candle_high_2;
+            const candleLow2 = ohlc.candle_low_2;
+            const candleClose2 = ohlc.candle_close_2;
+            const candleOpen3 = ohlc.candle_open_3;
+            const candleHigh3 = ohlc.candle_high_3;
+            const candleLow3 = ohlc.candle_low_3;
+            const candleClose3 = ohlc.candle_close_3;
+            const minOpen = ohlc.min_open;
+            const maxOpen = ohlc.max_open;
+            const minClose = ohlc.min_close;
+            const maxClose = ohlc.max_close;
+            const maxHigh = ohlc.max_high;
+            const minLow = ohlc.min_low;
+            const openup = ohlc.openup;
+            const opendown = ohlc.opendown;
+            const openupLimit = ohlc.openup_limit;
+            const opendownLimit = ohlc.opendown_limit;
+
+            // === ЯГ ЭНДЭЭС ЭХЛЭЭД ӨӨРИЙН НӨХЦӨЛ / ЛОГИКОО БИЧНЭ ===
+            // if (lastStatus === "30U" && s30u !== null && candleClose0 > s30u) {
+            //     // энд өөрийн кодоо бичнэ
+            // }
+            // =========================================================
+
+            console.log("api/data1:", payload);
         } catch (err) {
             console.error("fetchApiData1 error:", err);
         } finally {
@@ -134,7 +265,10 @@
 
     const apiData1Timer = setInterval(fetchApiData1, LIVE_POLL_MS);
     fetchApiData1();
-    window.addEventListener("beforeunload", () => clearInterval(apiData1Timer));
+    window.addEventListener("beforeunload", () => {
+        clearInterval(apiData1Timer);
+        disconnectLiveStream();
+    });
 
     function bindPanelToggle(button, panel) {
         if (!button || !panel) return;
@@ -306,28 +440,6 @@
         canvas.setAttribute("aria-label", `${state.symbol} үнийн график`);
     }
 
-    function drawSignalMarker(signal, candle, x, lane, plotLeft, plotWidth, plotTop, mainHeight, priceToY) {
-        const style = SIGNAL_MARKER_STYLES[signal.type];
-        if (!style) return;
-
-        const candlePrice = style.below ? candle[3] : candle[2];
-        const markerOffset = 18 + lane * 16;
-        const markerY = priceToY(candlePrice) + (style.below ? markerOffset : -markerOffset);
-        const y = Math.max(plotTop + 9, Math.min(plotTop + mainHeight - 9, markerY));
-        ctx.font = "bold 9px Inter, Arial, sans-serif";
-        const labelWidth = ctx.measureText(style.label).width + 8;
-        const labelX = Math.max(
-            plotLeft,
-            Math.min(plotLeft + plotWidth - labelWidth, x - labelWidth / 2)
-        );
-        ctx.fillStyle = style.color;
-        ctx.fillRect(labelX, y - 8, labelWidth, 16);
-        ctx.fillStyle = "#080b10";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(style.label, labelX + labelWidth / 2, y);
-    }
-
     function parseCandles(rows) {
         if (!Array.isArray(rows)) throw new Error("Биржээс буруу өгөгдөл ирлээ.");
         return rows.map(row => {
@@ -399,6 +511,7 @@
             return;
         }
 
+        disconnectLiveStream();
         const chartChanged = symbol !== state.symbol ||
             marketInput.value !== state.market ||
             intervalInput.value !== state.interval;
@@ -409,7 +522,6 @@
 
         if (chartChanged) {
             state.candles = [];
-            state.tradeSignals = [];
             calculateIndicators();
             draw();
         }
@@ -449,9 +561,11 @@
             updateOhlc(state.candles[state.candles.length - 1]);
             setStatus(`${state.symbol} · ${state.market} · ${state.interval} · ${state.candles.length} лаа`, "live");
             draw();
+            connectLiveStream();
         } catch (error) {
             if (error.name === "AbortError" || requestId !== state.requestId) return;
             setStatus(`График ачаалж чадсангүй: ${error.message}`, "error");
+            if (state.candles.length) connectLiveStream();
             draw();
         } finally {
             if (requestId === state.requestId) {
@@ -462,50 +576,121 @@
         }
     }
 
-    async function pollLatest() {
-        if (state.loading || document.hidden || !state.candles.length) return;
-        const requestId = state.requestId;
-        const controller = new AbortController();
-        state.controller = controller;
-        state.loading = true;
+    function liveStreamUrl() {
+        const host = state.market === "futures"
+            ? "wss://fstream.binance.com/ws/"
+            : "wss://stream.binance.com:9443/ws/";
+        return `${host}${state.symbol.toLowerCase()}@kline_${state.interval}`;
+    }
 
-        try {
-            const response = await fetch(endpoint(2), {
-                cache: "no-store",
-                signal: controller.signal
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `HTTP ${response.status}`);
-            }
-            const updates = parseCandles(payload);
-            if (requestId !== state.requestId || !updates.length) return;
-
-            const lastTime = state.candles[state.candles.length - 1][0];
-            const added = updates.filter(candle => candle[0] > lastTime).length;
-            const merged = new Map(state.candles.map(candle => [candle[0], candle]));
-            updates.forEach(candle => merged.set(candle[0], candle));
-            state.candles = Array.from(merged.values()).sort((a, b) => a[0] - b[0]).slice(-HISTORY_LIMIT);
-            calculateIndicators();
-            if (state.offset > 0 && added) {
-                state.offset = Math.min(state.offset + added, Math.max(0, state.candles.length - state.visible));
-            }
-
-            if (state.offset === 0) {
-                updateOhlc(state.candles[state.candles.length - 1]);
-                setStatus(`${state.symbol} · ${state.market} · ${state.interval} · шинэчлэгдсэн ${new Date().toLocaleTimeString("mn-MN")}`, "live");
-            }
-            draw();
-        } catch (error) {
-            if (error.name !== "AbortError" && requestId === state.requestId) {
-                setStatus(`Шинэчлэхэд алдаа гарлаа: ${error.message}`, "error");
-            }
-        } finally {
-            if (requestId === state.requestId) {
-                state.loading = false;
-                state.controller = null;
-            }
+    function disconnectLiveStream() {
+        liveStream.generation += 1;
+        window.clearTimeout(liveStream.retryTimer);
+        liveStream.retryTimer = null;
+        liveStream.retryDelay = 1000;
+        const socket = liveStream.socket;
+        liveStream.socket = null;
+        if (socket && socket.readyState < WebSocket.CLOSING) {
+            socket.close(1000, "Chart settings changed");
         }
+    }
+
+    function connectLiveStream() {
+        disconnectLiveStream();
+        openLiveStream(liveStream.generation);
+    }
+
+    function scheduleLiveReconnect(generation) {
+        if (generation !== liveStream.generation) return;
+        setStatus(`${state.symbol} · ${state.market} · ${state.interval} · WebSocket тасарлаа, дахин холбож байна...`, "error");
+        const delay = liveStream.retryDelay;
+        liveStream.retryDelay = Math.min(liveStream.retryDelay * 2, 30000);
+        liveStream.retryTimer = window.setTimeout(() => {
+            liveStream.retryTimer = null;
+            if (generation === liveStream.generation) openLiveStream(generation);
+        }, delay);
+    }
+
+    function openLiveStream(generation) {
+        if (generation !== liveStream.generation || !state.candles.length) return;
+
+        let socket;
+        try {
+            socket = new WebSocket(liveStreamUrl());
+        } catch (error) {
+            console.error("Could not open Binance WebSocket:", error);
+            scheduleLiveReconnect(generation);
+            return;
+        }
+        liveStream.socket = socket;
+
+        socket.addEventListener("open", () => {
+            if (generation !== liveStream.generation) {
+                socket.close(1000, "Stale chart stream");
+                return;
+            }
+            liveStream.retryDelay = 1000;
+            setStatus(`${state.symbol} · ${state.market} · ${state.interval} · WebSocket live`, "live");
+        });
+
+        socket.addEventListener("message", event => {
+            try {
+                if (generation !== liveStream.generation) return;
+                const message = JSON.parse(event.data);
+                const kline = message?.k;
+                if (message?.e !== "kline" || !kline) return;
+                const candle = [
+                    Number(kline.t),
+                    Number(kline.o),
+                    Number(kline.h),
+                    Number(kline.l),
+                    Number(kline.c),
+                    Number(kline.v)
+                ];
+                if (!candle.every(Number.isFinite)) {
+                    throw new Error("Binance WebSocket лааны өгөгдөл буруу байна.");
+                }
+
+                const lastIndex = state.candles.length - 1;
+                const lastTime = state.candles[lastIndex][0];
+                if (candle[0] < lastTime) return;
+                const added = candle[0] > lastTime;
+                if (added) {
+                    state.candles.push(candle);
+                    if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+                } else {
+                    state.candles[lastIndex] = candle;
+                }
+                if (state.offset > 0 && added) {
+                    state.offset = Math.min(state.offset + 1, Math.max(0, state.candles.length - state.visible));
+                }
+
+                if (!liveRenderScheduled) {
+                    liveRenderScheduled = true;
+                    window.requestAnimationFrame(() => {
+                        liveRenderScheduled = false;
+                        calculateIndicators();
+                        if (state.offset === 0) updateOhlc(state.candles[state.candles.length - 1]);
+                        draw();
+                    });
+                }
+            } catch (error) {
+                console.error("Binance WebSocket message error:", error);
+            }
+        });
+
+        socket.addEventListener("error", event => {
+            console.error("Binance WebSocket error:", event);
+        });
+
+        socket.addEventListener("close", event => {
+            if (liveStream.socket === socket) liveStream.socket = null;
+            if (generation !== liveStream.generation) return;
+            scheduleLiveReconnect(generation);
+            if (event.code !== 1000) {
+                console.warn("Binance WebSocket closed:", event.code, event.reason);
+            }
+        });
     }
 
 
@@ -679,33 +864,6 @@
         ctx.fillStyle = "#080b10";
         ctx.textBaseline = "middle";
         ctx.fillText(formatPrice(latest), plotLeft + plotWidth + 5, latestY);
-
-        const signalsByTimestamp = new Map(
-            state.tradeSignals.map(signal => [Number(signal.timestamp), signal])
-        );
-        const signalLanes = { above: [], below: [] };
-        candles.forEach((candle, index) => {
-            const signal = signalsByTimestamp.get(candle[0]);
-            if (signal) {
-                const x = plotLeft + (index + 0.5) * barWidth;
-                const style = SIGNAL_MARKER_STYLES[signal.type];
-                if (!style) return;
-                ctx.font = "bold 9px Inter, Arial, sans-serif";
-                const labelWidth = ctx.measureText(style.label).width + 8;
-                const labelLeft = Math.max(
-                    plotLeft,
-                    Math.min(plotLeft + plotWidth - labelWidth, x - labelWidth / 2)
-                );
-                const lanes = style.below ? signalLanes.below : signalLanes.above;
-                let lane = 0;
-                while (lanes[lane] !== undefined && labelLeft < lanes[lane] + 4) lane++;
-                lanes[lane] = labelLeft + labelWidth;
-                drawSignalMarker(
-                    signal, candle, x, lane, plotLeft, plotWidth,
-                    plotTop, mainHeight, priceToY
-                );
-            }
-        });
 
         const hover = state.hover;
         const insideChart = hover && hover.y >= plotTop && hover.y <= chartBottom;
@@ -933,7 +1091,6 @@
             return;
         }
         state.periods = periods;
-        state.tradeSignals = [];
         calculateIndicators();
         draw();
         setStatus(`${state.symbol} · ${state.market} · ${state.interval} · indicator шинэчлэгдлээ`, "live");
@@ -954,7 +1111,6 @@
 
     chartControls.ticker?.load?.(marketInput.value);
     loadHistory();
-    window.setInterval(pollLatest, LIVE_POLL_MS);
     updateCountdown();
     window.setInterval(updateCountdown, 1000);
 })();
