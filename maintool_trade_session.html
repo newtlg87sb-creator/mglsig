@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070a0f">
+    <meta name="description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/maintool_trade_session.html">
+    <title>Арилжааны Session ба Killzone цаг | Улаанбаатар | MGL Signal</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Арилжааны Session ба Killzone цаг | MGL Signal">
+    <meta property="og:description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+    <meta property="og:url" content="https://mglsignal.com/maintool_trade_session.html">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Арилжааны Session ба Killzone цаг | MGL Signal">
+    <meta name="twitter:description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <link rel="stylesheet" href="/static/calculators.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Арилжааны Session ба Killzone цаг | MGL Signal",
+        "url": "https://mglsignal.com/maintool_trade_session.html",
+        "description": "Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.",
+        "isPartOf": { "@type": "WebSite", "name": "MGL Signal", "url": "https://mglsignal.com/" }
+    }
+    </script>
+</head>
+<body class="calc-body" data-calculator="sessions">
+    <script src="/static/js/header.js"></script>
+    <main class="calc-page">
+        <header class="calc-hero">
+            <div class="calc-hero-copy">
+                <p class="calc-kicker" data-i18n="session-kicker">Forex market hours · DST aware</p>
+                <h1 data-i18n="session-title">Арилжааны Session ба Killzone</h1>
+                <p class="calc-lead" data-i18n="session-lead">Гол Forex session-уудын орон нутгийн цаг болон Улаанбаатарын UTC+8 цагийг харьцуулж, Нью-Йоркийн цагт суурилсан killzone цонхыг дагаарай.</p>
+            </div>
+            <div class="session-clock" aria-live="polite">
+                <span data-i18n="session-clock-label">Улаанбаатарын одоогийн цаг</span>
+                <strong id="ub-clock">—</strong>
+            </div>
+        </header>
+
+        <section class="calc-panel" aria-labelledby="sessions-heading">
+            <div class="calc-panel-heading">
+                <div>
+                    <h2 id="sessions-heading" data-i18n="session-market-heading">Дэлхийн Forex session-ууд</h2>
+                    <p data-i18n="session-market-desc">Стандарт бүсийн цаг. Лондон, Нью-Йоркийн UBT цаг зуны/өвлийн цагийн өөрчлөлтөөр дагаж шинэчлэгдэнэ.</p>
+                </div>
+                <span id="forex-market-status" class="session-state" aria-live="polite" data-i18n="session-calculating">Цаг тооцоолж байна…</span>
+            </div>
+            <div class="session-grid">
+                <article class="session-card">
+                    <h3 data-i18n="session-sydney">Сидней</h3>
+                    <p class="session-region" data-i18n="session-local-time-sydney">Australia/Sydney · орон нутгийн цаг</p>
+                    <div class="session-local">07:00–16:00</div>
+                    <div id="session-sydney-ubt" class="session-ubt">—</div>
+                    <span id="session-sydney-status" class="session-state" aria-live="polite">—</span>
+                </article>
+                <article class="session-card">
+                    <h3 data-i18n="session-tokyo">Токио</h3>
+                    <p class="session-region" data-i18n="session-local-time-tokyo">Asia/Tokyo · орон нутгийн цаг</p>
+                    <div class="session-local">09:00–18:00</div>
+                    <div id="session-tokyo-ubt" class="session-ubt">—</div>
+                    <span id="session-tokyo-status" class="session-state" aria-live="polite">—</span>
+                </article>
+                <article class="session-card">
+                    <h3 data-i18n="session-london">Лондон</h3>
+                    <p class="session-region" data-i18n="session-local-time-london">Europe/London · орон нутгийн цаг</p>
+                    <div class="session-local">08:00–17:00</div>
+                    <div id="session-london-ubt" class="session-ubt">—</div>
+                    <span id="session-london-status" class="session-state" aria-live="polite">—</span>
+                </article>
+                <article class="session-card">
+                    <h3 data-i18n="session-new-york">Нью-Йорк</h3>
+                    <p class="session-region" data-i18n="session-local-time-new-york">America/New_York · орон нутгийн цаг</p>
+                    <div class="session-local">08:00–17:00</div>
+                    <div id="session-new-york-ubt" class="session-ubt">—</div>
+                    <span id="session-new-york-status" class="session-state" aria-live="polite">—</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="calc-section" aria-labelledby="killzones-heading">
+            <div class="calc-panel-heading">
+                <div>
+                    <h2 id="killzones-heading" data-i18n="killzone-heading">ICT Killzone цагийн цонх</h2>
+                    <p data-i18n="killzone-desc">Нью-Йоркийн орон нутгийн цагаас Улаанбаатарын цаг руу хөрвүүлэв.</p>
+                </div>
+            </div>
+            <div class="killzone-grid">
+                <article class="session-card">
+                    <h3 data-i18n="killzone-asia">Asia Killzone</h3>
+                    <p class="session-region" data-i18n="killzone-asia-time">20:00–00:00 · Нью-Йорк</p>
+                    <div id="killzone-asia-ubt" class="session-ubt">—</div>
+                    <span id="killzone-asia-status" class="session-state" aria-live="polite">—</span>
+                </article>
+                <article class="session-card">
+                    <h3 data-i18n="killzone-london">London Killzone</h3>
+                    <p class="session-region" data-i18n="killzone-london-time">02:00–05:00 · Нью-Йорк</p>
+                    <div id="killzone-london-ubt" class="session-ubt">—</div>
+                    <span id="killzone-london-status" class="session-state" aria-live="polite">—</span>
+                </article>
+                <article class="session-card">
+                    <h3 data-i18n="killzone-new-york">New York Killzone</h3>
+                    <p class="session-region" data-i18n="killzone-new-york-time">07:00–10:00 · Нью-Йорк</p>
+                    <div id="killzone-new-york-ubt" class="session-ubt">—</div>
+                    <span id="killzone-new-york-status" class="session-state" aria-live="polite">—</span>
+                </article>
+            </div>
+        </section>
+
+        <p class="session-note" data-i18n="session-note">Цагууд нь нийтлэг Forex session болон ICT killzone жишиг хуваарь; брокер, баярын өдөр болон эх сурвалжаас шалтгаалан зөрж болно. Killzone нь арилжааны сигнал биш. Крипто зах зээл 24/7 ажилладаг.</p>
+        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
+            <a href="/maintool_psize_lotcal.html" data-i18n="link-position">Position size / lot тооцоолуур</a>
+            <a href="/maintool_liq_price_cal.html" data-i18n="link-liquidation">Liquidation тооцоолуур</a>
+            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
+        </nav>
+    </main>
+    <script src="/static/js/market-calculators.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

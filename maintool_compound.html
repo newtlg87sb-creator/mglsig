@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070a0f">
+    <meta name="description" content="Өдөр тутмын эсвэл долоо хоногийн 2–5% нийлмэл өсөлтөөр дансны үлдэгдэл, ашгийн зорилгыг 3, 6, 12 сарын хугацаанд тооцоолоорой.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/maintool_compound.html">
+    <title>Compound Growth Planner | Өдрийн ашиг, дансны өсөлт | MGL Signal</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Compound Growth Planner | MGL Signal">
+    <meta property="og:description" content="Өдөр тутмын эсвэл долоо хоногийн 2–5% нийлмэл өсөлтөөр дансны үлдэгдэл, ашгийн зорилгыг 3, 6, 12 сарын хугацаанд тооцоолоорой.">
+    <meta property="og:url" content="https://mglsignal.com/maintool_compound.html">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Compound Growth Planner | MGL Signal">
+    <meta name="twitter:description" content="Өдөр тутмын эсвэл долоо хоногийн 2–5% нийлмэл өсөлтөөр дансны үлдэгдэл, ашгийн зорилгыг 3, 6, 12 сарын хугацаанд тооцоолоорой.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <link rel="stylesheet" href="/static/calculators.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Compound Growth Planner | MGL Signal",
+        "url": "https://mglsignal.com/maintool_compound.html",
+        "description": "Өдөр тутмын эсвэл долоо хоногийн 2–5% нийлмэл өсөлтөөр дансны үлдэгдэл, ашгийн зорилгыг 3, 6, 12 сарын хугацаанд тооцоолоорой.",
+        "isPartOf": { "@type": "WebSite", "name": "MGL Signal", "url": "https://mglsignal.com/" }
+    }
+    </script>
+</head>
+<body class="calc-body" data-calculator="compound-growth">
+    <script src="/static/js/header.js"></script>
+    <main class="calc-page">
+        <header class="calc-hero">
+            <div class="calc-hero-copy">
+                <p class="calc-kicker" data-i18n="compound-kicker">Compound growth · Scenario planner</p>
+                <h1 data-i18n="compound-title">Compound Growth Planner</h1>
+                <p class="calc-lead" data-i18n="compound-lead">Эхлэх дансны үлдэгдэл, өдөр тутмын эсвэл долоо хоногийн өсөлтийн хувийг сонгоод 2–5%-ийн хувилбаруудыг 3, 6, 12 сарын хугацаанд харьцуулна.</p>
+            </div>
+            <span class="calc-hero-badge"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> <span data-i18n="compound-badge">Үнэгүй төлөвлөгч</span></span>
+        </header>
+
+        <div class="calc-layout">
+            <section class="calc-panel" aria-labelledby="compound-input-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="compound-input-heading" data-i18n="compound-input-title">Төлөвлөгөөний оролт</h2>
+                        <p data-i18n="compound-input-desc">Ашгийг үе бүрд дансандаа нэмж тооцох хувилбараа сонгоно уу.</p>
+                    </div>
+                </div>
+                <form id="compound-form" class="calc-fields">
+                    <div class="calc-field">
+                        <label for="compound-balance" data-i18n="common-balance">Эхлэх дансны үлдэгдэл</label>
+                        <input id="compound-balance" type="number" min="0.01" step="any" value="1000" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="compound-currency" data-i18n="common-currency-code">Валютын код</label>
+                        <input id="compound-currency" type="text" value="USD" maxlength="6" autocomplete="off" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="compound-frequency" data-i18n="compound-frequency-label">Өсөлтийн давтамж</label>
+                        <select id="compound-frequency">
+                            <option value="daily" data-i18n="compound-daily-option">Өдөр бүр · жилд 252 trading day</option>
+                            <option value="weekly" data-i18n="compound-weekly-option">Долоо хоног бүр · жилд 52 долоо хоног</option>
+                        </select>
+                    </div>
+                    <div class="calc-field">
+                        <label for="compound-rate" data-i18n="compound-rate-label">Нэг үеийн зорилтот өсөлт</label>
+                        <select id="compound-rate">
+                            <option value="2">2%</option>
+                            <option value="3">3%</option>
+                            <option value="4">4%</option>
+                            <option value="5">5%</option>
+                        </select>
+                        <small data-i18n="compound-rate-help">Хүснэгтэд 2%, 3%, 4%, 5%-ийн бүх хувилбар харагдана.</small>
+                    </div>
+                    <div class="calc-actions">
+                        <button class="calc-button calc-button-primary" type="submit" data-i18n="common-calculate">Тооцоолох</button>
+                        <button class="calc-button calc-button-secondary" type="reset" data-i18n="common-reset-default">Анхны утга</button>
+                    </div>
+                </form>
+                <p id="compound-status" class="calc-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="calc-panel" aria-labelledby="compound-target-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="compound-target-heading" data-i18n="compound-target-heading">Нэг үеийн зорилт</h2>
+                        <p id="compound-period-label">Өдрийн өсөлтийн хувилбар</p>
+                    </div>
+                </div>
+                <div class="calc-result-highlight">
+                    <span class="calc-result-label" data-i18n="compound-target-profit-label">Сонгосон хувийн зорилтот ашиг</span>
+                    <strong id="compound-target-profit" class="calc-result-value">—</strong>
+                </div>
+                <div class="calc-metrics">
+                    <div class="calc-metric">
+                        <span data-i18n="compound-next-balance-label">Нэг үеийн дараах үлдэгдэл</span>
+                        <strong id="compound-next-balance">—</strong>
+                    </div>
+                    <div class="calc-metric">
+                        <span data-i18n="compound-period-basis-label">Тооцооны хугацааны суурь</span>
+                        <strong id="compound-period-basis">—</strong>
+                    </div>
+                </div>
+                <p class="calc-note" data-i18n="compound-note">Ашгийг үе бүрд бүрэн дахин хөрөнгө оруулсан, өсөлт тогтмол гэсэн математикийн таамаглал.</p>
+            </section>
+        </div>
+
+        <section class="calc-panel compound-table-panel" aria-labelledby="compound-table-heading">
+            <div class="calc-panel-heading">
+                <div>
+                    <h2 id="compound-table-heading" data-i18n="compound-table-title">Өсөлтийн хувилбарууд</h2>
+                    <p data-i18n="compound-table-desc">Нүд бүрт хугацааны эцсийн үлдэгдэл болон эхлэх данснаас нэмэгдэх ашгийг харуулна.</p>
+                </div>
+            </div>
+            <div class="compound-table-wrap" role="region" aria-label="Нийлмэл өсөлтийн үр дүнгийн хүснэгт" data-i18n-aria-label="compound-table-aria" tabindex="0">
+                <table class="compound-table">
+                    <thead>
+                        <tr>
+                            <th scope="col" data-i18n="compound-column-rate">Нэг үеийн өсөлт</th>
+                            <th scope="col" data-i18n="compound-column-3m">3 сар</th>
+                            <th scope="col" data-i18n="compound-column-6m">6 сар</th>
+                            <th scope="col" data-i18n="compound-column-12m">12 сар</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compound-results">
+                        <tr><th scope="row">—</th><td>—</td><td>—</td><td>—</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="session-note" data-i18n="compound-assumptions">Өдөр бүрийн тооцоонд сард 21 trading day (жилд 252), долоо хоногийн тооцоонд жилд 52 үе гэж үзнэ. Амралтын өдөр, алдагдал, шимтгэл, татвар болон мөнгө таталтыг тооцоогүй.</p>
+        </section>
+
+        <aside class="calc-disclaimer" data-i18n="compound-disclaimer">Энэ хүснэгт нь тогтмол өдөр тутмын/долоо хоногийн ашиг амласан хэрэг биш, зөвхөн нөхцөлт нийлмэл өсөлтийн жишээ юм. Бодит арилжаанд алдагдал гарч, бүх хөрөнгөө алдах эрсдэлтэй; арилжааны зөвлөгөө биш.</aside>
+        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
+            <a href="/maintool_psize_lotcal.html" data-i18n="link-position">Position size тооцоолуур</a>
+            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
+            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
+        </nav>
+    </main>
+    <script src="/static/js/market-calculators.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

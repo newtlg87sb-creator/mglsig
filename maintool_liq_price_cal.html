@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070a0f">
+    <meta name="description" content="USDT Futures ликвидацийн үнэ тооцоолуурт entry, чиглэл, leverage, maintenance margin болон нэмэлт collateral оруулж ойролцоо түвшнээ гаргаарай.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/maintool_liq_price_cal.html">
+    <title>Futures Liquidation Price Calculator | MGL Signal</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Futures Liquidation Price Calculator | MGL Signal">
+    <meta property="og:description" content="USDT Futures ликвидацийн үнэ тооцоолуурт entry, чиглэл, leverage, maintenance margin болон нэмэлт collateral оруулж ойролцоо түвшнээ гаргаарай.">
+    <meta property="og:url" content="https://mglsignal.com/maintool_liq_price_cal.html">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Futures Liquidation Price Calculator | MGL Signal">
+    <meta name="twitter:description" content="USDT Futures ликвидацийн үнэ тооцоолуурт entry, чиглэл, leverage, maintenance margin болон нэмэлт collateral оруулж ойролцоо түвшнээ гаргаарай.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <link rel="stylesheet" href="/static/calculators.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Futures Liquidation Price Calculator | MGL Signal",
+        "url": "https://mglsignal.com/maintool_liq_price_cal.html",
+        "description": "USDT Futures ликвидацийн үнэ тооцоолуурт entry, чиглэл, leverage, maintenance margin болон нэмэлт collateral оруулж ойролцоо түвшнээ гаргаарай.",
+        "isPartOf": { "@type": "WebSite", "name": "MGL Signal", "url": "https://mglsignal.com/" }
+    }
+    </script>
+</head>
+<body class="calc-body" data-calculator="liquidation">
+    <script src="/static/js/header.js"></script>
+    <main class="calc-page">
+        <header class="calc-hero">
+            <div class="calc-hero-copy">
+                <p class="calc-kicker" data-i18n="liq-kicker">USDT linear · Isolated estimate</p>
+                <h1 data-i18n="liq-title">Futures Liquidation Price</h1>
+                <p class="calc-lead" data-i18n="liq-lead">Entry, position notional, хөшүүрэг, maintenance margin болон нэмэлт collateral-аас үндэслэн liquidation түвшнийг ойролцоогоор бодно.</p>
+            </div>
+            <span class="calc-hero-badge"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <span data-i18n="liq-badge">Estimate only</span></span>
+        </header>
+
+        <div class="calc-layout">
+            <section class="calc-panel" aria-labelledby="liquidation-input-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="liquidation-input-heading" data-i18n="liq-input-title">Position-ийн параметр</h2>
+                        <p data-i18n="liq-input-desc">Isolated, linear USDT Futures-ийн загвараар тооцно.</p>
+                    </div>
+                </div>
+                <form id="liquidation-form" class="calc-fields">
+                    <div class="calc-field">
+                        <label for="liquidation-side" data-i18n="common-direction">Position чиглэл</label>
+                        <select id="liquidation-side">
+                            <option value="long" data-i18n="common-long">Long</option>
+                            <option value="short" data-i18n="common-short">Short</option>
+                        </select>
+                    </div>
+                    <div class="calc-field">
+                        <label for="liquidation-entry" data-i18n="liq-entry-label">Entry price (USDT)</label>
+                        <input id="liquidation-entry" type="number" min="0" step="any" placeholder="Жишээ: 65000" data-i18n-placeholder="liq-entry-placeholder" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="liquidation-notional" data-i18n="liq-notional-label">Position notional (USDT)</label>
+                        <input id="liquidation-notional" type="number" min="0" step="any" value="1000" required>
+                        <small data-i18n="liq-notional-help">Position-ийн нийт хэмжээ; margin-ийн хэмжээтэй андуурч болохгүй.</small>
+                    </div>
+                    <div class="calc-field">
+                        <label for="liquidation-leverage" data-i18n="liq-leverage-label">Хөшүүрэг (x)</label>
+                        <input id="liquidation-leverage" type="number" min="1" max="1000" step="any" value="10" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="liquidation-mmr" data-i18n="liq-mmr-label">Maintenance margin rate (%)</label>
+                        <input id="liquidation-mmr" type="number" min="0" max="99.99" step="any" value="0.5" required>
+                        <small data-i18n="liq-mmr-help">Бирж болон position tier-ээс хамаарч өөр; биржийн хүснэгтээс шалгаж өөрчилнө.</small>
+                    </div>
+                    <div class="calc-field calc-field-wide">
+                        <label for="liquidation-extra-margin" data-i18n="liq-extra-label">Нэмэлт isolated margin (USDT)</label>
+                        <input id="liquidation-extra-margin" type="number" min="0" step="any" value="0" required>
+                        <small data-i18n="liq-extra-help">Position-д нэмсэн collateral. Cross margin-ийн бусад хөрөнгийг энэ тооцоонд оруулахгүй.</small>
+                    </div>
+                    <div class="calc-actions">
+                        <button class="calc-button calc-button-primary" type="submit" data-i18n="liq-calculate">Liquidation үнийг бодох</button>
+                        <button class="calc-button calc-button-secondary" type="reset" data-i18n="common-reset">Цэвэрлэх</button>
+                    </div>
+                </form>
+                <p id="liquidation-status" class="calc-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="calc-panel" aria-labelledby="liquidation-result-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="liquidation-result-heading" data-i18n="liq-result-heading">Ойролцоо түвшин</h2>
+                        <p data-i18n="liq-result-desc">Биржийн бодит liquidation price-ийг баталгаажуулахгүй.</p>
+                    </div>
+                </div>
+                <div class="calc-result-highlight">
+                    <span class="calc-result-label" data-i18n="liq-price-label">Тооцоолсон liquidation price</span>
+                    <strong id="liquidation-price" class="calc-result-value">—</strong>
+                </div>
+                <div class="calc-metrics">
+                    <div class="calc-metric"><span data-i18n="liq-distance-label">Entry-ээс эсрэг чиглэлд</span><strong id="liquidation-distance">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="liq-quantity-label">Тооцоолсон quantity</span><strong id="liquidation-quantity">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="liq-margin-label">Initial margin + нэмэлт margin</span><strong id="liquidation-initial-margin">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="liq-maintenance-label">Түвшин дээрх maintenance margin</span><strong id="liquidation-maintenance">—</strong></div>
+                </div>
+                <p class="calc-note" data-i18n="liq-note">Өндөр хөшүүрэг, нэмэлт margin, maintenance rate болон position notional нь үр дүнд нөлөөлнө. Тооцоолуурт зах зээлийн үнэ татахгүй.</p>
+                <details class="calc-details">
+                    <summary data-i18n="liq-details-title">Загварын томьёо ба хязгаарлалт</summary>
+                    <p data-i18n="liq-details">Quantity = notional ÷ entry. Long: (notional − initial margin) ÷ [quantity × (1 − MMR)]. Short: (notional + initial margin) ÷ [quantity × (1 + MMR)]. Биржийн maintenance tier, mark price, fee, funding болон cross-margin тооцоог орхисон.</p>
+                </details>
+            </section>
+        </div>
+
+        <aside class="calc-disclaimer" data-i18n="liq-disclaimer">Энэ бол сургалт, тооцооллын зориулалттай ойролцоо загвар болохоос арилжааны зөвлөгөө биш. Бирж бүрийн liquidation арга, maintenance tier болон шимтгэл өөр байдаг тул бодит position-ийн түвшнийг бирж дээрээс шалгана уу.</aside>
+        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
+            <a href="/maintool_psize_lotcal.html" data-i18n="link-position">Position size / lot тооцоолуур</a>
+            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
+            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
+        </nav>
+    </main>
+    <script src="/static/js/market-calculators.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

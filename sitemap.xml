@@ -107,6 +107,26 @@
     <lastmod>2026-12-10</lastmod>
     <priority>0.5</priority>
   </url>
+  <url>
+    <loc>https://mglsignal.com/maintool_psize_lotcal.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mglsignal.com/maintool_liq_price_cal.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mglsignal.com/maintool_trade_session.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mglsignal.com/maintool_compound.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.6</priority>
+  </url>
 
   <!-- Knowledge pages -->
   <url>
@@ -116,11 +136,6 @@
   </url>
   <url>
     <loc>https://mglsignal.com/know_cybersecurity.html</loc>
-    <lastmod>2026-12-10</lastmod>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://mglsignal.com/know_deposit_usdt_bep20.html</loc>
     <lastmod>2026-12-10</lastmod>
     <priority>0.4</priority>
   </url>

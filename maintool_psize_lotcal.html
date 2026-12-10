@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070a0f">
+    <meta name="description" content="XAUUSD лот болон USDT Futures-ийн position size тооцоолуураар дансны эрсдэл, stop-loss зай, боломжит хэмжээ, арилжааны margin-аа тооцоолоорой.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/maintool_psize_lotcal.html">
+    <title>Position Size ба Lot Calculator | XAUUSD, USDT Futures | MGL Signal</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Position Size ба Lot Calculator | MGL Signal">
+    <meta property="og:description" content="XAUUSD лот болон USDT Futures-ийн position size тооцоолуураар дансны эрсдэл, stop-loss зай, боломжит хэмжээ, арилжааны margin-аа тооцоолоорой.">
+    <meta property="og:url" content="https://mglsignal.com/maintool_psize_lotcal.html">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Position Size ба Lot Calculator | MGL Signal">
+    <meta name="twitter:description" content="XAUUSD лот болон USDT Futures-ийн position size тооцоолуураар дансны эрсдэл, stop-loss зай, боломжит хэмжээ, арилжааны margin-аа тооцоолоорой.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <link rel="stylesheet" href="/static/calculators.css">
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Position Size ба Lot Calculator | MGL Signal",
+        "url": "https://mglsignal.com/maintool_psize_lotcal.html",
+        "description": "XAUUSD лот болон USDT Futures-ийн position size тооцоолуураар дансны эрсдэл, stop-loss зай, боломжит хэмжээ, арилжааны margin-аа тооцоолоорой.",
+        "isPartOf": { "@type": "WebSite", "name": "MGL Signal", "url": "https://mglsignal.com/" }
+    }
+    </script>
+</head>
+<body class="calc-body" data-calculator="position-size">
+    <script src="/static/js/header.js"></script>
+    <main class="calc-page">
+        <header class="calc-hero">
+            <div class="calc-hero-copy">
+                <p class="calc-kicker" data-i18n="pos-kicker">Risk sizing · Manual inputs</p>
+                <h1 data-i18n="pos-title">Position Size ба Lot Calculator</h1>
+                <p class="calc-lead" data-i18n="pos-lead">Stop-loss хүртэлх зай болон таны сонгосон эрсдэлийн хувиар USDT Futures-ийн quantity эсвэл Forex/XAUUSD-ийн lot хэмжээг тооцно.</p>
+            </div>
+            <span class="calc-hero-badge"><i class="fa-solid fa-calculator" aria-hidden="true"></i> <span data-i18n="common-free">Үнэгүй тооцоолуур</span></span>
+        </header>
+
+        <div class="calc-layout">
+            <section class="calc-panel" aria-labelledby="position-input-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="position-input-heading" data-i18n="pos-input-title">Оролтын мэдээлэл</h2>
+                        <p data-i18n="pos-input-desc">Өөрийн данс, entry болон stop-loss утгыг оруулна уу.</p>
+                    </div>
+                </div>
+                <form id="position-form" class="calc-fields">
+                    <div class="calc-field calc-field-wide">
+                        <label for="position-mode" data-i18n="pos-mode-label">Зах зээлийн тооцоолол</label>
+                        <select id="position-mode">
+                            <option value="linear" data-i18n="pos-mode-linear">USDT Futures · Linear</option>
+                            <option value="lots" data-i18n="pos-mode-lots">Forex / XAUUSD · Standard lot</option>
+                        </select>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-symbol" data-i18n="pos-symbol-label">Хос / хөрөнгийн нэр</label>
+                        <input id="position-symbol" type="text" value="BTCUSDT" maxlength="24" autocomplete="off">
+                        <small data-i18n="pos-symbol-help">Зөвхөн үр дүнгийн тайлбарт ашиглана; үнэ автоматаар татахгүй.</small>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-side" data-i18n="common-direction">Чиглэл</label>
+                        <select id="position-side">
+                            <option value="long" data-i18n="common-long">Long</option>
+                            <option value="short" data-i18n="common-short">Short</option>
+                        </select>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-balance" data-i18n="common-balance">Дансны үлдэгдэл</label>
+                        <input id="position-balance" type="number" min="0.01" step="any" value="1000" required>
+                        <small id="position-balance-help" data-i18n="pos-balance-help">USDT Futures-д USDT, Forex / XAUUSD-д дансны валютаар оруулна.</small>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-risk-percent" data-i18n="pos-risk-label">Эрсдэлийн хувь (%)</label>
+                        <input id="position-risk-percent" type="number" min="0.01" max="100" step="any" value="1" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-entry" data-i18n="common-entry">Орох үнэ</label>
+                        <input id="position-entry" type="number" min="0" step="any" placeholder="Жишээ: 65000" data-i18n-placeholder="pos-entry-placeholder" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-stop" data-i18n="pos-stop-label">Stop-loss үнэ</label>
+                        <input id="position-stop" type="number" min="0" step="any" placeholder="Жишээ: 64000" data-i18n-placeholder="pos-stop-placeholder" required>
+                    </div>
+                    <div class="calc-field">
+                        <label for="position-leverage" data-i18n="pos-leverage-label">Хөшүүрэг (margin estimate)</label>
+                        <input id="position-leverage" type="number" min="1" max="1000" step="any" value="5" required>
+                    </div>
+                    <div id="contract-fields" class="calc-fields calc-field-wide" hidden>
+                        <div class="calc-field">
+                            <label for="position-contract-size" data-i18n="pos-contract-label">Нэг standard lot-ын хэмжээ</label>
+                            <input id="position-contract-size" type="number" min="0.00000001" step="any" value="100000">
+                            <small data-i18n="pos-contract-help">Forex-д түгээмэл жишээ: 100,000 нэгж; XAUUSD-д брокерын нөхцөлийг шалган өөрчилнө үү.</small>
+                        </div>
+                        <div class="calc-field">
+                            <label for="position-quote-rate" data-i18n="pos-quote-label">Quote → дансны валютын ханш</label>
+                            <input id="position-quote-rate" type="number" min="0.00000001" step="any" value="1">
+                            <small data-i18n="pos-quote-help">Quote валютын 1 нэгж дансны хэдэн валюттай тэнцэхийг оруулна. USD данс, XAUUSD-д ихэвчлэн 1.</small>
+                        </div>
+                        <div class="calc-field calc-field-wide">
+                            <label for="position-currency" data-i18n="common-currency">Дансны валютын код</label>
+                            <input id="position-currency" type="text" value="USD" maxlength="6" autocomplete="off">
+                        </div>
+                    </div>
+                    <div class="calc-actions">
+                        <button class="calc-button calc-button-primary" type="submit" data-i18n="pos-calculate">Хэмжээг тооцоолох</button>
+                        <button class="calc-button calc-button-secondary" type="reset" data-i18n="common-reset">Цэвэрлэх</button>
+                    </div>
+                </form>
+                <p id="position-status" class="calc-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="calc-panel" aria-labelledby="position-result-heading">
+                <div class="calc-panel-heading">
+                    <div>
+                        <h2 id="position-result-heading" data-i18n="common-result-heading">Тооцооллын үр дүн</h2>
+                        <p data-i18n="pos-result-desc">Энэ нь оролтуудаас гаргасан математик estimate юм.</p>
+                    </div>
+                </div>
+                <div class="calc-result-highlight">
+                    <span class="calc-result-label" data-i18n="pos-size-label">Position size</span>
+                    <strong id="position-size" class="calc-result-value">—</strong>
+                </div>
+                <div class="calc-metrics">
+                    <div class="calc-metric"><span data-i18n="pos-distance-label">Stop хүртэлх үнэний зай</span><strong id="position-distance">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="pos-risk-result-label">Дансны тооцоолсон эрсдэл</span><strong id="position-risk">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="pos-notional-label">Position notional</span><strong id="position-notional">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="common-initial-margin">Ойролцоо initial margin</span><strong id="position-margin">—</strong></div>
+                    <div class="calc-metric"><span data-i18n="pos-stop-percent-label">Entry-ээс stop хүртэл</span><strong id="position-stop-percent">—</strong></div>
+                </div>
+                <p class="calc-note" data-i18n="pos-note">USDT Futures-д quantity = эрсдэлийн дүн ÷ entry-stop зай. Lot тооцоонд contract size болон quote валютын ханшийг ашиглана.</p>
+                <details class="calc-details">
+                    <summary data-i18n="pos-details-title">Тооцооллын хамрах хүрээ</summary>
+                    <p data-i18n="pos-details">Комисс, funding, slippage, minimum lot/quantity болон бирж, брокерын contract-ийн нарийн нөхцөл ороогүй. Futures-ийн хэмжээ USDT-linear contract-ийн суурь нэгжээр гарна.</p>
+                </details>
+            </section>
+        </div>
+
+        <aside class="calc-disclaimer" data-i18n="pos-disclaimer">Тооцоолуур нь зөвхөн арифметик туслах хэрэгсэл бөгөөд арилжааны зөвлөгөө биш. Эрсдэлийн хувь, stop болон contract-ийн утгыг өөрөө нягталж, захиалга өгөхийн өмнө тухайн бирж/брокерын дүрмийг шалгана уу.</aside>
+        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
+            <a href="/maintool_liq_price_cal.html" data-i18n="link-liquidation">Liquidation тооцоолуур</a>
+            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
+            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
+        </nav>
+    </main>
+    <script src="/static/js/market-calculators.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>
