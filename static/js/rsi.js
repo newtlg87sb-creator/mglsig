@@ -34,8 +34,8 @@
     }
 
     function draw(ctx, values, period, { start, candles, plotLeft, plotWidth, top, height, barWidth, hoverIndex }) {
-        const innerTop = top + 16;
-        const innerHeight = Math.max(1, height - 20);
+        const innerHeight = Math.max(1, height * 0.80);
+        const innerTop = top + (height - innerHeight) / 2;
         const valueToY = value => innerTop + (100 - value) / 100 * innerHeight;
 
         ctx.strokeStyle = "#26303d";

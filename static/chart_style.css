@@ -21,15 +21,16 @@ body {
 .chart-page {
     flex: 1 0 auto;
     min-width: 0;
-    padding: 96px 16px 16px;
+    padding: 96px 8px 8px;
+    overflow: hidden;
 }
 
 .chart-app {
     display: flex;
     flex-direction: column;
-    width: min(100%, 1600px);
-    height: clamp(560px, calc(100vh - 160px), 1100px);
-    height: clamp(560px, calc(100dvh - 160px), 1100px);
+    width: 100%;
+    height: calc(100dvh - 104px);
+    min-height: 0;
     margin: 0 auto;
 }
 
@@ -214,17 +215,102 @@ body {
 }
 
 .indicator-settings {
+    position: absolute;
+    z-index: 20;
+    top: 28px;
+    right: 0;
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
+    width: min(430px, calc(100vw - 32px));
+    flex-direction: column;
+    align-items: stretch;
     gap: 5px;
-    margin-top: 5px;
-    padding: 6px;
-    overflow-x: auto;
+    margin: 0;
+    padding: 8px;
+    overflow: visible;
     border: 1px solid #222b38;
     border-radius: 8px;
-    background: #10151d;
-    scrollbar-width: none;
+    background: #10151df7;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    pointer-events: auto;
+}
+
+.chart-settings {
+    position: absolute;
+    z-index: 20;
+    top: 28px;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px;
+    border: 1px solid #222b38;
+    border-radius: 8px;
+    background: #10151df7;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    pointer-events: auto;
+}
+
+.chart-settings[hidden] {
+    display: none;
+}
+
+.trade-settings {
+    position: absolute;
+    z-index: 20;
+    top: 28px;
+    right: 0;
+    display: flex;
+    width: min(430px, calc(100vw - 32px));
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid #222b38;
+    border-radius: 8px;
+    background: #10151df7;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    pointer-events: auto;
+}
+
+.indicator-menu {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 3px;
+}
+
+.indicator-menu-item {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 27px;
+    padding: 0 8px;
+    border: 1px solid #344151;
+    border-radius: 5px;
+    background: #18212c;
+    color: #a7b3c2;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.indicator-menu-item.is-active {
+    border-color: #344151;
+    background: #263445;
+    color: #e6edf5;
+    box-shadow: none;
+}
+
+.indicator-config {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+}
+
+.indicator-config[hidden] {
+    display: none;
 }
 
 .indicator-settings::-webkit-scrollbar {
@@ -319,7 +405,8 @@ body {
     align-items: center;
     gap: 7px;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: auto;
+    scrollbar-width: none;
     pointer-events: none;
     color: #a7b3c2;
     font: 9px/16px ui-monospace, Consolas, monospace;
@@ -329,8 +416,8 @@ body {
     position: absolute;
     z-index: 2;
     top: 4px;
-    right: 12px;
-    left: 12px;
+    right: 6px;
+    left: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -362,14 +449,29 @@ body {
 }
 
 .chart-app .chart-panel-toggle.indicator-set-toggle {
-    border-color: #c5a059;
-    background: #c5a059;
-    color: #080b10;
+    border-color: #344151;
+    background: #18212c;
+    color: #c4d0de;
 }
 
 .chart-app .chart-panel-toggle.indicator-set-toggle[aria-expanded="true"] {
-    background: #d3b36f;
-    box-shadow: 0 0 0 1px #e4c98f inset;
+    border-color: #c5a059;
+    background: #18212c;
+    color: #c5a059;
+    box-shadow: none;
+}
+
+.chart-app #toggle-chart-settings {
+    border-color: #344151;
+    background: #18212c;
+    color: #c4d0de;
+}
+
+.chart-app #toggle-chart-settings[aria-expanded="true"] {
+    border-color: #c5a059;
+    background: #18212c;
+    color: #c5a059;
+    box-shadow: none;
 }
 
 .toolbar[hidden],
@@ -416,6 +518,10 @@ body {
 @media (max-width: 640px) {
     .chart-page {
         padding: 88px 8px 12px;
+    }
+
+    .chart-app {
+        height: calc(100dvh - 100px);
     }
 
     .toolbar {
