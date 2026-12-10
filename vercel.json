@@ -17,10 +17,6 @@
       "destination": "/maintool_btc_invest.html"
     },
     {
-      "source": "/mydata",
-      "destination": "/mydata.html"
-    },
-    {
       "source": "/api/create-invoice",
       "destination": "/api/payments?action=subscription"
     },

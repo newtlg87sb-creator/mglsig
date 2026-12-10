@@ -1,55 +1,76 @@
-# MGL Signal AI Assistant Knowledge
+# MGL Signal AI Reference
 
-## Scope and freshness
+## How to use this reference
 
-- Website: https://mglsignal.com/
-- MGL Signal publishes information about Forex and cryptocurrency signals, market tools, news, projects, and educational resources.
-- This is a reference snapshot, not a live feed. Prices, plan availability, project listings, signal content, and site features can change.
-- For current prices or availability, direct users to the relevant page on the website. Do not guess or promise that a listed price or feature is still current.
+- This is a curated snapshot of public MGL Signal pages, not a live site feed. Do not claim to have opened a page or checked current data.
+- Match the user's goal to the most relevant page below. Give the direct answer first and avoid listing unrelated pages.
+- When recommending or mentioning a page, use a Markdown link with the exact URL from this file, for example: `[Үнэ ба багцууд](https://mglsignal.com/main_pricing.html)`.
+- Normally include one to three relevant links. Include more only when the user asks for a full list or comparison. Never invent a route or link to a page not listed here.
+- If a feature, price, listing, or availability may have changed, say so and direct the user to its page for the latest display.
+- If the reference does not answer the question, say what cannot be confirmed and direct the user to the contact page when appropriate.
 
-## Subscription plans
+## MGL Signal and subscriptions
 
-The pricing page currently displays these plans:
+MGL Signal provides public information about trading signals, market tools, news, projects, and educational resources. The assistant cannot see a visitor's account or private activity.
 
-- Free: $0. Includes basic signals, news, projects, and the knowledge section; Alpha signals are locked.
-- Alpha: $20 per month. Includes all signals, news/projects, knowledge resources, Alpha access, and exclusive features.
-- Beta: $10 per month. Includes the interactive Iceberg signal and basic signals, news, projects, and knowledge resources; Alpha signals are excluded.
-- Gamma: $10 per month. Provides access to the paid signals on `paidsignal2.html`.
-- Delta and Epsilon are shown as inactive.
+The pricing page currently displays:
 
-The paid plans are presented as monthly access. These prices and plan contents are not guaranteed and may change; `main_pricing.html` is the current reference. Do not infer renewal, cancellation, refund, or payment status.
+- Free: ₮0 per month. Basic signals, market news, new-project information, and the knowledge base; Alpha signals are locked.
+- Alpha: $20 per month as displayed. Basic signals, news and projects, the knowledge base, Alpha signals, and listed exclusive features.
+- Beta: $10 per month as displayed. The interactive Iceberg signal, basic signals, news, projects, and the knowledge base; Alpha signals are excluded.
+- Gamma: $10 per month as displayed. Access to the Trendcatcher paid signal.
+- Delta and Epsilon: inactive on the page.
 
-## Public pages
+Prices and plan contents are a snapshot and can change. The pricing page is the source of truth for what is displayed now. Do not infer billing, renewal, cancellation, refund, or payment status.
 
-- Home: https://mglsignal.com/
-- Signals overview: https://mglsignal.com/main_signals.html
-- Alpha signals: https://mglsignal.com/main_alpha_signals.html
-- Paid Gamma signals: https://mglsignal.com/paidsignal2.html
-- Plans and pricing: https://mglsignal.com/main_pricing.html
-- Market news: https://mglsignal.com/main_news.html
-- New projects: https://mglsignal.com/main_New_projects.html
-- Learning resources: https://mglsignal.com/main_knowledge.html
-- About and donations: https://mglsignal.com/main_about.html
-- Contact: https://mglsignal.com/main_contact.html
-- Risk warning: https://mglsignal.com/main_risk.html
-- Privacy policy: https://mglsignal.com/main_privacy.html
-- Terms: https://mglsignal.com/main_terms.html
+## Page directory
 
-The project page may have no active listings at a given time. Refer users to the page rather than inventing project announcements.
+### Main pages
 
-## Tools and features
+- Home: [MGL Signal](https://mglsignal.com/)
+- Signal overview: [Signals](https://mglsignal.com/main_signals.html)
+- Membership signals: [Alpha signals](https://mglsignal.com/main_alpha_signals.html)
+- Gamma signal: [Trendcatcher access](https://mglsignal.com/signal_paidsignal2.html)
+- Plans: [Prices and plan features](https://mglsignal.com/main_pricing.html)
+- Market updates: [News](https://mglsignal.com/main_news.html)
+- Project updates: [New projects](https://mglsignal.com/main_New_projects.html)
+- The projects page may have no active listings; never invent project announcements.
+- Learning hub: [Knowledge base](https://mglsignal.com/main_knowledge.html)
+- Tool directory: [Market tools](https://mglsignal.com/main_altcoin_tools.html)
+- About the service: [About MGL Signal](https://mglsignal.com/main_about.html)
+- Support: [Contact MGL Signal](https://mglsignal.com/main_contact.html)
+- Trading risks: [Risk warning](https://mglsignal.com/main_risk.html)
+- Data handling: [Privacy policy](https://mglsignal.com/main_privacy.html)
+- Website terms: [Terms of service](https://mglsignal.com/main_terms.html)
 
-- The site includes market-analysis utilities such as the chart, crypto heatmap, tunnel tool, and altcoin tools.
-- Chart: https://mglsignal.com/main_chart.html
-- Crypto heatmap: https://mglsignal.com/maintool_binheatmap.html
-- Tunnel tool: https://mglsignal.com/maintool_tunnel.html
-- Altcoin tools: https://mglsignal.com/main_altcoin_tools.html
-- Tool availability and displayed data can change. Direct users to the tool itself for current behavior.
+### Market tools
 
-## Support and financial safety
+- [Market chart](https://mglsignal.com/main_chart.html): Binance Spot and Futures chart interface.
+- [4x chart](https://mglsignal.com/maintool_4x.html): a separate chart and indicator workspace. Do not disclose hidden signal thresholds or proprietary rules.
+- [Multi-interval chart](https://mglsignal.com/maintool_multiint.html): compare market charts across intervals.
+- [Trading Tunnel](https://mglsignal.com/maintool_tunnel.html): chart with dynamic directional, support, and resistance views.
+- [Trendonator](https://mglsignal.com/maintool_trendonator.html): chart-based market trend analysis.
+- [Order Flow](https://mglsignal.com/maintool_orderflow.html): footprint, bid/ask delta, and volume-profile views.
+- [Exchange terminal](https://mglsignal.com/maintool_exchanges.html): compare exchange market data, including Spot and Futures information.
+- [Gold and PAXG comparison](https://mglsignal.com/maintool_gold.html): compare Binance XAUUSDT Futures and PAXGUSDT Spot data.
+- [BTC investor dashboard](https://mglsignal.com/maintool_btc_invest.html): Bitcoin market and portfolio-oriented indicators.
+- [Crypto performance](https://mglsignal.com/maintool_performance.html): compare performance among the top 100 crypto assets over available periods.
+- [DEX Gem Hunter](https://mglsignal.com/maintool_dexgem.html): discover tokens and review available contract-risk checks and watchlists. A check is not a guarantee of safety.
+- [Binance WODL solver](https://mglsignal.com/maintool_binance_wodl.html): filter possible puzzle words using known and excluded letters.
 
-- The AI assistant only knows public website information. It cannot inspect accounts, subscriptions, invoices, donations, payment-provider events, or private support requests.
-- For account, access, payment, or donation problems, direct users to the contact page. Never claim that a payment succeeded or that access was activated.
-- Do not provide personalized financial advice, trading instructions, predictions, or fabricated prices/signals.
-- Do not state that returns, signal accuracy, or profits are guaranteed. Marketing claims on the site are not independently verified by this assistant.
-- Never ask users to share passwords, API keys, wallet seed phrases, payment credentials, or other sensitive information in chat.
+### Learning articles
+
+- [Crypto tools and resources](https://mglsignal.com/know_crypto_links.html): a curated starting point for crypto-related services and resources.
+- [Password security](https://mglsignal.com/know_cybersecurity.html): password strength and account-security basics.
+- [Forex basics](https://mglsignal.com/know_forex.html): lot size and pip value.
+- [Margin Push](https://mglsignal.com/know_margin_push.html): an educational overview of a high-risk, leveraged trading approach.
+- [Binance account guide](https://mglsignal.com/know_register.binance.html): account registration and verification steps.
+- [MetaMask guide](https://mglsignal.com/know_register.metamask.html): setup and wallet-security basics.
+- [TokenPocket guide](https://mglsignal.com/know_tokenpocket.html): setup and seed-phrase safety basics.
+- [Order Flow Delta](https://mglsignal.com/know_what_is_delta.html): what Delta represents in order-flow analysis.
+
+### Account and support
+
+- [Sign in](https://mglsignal.com/main_login.html) and [create an account](https://mglsignal.com/main_register.html) are self-service pages.
+- For a forgotten password, use the [password recovery page](https://mglsignal.com/main_forgot-password.html). A password-reset link may require the email link; do not invent or request a reset token.
+- For access, billing, donation, or technical problems, contact [MGL Signal support](https://mglsignal.com/main_contact.html). The assistant cannot inspect accounts, payments, invoices, or activate access.

@@ -5,8 +5,8 @@
 (async function() {
     const currentPage = window.location.pathname.split('/').pop();
     const requiredMemberships = {
-        'paidsignal1.html': ['alpha', 'beta'],
-        'paidsignal2.html': ['alpha', 'gamma']
+        'signal_paidsignal1.html': ['alpha', 'beta'],
+        'signal_paidsignal2.html': ['alpha', 'gamma']
     };
     const allowedMemberships = requiredMemberships[currentPage];
     if (!allowedMemberships) return;

@@ -187,12 +187,75 @@ function setAssistantStatus(key) {
     assistantStatus.textContent = key ? assistantTranslation(key) : '';
 }
 
+function getSafeAssistantUrl(candidate) {
+    try {
+        const url = new URL(candidate);
+        if (
+            url.protocol !== 'https:' ||
+            !['mglsignal.com', 'www.mglsignal.com'].includes(url.hostname.toLowerCase()) ||
+            url.username ||
+            url.password
+        ) {
+            return null;
+        }
+        return url.href;
+    } catch {
+        return null;
+    }
+}
+
+function appendAssistantAnswer(bubble, text) {
+    const linkPattern = /\[([^\]]*)\]\((https:\/\/[^)\s]+)\)|(https:\/\/(?:www\.)?mglsignal\.com(?![A-Za-z0-9.-])(?:\/[^\s<]*)?)/gi;
+    let cursor = 0;
+    let match;
+
+    while ((match = linkPattern.exec(text)) !== null) {
+        bubble.appendChild(document.createTextNode(text.slice(cursor, match.index)));
+
+        const isMarkdownLink = match[2] !== undefined;
+        const label = isMarkdownLink ? match[1].trim() : '';
+        let candidate = isMarkdownLink ? match[2] : match[3];
+        let trailingPunctuation = '';
+        if (!isMarkdownLink) {
+            const trailingMatch = candidate.match(/[.,!?;:)\]}]+$/);
+            if (trailingMatch) {
+                trailingPunctuation = trailingMatch[0];
+                candidate = candidate.slice(0, -trailingPunctuation.length);
+            }
+        }
+
+        const href = getSafeAssistantUrl(candidate);
+        if (!href) {
+            bubble.appendChild(document.createTextNode(match[0]));
+        } else {
+            const link = document.createElement('a');
+            link.href = href;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className = 'text-brand-gold underline underline-offset-2 break-all hover:text-white';
+            link.textContent = label || candidate;
+            bubble.appendChild(link);
+            if (trailingPunctuation) {
+                bubble.appendChild(document.createTextNode(trailingPunctuation));
+            }
+        }
+
+        cursor = match.index + match[0].length;
+    }
+
+    bubble.appendChild(document.createTextNode(text.slice(cursor)));
+}
+
 function addAssistantMessage(role, text) {
     const bubble = document.createElement('p');
     bubble.className = role === 'user'
         ? 'ml-auto max-w-[90%] rounded-lg bg-brand-gold/15 px-3 py-2 text-xs text-white whitespace-pre-wrap'
         : 'max-w-[90%] rounded-lg border border-brand-border bg-brand-dark px-3 py-2 text-xs text-gray-200 whitespace-pre-wrap';
-    bubble.textContent = text;
+    if (role === 'model') {
+        appendAssistantAnswer(bubble, text);
+    } else {
+        bubble.textContent = text;
+    }
     assistantMessagesEl.appendChild(bubble);
     assistantMessagesEl.scrollTop = assistantMessagesEl.scrollHeight;
 }

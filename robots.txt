@@ -10,6 +10,8 @@ Disallow: /settings/        # Хэрэглэгчийн тохиргооны ху
 Disallow: /main_login.html
 Disallow: /main_register.html
 Disallow: /main_forgot-password.html
+Disallow: /main_chart.html
+Disallow: /cards.html
 
 # 🤖 Хортой, хэрэгцээгүй спам роботуудыг бүрмөсөн хаах (Сайтын серверийг хамгаална)
 User-agent: AhrefsBot

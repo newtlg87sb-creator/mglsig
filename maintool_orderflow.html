@@ -4,8 +4,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#05070a">
+<meta name="description" content="Order Flow график дээр захиалгын урсгал, footprint, bid/ask delta болон volume profile-ийг ажиглаж, крипто зах зээлийн арилжааны дарамтыг шинжлээрэй.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://mglsignal.com/maintool_orderflow.html">
 <title>Order Flow · Footprint · MGL Signal</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070a'/%3E%3Crect x='7' y='9' width='4' height='14' rx='1' fill='%2326c98b'/%3E%3Crect x='14' y='6' width='4' height='20' rx='1' fill='%23c5a059'/%3E%3Crect x='21' y='12' width='4' height='11' rx='1' fill='%23f05d68'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/static/main_style.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-Q1FKYGV6Z1');
+</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: { brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' } },
+        fontFamily: { 'inter': ['Inter', 'sans-serif'] }
+      }
+    }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* ============================================================
    ORDER FLOW — design tokens
@@ -73,7 +100,7 @@ button,select,input{font:inherit;color:inherit}
   width:100%;
   max-width:1680px;
   margin:0 auto;
-  padding:18px 18px 28px;
+  padding:96px 18px 28px;
   display:flex;
   flex-direction:column;
   gap:14px;
@@ -601,7 +628,7 @@ button,select,input{font:inherit;color:inherit}
   #depthCanvas{height:170px}
 }
 @media (max-width:760px){
-  .shell{padding:12px 10px 22px;gap:11px}
+  .shell{padding:96px 10px 22px;gap:11px}
   .head{gap:10px}
   .head p{font-size:11px}
   .controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:9px}
@@ -628,8 +655,14 @@ button,select,input{font:inherit;color:inherit}
   *{animation:none!important;transition:none!important}
 }
 </style>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Order Flow · Footprint · MGL Signal">
+    <meta property="og:description" content="Order Flow график дээр захиалгын урсгал, footprint, bid/ask delta болон volume profile-ийг ажиглаж, крипто зах зээлийн арилжааны дарамтыг шинжлээрэй.">
+    <meta property="og:url" content="https://mglsignal.com/maintool_orderflow.html">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
 </head>
 <body>
+<script src="/static/js/header.js"></script>
 <div class="shell">
 
   <!-- ================= HEADER ================= -->
@@ -2239,6 +2272,7 @@ if (document.readyState !== 'loading') {
   startEngine();
 }
 </script>
+<script src="/static/js/footer.js"></script>
 <script src="/static/js/access_control.js"></script>
 </body>
 </html>
