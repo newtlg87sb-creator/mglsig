@@ -1,109 +1,292 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="mn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WS Data Inspector</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <title>Binance Live Data | MGL Signal</title>
   <style>
-    body {
-      background: #0a0a0a;
-      color: #e5e7eb;
-      font-family: monospace;
+    :root {
+      color-scheme: dark;
+      font-family: Inter, Arial, sans-serif;
+      background: #080b10;
+      color: #e5eaf1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    main { width: min(1100px, 100%); margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .intro { margin: 0 0 20px; color: #9aa8ba; }
+    .panel {
       padding: 16px;
+      border: 1px solid #252e3b;
+      border-radius: 12px;
+      background: #10151d;
     }
-    .bar {
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr)) auto auto;
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: grid; gap: 6px; color: #aab6c6; font-size: 12px; }
+    input, select, button {
+      min-height: 40px;
+      padding: 8px 11px;
+      border: 1px solid #344052;
+      border-radius: 7px;
+      background: #0b1017;
+      color: #f3f6fa;
+      font: inherit;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { border-color: #b99550; background: #c5a059; color: #111; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    .connection {
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
       flex-wrap: wrap;
+      gap: 8px 14px;
+      align-items: center;
+      margin-top: 14px;
+      color: #9aa8ba;
+      font-size: 13px;
     }
-    input, button {
-      background: #141820;
-      color: #fff;
-      border: 1px solid #2b3342;
-      padding: 8px 12px;
-      border-radius: 6px;
+    #status[data-state="connected"] { color: #52d3a2; }
+    #status[data-state="connecting"] { color: #f4c66b; }
+    #status[data-state="error"] { color: #ff777f; }
+    #endpoint {
+      flex-basis: 100%;
+      overflow-wrap: anywhere;
+      color: #7f8da0;
+      font-family: Consolas, monospace;
     }
-    button {
-      cursor: pointer;
-    }
-    pre {
-      background: #11151d;
-      border: 1px solid #232a37;
+    .latest {
+      margin-top: 14px;
       padding: 12px;
+      border: 1px solid #252e3b;
       border-radius: 8px;
-      max-height: 75vh;
+      color: #d7e0eb;
+      font-family: Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+    h2 { margin: 20px 0 8px; font-size: 15px; }
+    #log {
+      min-height: 220px;
+      max-height: 62vh;
+      margin: 0;
+      padding: 12px;
       overflow: auto;
+      border: 1px solid #252e3b;
+      border-radius: 8px;
+      background: #090d13;
+      color: #cbd5e1;
+      font: 12px/1.5 Consolas, monospace;
       white-space: pre-wrap;
-      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 760px) {
+      body { padding: 14px; }
+      .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 440px) {
+      .controls { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="bar">
-    <input id="wsUrl" type="text" value="wss://ws.mglsignal.com/ws/candles?market=forex&amp;symbol=EURUSD&amp;interval=M1&amp;mode=signals" size="32" />
-    <button id="connectBtn">Connect</button>
-    <button id="clearBtn">Clear</button>
-    <span id="status">Disconnected</span>
-  </div>
+  <main>
+    <h1>Binance Live Data</h1>
+    <p class="intro">Spot эсвэл Futures market, ticker, timeframe сонгоод Binance-ийн live kline өгөгдлийг шалгана.</p>
 
-  <pre id="log"></pre>
+    <section class="panel" aria-label="Binance WebSocket тохиргоо">
+      <div class="controls">
+        <label for="market">Market
+          <select id="market" aria-label="Зах зээл">
+            <option value="spot">Spot</option>
+            <option value="futures">Futures</option>
+          </select>
+        </label>
+        <label for="symbol">Ticker
+          <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions"
+            maxlength="20" autocomplete="off" spellcheck="false" aria-label="Хослол">
+          <datalist id="symbol-suggestions"></datalist>
+        </label>
+        <label for="interval">Timeframe
+          <select id="interval" aria-label="Хугацаа">
+            <option value="1m">1m</option>
+            <option value="3m">3m</option>
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="30m">30m</option>
+            <option value="1h">1h</option>
+            <option value="2h">2h</option>
+            <option value="4h">4h</option>
+            <option value="6h">6h</option>
+            <option value="12h">12h</option>
+            <option value="1d">1d</option>
+            <option value="1w">1w</option>
+            <option value="1M">1M</option>
+          </select>
+        </label>
+        <button id="connectBtn" class="primary" type="button">Connect</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+      <div class="connection">
+        <span id="status" data-state="disconnected" role="status" aria-live="polite">Салаатай</span>
+        <span id="symbols-status" aria-live="polite"></span>
+        <code id="endpoint"></code>
+      </div>
+      <div id="latest" class="latest" aria-live="polite">Одоогоор kline ирээгүй байна.</div>
+    </section>
 
+    <h2>WebSocket messages</h2>
+    <pre id="log" aria-live="polite"></pre>
+  </main>
+
+  <script src="/static/js/market.js"></script>
+  <script src="/static/js/ticker.js"></script>
+  <script src="/static/js/interval.js"></script>
   <script>
-    const wsUrlInput = document.getElementById("wsUrl");
+    const marketInput = document.getElementById("market");
+    const symbolInput = document.getElementById("symbol");
+    const intervalInput = document.getElementById("interval");
     const connectBtn = document.getElementById("connectBtn");
     const clearBtn = document.getElementById("clearBtn");
     const statusEl = document.getElementById("status");
+    const endpointEl = document.getElementById("endpoint");
+    const latestEl = document.getElementById("latest");
     const logEl = document.getElementById("log");
+    const logEntries = [];
+    let socket = null;
+    let connectionId = 0;
+    let messageCount = 0;
 
-    let ws = null;
-    let count = 0;
-
-    function appendLog(label, payload) {
-      count += 1;
-      const time = new Date().toISOString().slice(11, 23);
-      const text = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
-      logEl.textContent = `[#${count} ${time}] ${label}\n${text}\n\n` + logEl.textContent;
+    function setStatus(message, state) {
+      statusEl.textContent = message;
+      statusEl.dataset.state = state;
     }
 
-    connectBtn.addEventListener("click", () => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
+    function streamUrl(market, symbol, interval) {
+      const base = market === "futures"
+        ? "wss://fstream.binance.com/ws/"
+        : "wss://stream.binance.com:9443/ws/";
+      return `${base}${symbol.toLowerCase()}@kline_${interval}`;
+    }
+
+    function appendLog(label, payload) {
+      messageCount += 1;
+      const timestamp = new Date().toLocaleTimeString("mn-MN", { hour12: false });
+      const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+      logEntries.unshift(`[#${messageCount} ${timestamp}] ${label}\n${body}`);
+      if (logEntries.length > 120) logEntries.length = 120;
+      logEl.textContent = logEntries.join("\n\n");
+    }
+
+    function closeSocket(reason) {
+      connectionId += 1;
+      const previousSocket = socket;
+      socket = null;
+      if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+        previousSocket.close(1000, reason);
+      }
+      connectBtn.textContent = "Connect";
+    }
+
+    function connect() {
+      const market = marketInput.value;
+      const symbol = symbolInput.value.trim().toUpperCase();
+      const interval = intervalInput.value;
+      if (!/^[A-Z0-9]{2,20}$/.test(symbol)) {
+        setStatus("Ticker буруу байна.", "error");
+        symbolInput.focus();
         return;
       }
 
-      const url = wsUrlInput.value.trim();
-      ws = new WebSocket(url);
-      statusEl.textContent = "Connecting...";
+      symbolInput.value = symbol;
+      closeSocket("Settings changed");
+      const currentConnection = connectionId;
+      const url = streamUrl(market, symbol, interval);
+      endpointEl.textContent = url;
+      setStatus("Холбогдож байна...", "connecting");
+      latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · kline хүлээж байна...`;
+      connectBtn.textContent = "Cancel";
 
-      ws.addEventListener("open", () => {
-        statusEl.textContent = "Connected";
+      try {
+        socket = new WebSocket(url);
+      } catch (error) {
+        setStatus(`Холболт үүсгэж чадсангүй: ${error.message}`, "error");
+        connectBtn.textContent = "Connect";
+        appendLog("ERROR", error.message);
+        return;
+      }
+
+      const currentSocket = socket;
+      currentSocket.addEventListener("open", () => {
+        if (currentConnection !== connectionId) return;
+        setStatus("Binance WebSocket холбогдлоо", "connected");
+        connectBtn.textContent = "Disconnect";
         appendLog("OPEN", url);
       });
 
-      ws.addEventListener("message", (event) => {
-        let parsed = event.data;
+      currentSocket.addEventListener("message", event => {
+        if (currentConnection !== connectionId) return;
+        let payload = event.data;
         try {
-          parsed = JSON.parse(event.data);
-        } catch (_) {}
-        appendLog("MESSAGE", parsed);
+          payload = JSON.parse(event.data);
+        } catch (error) {
+          console.error("Could not parse Binance WebSocket message:", error);
+        }
+
+        if (payload && payload.e === "kline" && payload.k) {
+          const kline = payload.k;
+          latestEl.textContent = `${payload.s} · ${market.toUpperCase()} · ${kline.i} | ` +
+            `O ${kline.o}  H ${kline.h}  L ${kline.l}  C ${kline.c}  V ${kline.v} · ` +
+            `${kline.x ? "closed" : "forming"}`;
+        }
+        appendLog("MESSAGE", payload);
       });
 
-      ws.addEventListener("close", (e) => {
-        statusEl.textContent = "Disconnected";
-        appendLog("CLOSE", { code: e.code, reason: e.reason });
+      currentSocket.addEventListener("close", event => {
+        if (currentConnection !== connectionId) return;
+        socket = null;
+        setStatus("Салаатай", "disconnected");
+        connectBtn.textContent = "Connect";
+        appendLog("CLOSE", { code: event.code, reason: event.reason });
       });
 
-      ws.addEventListener("error", () => {
-        statusEl.textContent = "Error";
+      currentSocket.addEventListener("error", event => {
+        if (currentConnection !== connectionId) return;
+        setStatus("WebSocket алдаа — browser console-ийг шалгана уу", "error");
         appendLog("ERROR", "WebSocket error occurred");
+        console.error("Binance WebSocket error:", event);
       });
+    }
+
+    function reconnectIfActive() {
+      if (socket && socket.readyState < WebSocket.CLOSING) connect();
+    }
+
+    connectBtn.addEventListener("click", () => {
+      if (socket && socket.readyState < WebSocket.CLOSING) {
+        closeSocket("Disconnected by user");
+        setStatus("Салаатай", "disconnected");
+        appendLog("CLOSE", "Disconnected by user");
+        return;
+      }
+      connect();
     });
 
     clearBtn.addEventListener("click", () => {
-      count = 0;
+      messageCount = 0;
+      logEntries.length = 0;
       logEl.textContent = "";
+      latestEl.textContent = "Одоогоор kline ирээгүй байна.";
     });
+
+    window.addEventListener("chart:market-change", reconnectIfActive);
+    window.addEventListener("chart:ticker-change", reconnectIfActive);
+    window.addEventListener("chart:interval-change", reconnectIfActive);
+    window.ChartControls?.ticker?.load?.(marketInput.value);
   </script>
 </body>
 </html>
