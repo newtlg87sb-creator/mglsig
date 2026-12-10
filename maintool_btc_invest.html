@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#05070a">
+    <meta name="description" content="Bitcoin Investment chart, SMA 50/200 Golden/Death Cross сигнал, Fear & Greed, BTC dominance, PnL болон крипто зах зээлийн heatmap.">
+    <meta name="keywords" content="Bitcoin investment, BTC chart, Golden Cross, Death Cross, Fear Greed, Bitcoin dominance, MGL Signal">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
+    <meta name="bingbot" content="noindex, nofollow">
+    <link rel="canonical" href="https://mglsignal.com/btc_invest.html">
+
+    <title>Bitcoin Investment | MGL Signal</title>
+    <meta property="og:title" content="Bitcoin Investment | MGL Signal">
+    <meta property="og:description" content="BTC chart, Golden/Death Cross, Fear & Greed, dominance болон PnL dashboard.">
+    <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/btc_invest.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Bitcoin Investment | MGL Signal">
+    <meta name="twitter:description" content="BTC chart, Golden/Death Cross, Fear & Greed, dominance болон PnL dashboard.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
+    <link rel="apple-touch-icon" href="/static/new/images/logogo1.png">
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' }
+                    },
+                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Bitcoin Investment | MGL Signal",
+        "url": "https://mglsignal.com/btc_invest.html",
+        "description": "BTC chart, Golden/Death Cross, Fear & Greed, dominance болон PnL dashboard.",
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "MGL Signal",
+            "url": "https://mglsignal.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "MGL Signal",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://mglsignal.com/static/new/images/logogo1.png"
+            }
+        }
+    }
+    </script>
+    <link rel="stylesheet" href="/static/chart_style.css">
+    <link rel="stylesheet" href="/static/btc_invest.css">
+</head>
+<body class="btc-invest-page bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+    <script src="/static/js/header.js"></script>
+    <main class="chart-page">
+      <header class="btc-invest-intro">
+        <div>
+          <span class="btc-invest-kicker">MGL SIGNAL · INVESTMENT</span>
+          <h1>Bitcoin <span>Investment</span></h1>
+          <p>Лаан график, Golden/Death Cross сигнал болон зах зээлийн гол үзүүлэлтүүд нэг дор.</p>
+        </div>
+        <label class="btc-invest-overlay-toggle">
+          <input id="show-investment-smas" type="checkbox" checked>
+          <span class="btc-invest-legend-dot sma50"></span> SMA 50
+          <span class="btc-invest-legend-dot sma200"></span> SMA 200
+          <span class="btc-invest-legend-dot signal"></span> Cross signals
+        </label>
+      </header>
+      <div class="chart-app">
+        <section class="chart-frame" aria-label="Үнийн лаан график">
+            <div class="chart-topbar">
+                <div class="ohlc" aria-label="Лааны O H L C үнэ" aria-live="polite">
+                    <span id="ohlc-symbol">BTCUSDT</span>
+                    <span><b>O</b> <span id="ohlc-open">—</span></span>
+                    <span><b>H</b> <span id="ohlc-high">—</span></span>
+                    <span><b>L</b> <span id="ohlc-low">—</span></span>
+                    <span><b>C</b> <span id="ohlc-close">—</span></span>
+                    <span class="countdown"><span>Дараагийн лаа</span> <b id="candle-countdown">--:--</b></span>
+                    <span id="symbols-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="volume-profile-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="status" class="status" role="status" aria-live="polite">График ачаалж байна...</span>
+                </div>
+                <div class="chart-panel-toggles" role="group" aria-label="Тохиргооны хэсгүүд">
+                    <button class="chart-panel-toggle" id="toggle-candle-color" type="button"
+                        title="Лааны өнгө өөрчлөх" aria-label="Лааны өнгө өөрчлөх">Color</button>
+                    <button class="chart-panel-toggle" id="toggle-chart-settings" type="button"
+                        aria-controls="chart-settings" aria-expanded="false">Chart Set</button>
+                    <button class="chart-panel-toggle indicator-set-toggle" id="toggle-indicator-settings" type="button"
+                        aria-controls="indicator-settings" aria-expanded="false">Indicator Set</button>
+                    <button class="chart-panel-toggle" id="toggle-trade-settings" type="button"
+                        aria-controls="trade-settings" aria-expanded="false">Trade Set</button>
+                    <section id="trade-settings" class="trade-settings" aria-label="Арилжааны тохиргоо" hidden>
+                        <div class="trade-actions" role="group" aria-label="Арилжааны чиглэл">
+                            <button class="trade-action" type="button" data-action="buy" aria-pressed="false">BUY</button>
+                            <button class="trade-action" type="button" data-action="sell" aria-pressed="false">SELL</button>
+                            <button class="trade-action" type="button" data-action="long" aria-pressed="false">LONG</button>
+                            <button class="trade-action" type="button" data-action="short" aria-pressed="false">SHORT</button>
+                        </div>
+                        <label class="trade-field" for="trade-side">Side
+                            <select id="trade-side">
+                                <option value="long">Long</option>
+                                <option value="short">Short</option>
+                                <option value="both">Long + Short</option>
+                            </select>
+                        </label>
+                        <label class="trade-field" for="account-balance">Balance
+                            <input id="account-balance" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Account balance in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-margin">Margin
+                            <input id="trade-margin" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Trade margin in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-leverage">Leverage
+                            <input id="trade-leverage" class="trade-leverage-input" type="number" min="1" max="125" step="1" placeholder="1" aria-label="Leverage">
+                            <span>x</span>
+                        </label>
+                    </section>
+                    <section id="chart-settings" class="chart-settings" aria-label="Графикийн тохиргоо" hidden>
+                        <select id="market" aria-label="Зах зээл" title="Зах зээл">
+                            <option value="spot">Spot</option>
+                            <option value="futures">Futures</option>
+                        </select>
+                        <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions" maxlength="20"
+                            autocomplete="off" spellcheck="false" aria-label="Хослол" title="Хослол">
+                        <datalist id="symbol-suggestions"></datalist>
+                        <select id="interval" aria-label="Хугацаа" title="Хугацаа">
+                            <option value="1m">1m</option>
+                            <option value="3m">3m</option>
+                            <option value="5m">5m</option>
+                            <option value="15m">15m</option>
+                            <option value="30m">30m</option>
+                            <option value="1h">1h</option>
+                            <option value="2h">2h</option>
+                            <option value="4h">4h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="1d">1d</option>
+                            <option value="1w">1w</option>
+                            <option value="1M">1M</option>
+                        </select>
+                        <button id="reload" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">↻</button>
+                    </section>
+                    <section id="indicator-settings" class="indicator-settings" aria-label="Индикаторын тохиргоо" hidden>
+                        <div class="indicator-menu" role="tablist" aria-label="Индикатор сонгох">
+                            <button type="button" class="indicator-menu-item" data-indicator="vp" role="tab" aria-selected="false">VP</button>
+                            <button type="button" class="indicator-menu-item is-active" data-indicator="macd" role="tab" aria-selected="true">MACD</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="rsi" role="tab" aria-selected="false">RSI</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ema" role="tab" aria-selected="false">EMA</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ma" role="tab" aria-selected="false">MA</button>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="vp" hidden>
+                            <label class="indicator-toggle" title="Идэвхжүүлээд график дээр эхлэлээс төгсгөл хүртэл чирнэ">
+                                <input id="showVolumeProfile" type="checkbox" aria-label="Volume Profile"> Volume Profile
+                            </label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="macd">
+                            <label class="indicator-toggle" title="MACD үзүүлэлт">
+                                <input id="showMACD" type="checkbox" > MACD
+                            </label>
+                            <label class="indicator-period" title="MACD Fast">F <input id="macdFast" type="number" min="1" max="500" value="12" aria-label="MACD Fast"></label>
+                            <label class="indicator-period" title="MACD Slow">S <input id="macdSlow" type="number" min="2" max="500" value="26" aria-label="MACD Slow"></label>
+                            <label class="indicator-period" title="MACD Signal">Sig <input id="macdSignal" type="number" min="1" max="500" value="9" aria-label="MACD Signal"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="rsi" hidden>
+                            <label class="indicator-toggle" title="RSI үзүүлэлт">
+                                <input id="showRSI" type="checkbox" > RSI
+                            </label>
+                            <label class="indicator-period" title="RSI Period">P <input id="rsiPeriod" type="number" min="1" max="500" value="14" aria-label="RSI Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ema" hidden>
+                            <label class="indicator-toggle" title="EMA 1 үзүүлэлт">
+                                <input id="showEMA1" type="checkbox" ><span style="color:#f0b90b">EMA 1</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 1 Period">P <input id="emaPeriod1" type="number" min="1" max="500" value="20" aria-label="EMA 1 Period"></label>
+                            <label class="indicator-toggle" title="EMA 2 үзүүлэлт">
+                                <input id="showEMA2" type="checkbox" ><span style="color:#38bdf8">EMA 2</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 2 Period">P <input id="emaPeriod2" type="number" min="1" max="500" value="50" aria-label="EMA 2 Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ma" hidden>
+                            <label class="indicator-toggle" title="Moving Average 1 үзүүлэлт">
+                                <input id="showMA1" type="checkbox" ><span style="color:#f472b6">MA 1</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 1 Period">P <input id="maPeriod1" type="number" min="1" max="500" value="20" aria-label="Moving Average 1 Period"></label>
+                            <label class="indicator-toggle" title="Moving Average 2 үзүүлэлт">
+                                <input id="showMA2" type="checkbox" ><span style="color:#a3e635">MA 2</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 2 Period">P <input id="maPeriod2" type="number" min="1" max="500" value="50" aria-label="Moving Average 2 Period"></label>
+                        </div>
+                        <div class="indicator-apply-wrap">
+                            <button id="applyIndicators" type="button" aria-label="Үзүүлэлт хэрэглэх" title="Үзүүлэлт хэрэглэх">✓</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <canvas id="chart" role="img" aria-label="BTCUSDT үнийн график"></canvas>
+        </section>
+      </div>
+      <section id="btc-invest-dashboard" class="btc-invest-dashboard" aria-label="Bitcoin Investment dashboard">
+        <div class="invest-overview">
+          <article class="invest-stat">
+            <span class="invest-stat-label">Хослол</span>
+            <strong id="invest-symbol">BTCUSDT</strong>
+            <small id="invest-market-interval">Spot · 1m</small>
+          </article>
+          <article class="invest-stat">
+            <span class="invest-stat-label">Одоогийн үнэ</span>
+            <strong id="invest-price">—</strong>
+            <small id="invest-change">24 цагийн өөрчлөлт —</small>
+          </article>
+          <article class="invest-stat">
+            <span class="invest-stat-label">Golden / Death Cross</span>
+            <strong id="invest-signal-count">0</strong>
+            <small id="invest-last-signal">Одоогоор сигнал алга</small>
+          </article>
+          <article id="invest-stat-live" class="invest-stat invest-stat-live">
+            <span class="invest-stat-label">Холболтын төлөв</span>
+            <strong id="invest-data-status">Өгөгдөл хүлээж байна</strong>
+            <small>Chart-ийн сонгосон зах зээл, timeframe</small>
+          </article>
+        </div>
+
+        <div class="invest-section-heading">
+          <div>
+            <span class="btc-invest-kicker">MARKET OVERVIEW</span>
+            <h2>Зах зээлийн төлөв</h2>
+          </div>
+          <span class="invest-data-note">Гадаад өгөгдөл шинэчлэгдэх үед алдааны төлөв харуулна</span>
+        </div>
+        <div class="invest-market-cards">
+          <article class="invest-card">
+            <div class="invest-card-heading">
+              <div><span class="invest-card-icon fear"><i class="fa-solid fa-gauge-high"></i></span><h3>Fear &amp; Greed</h3></div>
+              <span class="invest-card-caption">Өнөөдрийн индекс</span>
+            </div>
+            <div id="invest-fg-loading" class="invest-loading"><span class="invest-spinner"></span> Ачаалж байна...</div>
+            <div id="invest-fg-content" class="invest-gauge-content" hidden>
+              <div class="invest-gauge" role="img" aria-label="Fear and Greed index">
+                <div class="invest-gauge-track"></div>
+                <div id="invest-gauge-needle" class="invest-gauge-needle"></div>
+                <span class="invest-gauge-center"></span>
+              </div>
+              <strong id="invest-fg-value" class="invest-gauge-value">—</strong>
+              <span id="invest-fg-label" class="invest-gauge-label">—</span>
+              <span id="invest-fg-updated" class="invest-card-caption"></span>
+            </div>
+          </article>
+          <article class="invest-card">
+            <div class="invest-card-heading">
+              <div><span class="invest-card-icon dominance"><i class="fa-brands fa-bitcoin"></i></span><h3>BTC dominance</h3></div>
+              <span class="invest-card-caption">Нийт market cap</span>
+            </div>
+            <div id="invest-dom-loading" class="invest-loading"><span class="invest-spinner"></span> Ачаалж байна...</div>
+            <div id="invest-dom-content" class="invest-dominance-content" hidden>
+              <div id="invest-dom-ring" class="invest-dom-ring"><strong id="invest-dom-value">—</strong></div>
+              <p>Нийт крипто зах зээлийн үнэлгээнд BTC эзлэх хувь</p>
+              <div class="invest-dom-breakdown">
+                <span>ETH <b id="invest-dom-eth">—</b></span>
+                <span>Бусад <b id="invest-dom-others">—</b></span>
+              </div>
+            </div>
+          </article>
+          <article class="invest-card invest-pnl-card">
+            <div class="invest-card-heading">
+              <div><span class="invest-card-icon pnl"><i class="fa-solid fa-arrow-trend-up"></i></span><h3>Сүүлийн сигналын PnL</h3></div>
+              <span class="invest-card-caption">Тооцоолсон</span>
+            </div>
+            <div id="invest-pnl-empty" class="invest-empty">Golden/Death Cross сигнал хүлээж байна</div>
+            <div id="invest-pnl-content" class="invest-pnl-content" hidden>
+              <div class="invest-pnl-meta">
+                <span id="invest-pnl-badge" class="invest-signal-badge">—</span>
+                <span>Орох үнэ <b id="invest-pnl-entry">—</b></span>
+              </div>
+              <strong id="invest-pnl-profit" class="invest-pnl-profit">—</strong>
+              <span id="invest-pnl-percent" class="invest-pnl-percent">—</span>
+              <div class="invest-pnl-foot"><span>Margin <b>$1,000</b></span><span>Хөшүүрэг <b>20x</b></span></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="invest-detail-grid">
+          <article class="invest-card invest-signals-card">
+            <div class="invest-section-heading compact">
+              <div><span class="btc-invest-kicker">STRATEGY HISTORY</span><h2>Golden / Death Cross</h2></div>
+              <span class="invest-card-caption">SMA 50 × SMA 200</span>
+            </div>
+            <div class="invest-table-scroll">
+              <table class="invest-signal-table">
+                <thead><tr><th>Төрөл</th><th>Үнэ</th><th>Огноо</th><th>PnL (20x)</th></tr></thead>
+                <tbody id="invest-signal-rows"><tr><td colspan="4" class="invest-table-empty">Chart өгөгдөл ачаалж байна...</td></tr></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="invest-card invest-heatmap-card">
+            <div class="invest-section-heading compact">
+              <div><span class="btc-invest-kicker">MARKET MOMENTUM</span><h2>Топ 30 крипто</h2></div>
+              <span class="invest-card-caption">24 цагийн өөрчлөлт</span>
+            </div>
+            <div id="invest-heatmap-loading" class="invest-loading"><span class="invest-spinner"></span> Ачаалж байна...</div>
+            <div id="invest-heatmap" class="invest-heatmap" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/js/market.js"></script>
+    <script src="/static/js/ticker.js"></script>
+    <script src="/static/js/interval.js"></script>
+    <script src="/static/js/vp.js"></script>
+    <script src="/static/js/macd.js"></script>
+    <script src="/static/js/rsi.js"></script>
+    <script src="/static/js/ema.js"></script>
+    <script src="/static/js/ma.js"></script>
+    <script src="/static/js/color.js"></script>
+    <script src="/static/js/btc_invest.js"></script>
+    <script src="/static/js/btc_invest_dashboard.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

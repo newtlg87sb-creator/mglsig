@@ -1,0 +1,764 @@
+.btc-invest-page .chart-page {
+    width: 100%;
+    padding: 78px clamp(12px, 2.4vw, 36px) 36px;
+    overflow: visible;
+}
+
+.btc-invest-intro,
+.btc-invest-dashboard {
+    width: min(100%, 1680px);
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.btc-invest-intro {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 18px;
+}
+
+.btc-invest-intro h1 {
+    margin: 5px 0 3px;
+    color: #f1f5f9;
+    font-size: clamp(24px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: -.04em;
+}
+
+.btc-invest-intro h1 span {
+    color: #c5a059;
+}
+
+.btc-invest-intro p {
+    margin: 0;
+    color: #8793a3;
+    font-size: 13px;
+}
+
+.btc-invest-kicker {
+    color: #bd9853;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .16em;
+}
+
+.btc-invest-overlay-toggle {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border: 1px solid #222d3b;
+    border-radius: 9px;
+    background: #0c1118;
+    color: #aab5c3;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btc-invest-overlay-toggle input {
+    width: 14px;
+    height: 14px;
+    margin: 0 2px 0 0;
+    accent-color: #c5a059;
+}
+
+.btc-invest-legend-dot {
+    width: 8px;
+    height: 8px;
+    margin-left: 4px;
+    border-radius: 50%;
+}
+
+.btc-invest-legend-dot.sma50 { background: #60a5fa; }
+.btc-invest-legend-dot.sma200 { background: #f59e0b; }
+.btc-invest-legend-dot.signal { background: #34d399; }
+
+.btc-invest-page .chart-app {
+    width: min(100%, 1680px);
+    height: min(70dvh, 760px);
+    min-height: 430px;
+    margin: 0 auto 30px;
+}
+
+.btc-invest-page .chart-frame {
+    border-color: #202b39;
+    border-radius: 13px;
+    background: radial-gradient(ellipse at 48% 0%, #111a26 0%, #080c12 62%);
+    box-shadow: 0 18px 55px rgba(0, 0, 0, .28);
+}
+
+.btc-invest-page .chart-frame canvas {
+    border-radius: inherit;
+}
+
+.btc-invest-page .chart-topbar {
+    top: 10px;
+    right: 12px;
+    left: 12px;
+    gap: 12px;
+}
+
+.btc-invest-page .chart-panel-toggles {
+    gap: 5px;
+}
+
+.btc-invest-page .chart-app .chart-panel-toggle {
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: rgba(20, 29, 40, .92);
+    font-size: 9px;
+}
+
+.btc-invest-page .chart-app .chart-panel-toggle:hover {
+    border-color: #53647a;
+    background: #1b2735;
+}
+
+.btc-invest-page .ohlc {
+    gap: 10px;
+    color: #9ba8b8;
+    font-size: 10px;
+}
+
+.btc-invest-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.invest-overview {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.invest-stat,
+.invest-card {
+    min-width: 0;
+    border: 1px solid #1e2937;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #101722, #0b1017);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+
+.invest-stat {
+    display: flex;
+    min-height: 104px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 16px 18px;
+}
+
+.invest-stat-label,
+.invest-card-caption {
+    color: #758296;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.invest-stat strong {
+    overflow: hidden;
+    color: #e8edf4;
+    font-size: clamp(17px, 2vw, 23px);
+    font-weight: 750;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.invest-stat small {
+    overflow: hidden;
+    color: #8290a2;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.invest-stat-live strong {
+    color: #b6c3d2;
+    font-size: 14px;
+}
+
+.invest-stat-live[data-state="live"] strong { color: #43d39a; }
+.invest-stat-live[data-state="error"] strong { color: #ff7b82; }
+
+.invest-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: -10px;
+}
+
+.invest-section-heading h2 {
+    margin: 4px 0 0;
+    color: #e8edf4;
+    font-size: 18px;
+    font-weight: 750;
+    letter-spacing: -.02em;
+}
+
+.invest-data-note {
+    color: #647184;
+    font-size: 10px;
+}
+
+.invest-market-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.invest-card {
+    padding: 18px;
+}
+
+.invest-card-heading,
+.invest-card-heading > div {
+    display: flex;
+    align-items: center;
+}
+
+.invest-card-heading {
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.invest-card-heading > div {
+    min-width: 0;
+    gap: 9px;
+}
+
+.invest-card-heading h3 {
+    margin: 0;
+    color: #dce4ee;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.invest-card-icon {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 auto;
+    place-items: center;
+    border: 1px solid #263345;
+    border-radius: 9px;
+    background: #141d29;
+    color: #c5a059;
+    font-size: 12px;
+}
+
+.invest-card-icon.fear { color: #f0b857; }
+.invest-card-icon.dominance { color: #f1c45f; }
+.invest-card-icon.pnl { color: #45d39a; }
+
+.invest-card-caption {
+    font-size: 8px;
+    letter-spacing: .04em;
+    text-align: right;
+}
+
+.invest-loading,
+.invest-empty {
+    display: flex;
+    min-height: 120px;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: #758296;
+    font-size: 11px;
+    text-align: center;
+}
+
+.invest-loading[hidden],
+.invest-empty[hidden] {
+    display: none;
+}
+
+.invest-loading[data-state="error"] {
+    color: #ff858b;
+}
+
+.invest-spinner {
+    width: 15px;
+    height: 15px;
+    border: 2px solid rgba(197, 160, 89, .2);
+    border-top-color: #c5a059;
+    border-radius: 50%;
+    animation: invest-spin .7s linear infinite;
+}
+
+@keyframes invest-spin {
+    to { transform: rotate(360deg); }
+}
+
+.invest-gauge-content,
+.invest-dominance-content {
+    display: flex;
+    min-height: 184px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+.invest-gauge-content[hidden],
+.invest-dominance-content[hidden],
+.invest-pnl-content[hidden] {
+    display: none;
+}
+
+.invest-gauge {
+    position: relative;
+    width: 176px;
+    height: 88px;
+    overflow: hidden;
+}
+
+.invest-gauge-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 176px;
+    height: 176px;
+    border-radius: 50%;
+    background: conic-gradient(from 270deg, #ef4444 0deg, #f59e0b 62deg, #eab308 112deg, #10b981 180deg, transparent 180deg 360deg);
+}
+
+.invest-gauge-track::after {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: #101722;
+    content: "";
+}
+
+.invest-gauge-needle {
+    position: absolute;
+    z-index: 1;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    height: 72px;
+    border-radius: 2px;
+    background: #f4f6f9;
+    transform: translateX(-50%) rotate(-90deg);
+    transform-origin: bottom center;
+    transition: transform .8s ease;
+}
+
+.invest-gauge-center {
+    position: absolute;
+    z-index: 2;
+    bottom: -4px;
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    border: 2px solid #101722;
+    border-radius: 50%;
+    background: #f4f6f9;
+}
+
+.invest-gauge-value {
+    margin-top: 2px;
+    color: #f2f5f8;
+    font-size: 34px;
+    line-height: 1;
+}
+
+.invest-gauge-label {
+    margin-top: 5px;
+    color: #c5a059;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.invest-gauge-content .invest-card-caption {
+    margin-top: 6px;
+    text-transform: none;
+}
+
+.invest-dom-ring {
+    display: grid;
+    width: 116px;
+    height: 116px;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(#c5a059 0 60%, #263140 60% 100%);
+}
+
+.invest-dom-ring strong {
+    display: grid;
+    width: 82px;
+    height: 82px;
+    place-items: center;
+    border-radius: 50%;
+    background: #101722;
+    color: #dfbd72;
+    font-size: 18px;
+}
+
+.invest-dominance-content p {
+    max-width: 250px;
+    margin: 10px 0;
+    color: #8793a3;
+    font-size: 10px;
+    text-align: center;
+}
+
+.invest-dom-breakdown {
+    display: flex;
+    gap: 24px;
+    color: #778499;
+    font-size: 10px;
+}
+
+.invest-dom-breakdown b {
+    margin-left: 4px;
+    color: #dce4ee;
+}
+
+.invest-pnl-card {
+    border-color: rgba(197, 160, 89, .23);
+    box-shadow: inset 0 0 40px rgba(197, 160, 89, .035);
+}
+
+.invest-pnl-content {
+    display: flex;
+    min-height: 184px;
+    flex-direction: column;
+    align-items: center;
+}
+
+.invest-pnl-meta,
+.invest-pnl-foot {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.invest-pnl-meta > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #758296;
+    font-size: 9px;
+    text-align: right;
+}
+
+.invest-pnl-meta b {
+    color: #e8edf4;
+    font-size: 11px;
+}
+
+.invest-signal-badge {
+    padding: 5px 8px;
+    border: 1px solid #314151;
+    border-radius: 999px;
+    color: #b8c5d4;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.invest-signal-badge.buy {
+    border-color: rgba(52, 211, 153, .35);
+    background: rgba(16, 185, 129, .1);
+    color: #4adea6;
+}
+
+.invest-signal-badge.sell {
+    border-color: rgba(248, 113, 113, .35);
+    background: rgba(239, 68, 68, .1);
+    color: #fb8181;
+}
+
+.invest-pnl-profit {
+    margin-top: auto;
+    color: #e8edf4;
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 850;
+    letter-spacing: -.04em;
+}
+
+.invest-pnl-percent {
+    margin-top: 3px;
+    color: #8793a3;
+    font-size: 10px;
+}
+
+.invest-pnl-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #202a37;
+    color: #778499;
+    font-size: 9px;
+}
+
+.invest-pnl-foot b {
+    color: #cbd5e1;
+}
+
+.invest-detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+}
+
+.invest-detail-grid .invest-card {
+    min-width: 0;
+}
+
+.invest-section-heading.compact {
+    align-items: center;
+    margin: 0 0 14px;
+}
+
+.invest-section-heading.compact h2 {
+    font-size: 15px;
+}
+
+.invest-table-scroll {
+    max-height: 360px;
+    overflow: auto;
+}
+
+.invest-signal-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.invest-signal-table th {
+    position: sticky;
+    top: 0;
+    padding: 9px 10px;
+    border-bottom: 1px solid #263140;
+    background: #101722;
+    color: #758296;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.invest-signal-table td {
+    padding: 10px;
+    border-bottom: 1px solid rgba(38, 49, 64, .62);
+    color: #c5cfdb;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.invest-signal-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.invest-signal-table tbody tr:hover td {
+    background: rgba(255, 255, 255, .025);
+}
+
+.invest-table-empty {
+    color: #788599 !important;
+    text-align: center;
+}
+
+.invest-table-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.invest-table-type.buy { color: #4adea6; }
+.invest-table-type.sell { color: #fb8181; }
+
+.invest-heatmap {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.invest-heatmap-tile {
+    display: flex;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 3px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    border-radius: 7px;
+    color: #f4f7fa;
+    text-align: center;
+}
+
+.invest-heatmap-tile strong {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.invest-heatmap-tile span {
+    font-size: 8px;
+    font-weight: 700;
+}
+
+@media (max-width: 900px) {
+    .invest-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .invest-market-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .invest-pnl-card {
+        grid-column: 1 / -1;
+    }
+
+    .invest-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .btc-invest-page .chart-app {
+        height: 68dvh;
+        min-height: 400px;
+    }
+}
+
+@media (max-width: 640px) {
+    .btc-invest-page .chart-page {
+        padding: 68px 10px 24px;
+    }
+
+    .btc-invest-intro {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .btc-invest-intro p {
+        max-width: 36ch;
+        font-size: 11px;
+    }
+
+    .btc-invest-overlay-toggle {
+        flex-wrap: wrap;
+        padding: 7px 9px;
+        font-size: 9px;
+    }
+
+    .btc-invest-page .chart-app {
+        height: 62dvh;
+        min-height: 340px;
+        margin-bottom: 20px;
+    }
+
+    .btc-invest-page .chart-topbar {
+        top: 7px;
+        right: 7px;
+        left: 7px;
+        align-items: flex-start;
+    }
+
+    .btc-invest-page .ohlc {
+        max-width: calc(100% - 190px);
+        gap: 5px;
+        font-size: 8px;
+    }
+
+    .btc-invest-page .chart-panel-toggles {
+        gap: 3px;
+    }
+
+    .btc-invest-page .chart-app .chart-panel-toggle {
+        min-height: 23px;
+        padding: 0 5px;
+        font-size: 8px;
+    }
+
+    .invest-overview,
+    .invest-market-cards {
+        gap: 8px;
+    }
+
+    .invest-stat {
+        min-height: 88px;
+        padding: 12px;
+    }
+
+    .invest-stat strong {
+        font-size: 16px;
+    }
+
+    .invest-stat small {
+        font-size: 9px;
+    }
+
+    .invest-card {
+        padding: 14px;
+    }
+
+    .invest-card-heading h3 {
+        font-size: 11px;
+    }
+
+    .invest-card-caption {
+        font-size: 7px;
+    }
+
+    .invest-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    .invest-section-heading h2 {
+        font-size: 16px;
+    }
+
+    .invest-data-note {
+        font-size: 9px;
+    }
+
+    .invest-heatmap {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .invest-signal-table th,
+    .invest-signal-table td {
+        padding: 8px 6px;
+        font-size: 8px;
+    }
+}
+
+@media (max-width: 380px) {
+    .btc-invest-page .ohlc {
+        max-width: calc(100% - 155px);
+    }
+
+    .btc-invest-page .ohlc span:nth-of-type(n+4) {
+        display: none;
+    }
+
+    .invest-overview {
+        grid-template-columns: 1fr 1fr;
+    }
+}
