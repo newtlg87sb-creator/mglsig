@@ -267,6 +267,10 @@ function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
 
     let macd_peak = { "macd_value": 0.0, "price": 0.0 };
     let macd_trough = { "macd_value": 0.0, "price": 0.0 };
+    let previous_macd_peak = null;
+    let previous_macd_trough = null;
+    let has_macd_peak = false;
+    let has_macd_trough = false;
     let macd_peak_maxprice = 0.0;
     let macd_trough_minprice = 0.0;
     let active_peak = null;
@@ -284,7 +288,9 @@ function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
 
         if (previous >= 0 && value < 0) {
             if (active_peak !== null) {
+                previous_macd_peak = has_macd_peak ? macd_peak : null;
                 macd_peak = { "macd_value": active_peak.macd_value, "price": active_peak.price };
+                has_macd_peak = true;
                 macd_peak_maxprice = active_peak_maxprice;
             }
             active_peak = null;
@@ -293,7 +299,9 @@ function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
             active_trough_minprice = point.price;
         } else if (previous <= 0 && value > 0) {
             if (active_trough !== null) {
+                previous_macd_trough = has_macd_trough ? macd_trough : null;
                 macd_trough = { "macd_value": active_trough.macd_value, "price": active_trough.price };
+                has_macd_trough = true;
                 macd_trough_minprice = active_trough_minprice;
             }
             active_trough = null;
@@ -327,9 +335,11 @@ function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
     return {
         "macd_peak_value": macd_peak.macd_value,
         "macd_peak_price": macd_peak.price,
+        "macd_prev_peak_price": previous_macd_peak ? previous_macd_peak.price : null,
         "macd_peak_maxprice": macd_peak_maxprice,
         "macd_trough_value": macd_trough.macd_value,
         "macd_trough_price": macd_trough.price,
+        "macd_prev_trough_price": previous_macd_trough ? previous_macd_trough.price : null,
         "macd_trough_minprice": macd_trough_minprice,
         "last_peak_value": last_peak ? last_peak.macd_value : null,
         "last_peak_price": last_peak ? last_peak.price : null,
@@ -557,12 +567,12 @@ export function calculateTradeSignalHistory(klines, fast = 12, slow = 26, signal
         if (newPeak) observedPeakIndex = macdPeak.index;
         if (newTrough) observedTroughIndex = macdTrough.index;
 
-        const longEntry = newTrough &&
-            previousMacdTrough !== null &&
-            macdTrough.price > previousMacdTrough.price;
-        const shortEntry = newPeak &&
+        const longEntry = newPeak &&
             previousMacdPeak !== null &&
-            macdPeak.price < previousMacdPeak.price;
+            macdPeak.price > previousMacdPeak.price;
+        const shortEntry = newTrough &&
+            previousMacdTrough !== null &&
+            macdTrough.price < previousMacdTrough.price;
         const open = Number(klines[index][1]);
 
         if (position === "LONG") {
@@ -576,10 +586,10 @@ export function calculateTradeSignalHistory(klines, fast = 12, slow = 26, signal
                 position = null;
             }
         } else if (longEntry) {
-            recordSignal(index, "LONG_ENTRY", open, macdTrough.price);
+            recordSignal(index, "LONG_ENTRY", open, macdPeak.price);
             position = "LONG";
         } else if (shortEntry) {
-            recordSignal(index, "SHORT_ENTRY", open, macdPeak.price);
+            recordSignal(index, "SHORT_ENTRY", open, macdTrough.price);
             position = "SHORT";
         }
     }

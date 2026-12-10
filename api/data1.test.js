@@ -14,22 +14,22 @@ function makeKlines(opens) {
     ]);
 }
 
-test("signals a higher trough LONG entry and exits below the latest peak price", () => {
-    const opens = [100, 110, 100, 90, 100, 130, 100, 100, 120, 125, 110, 125];
+test("signals a higher peak LONG entry and exits below the latest trough price", () => {
+    const opens = [100, 110, 100, 100, 100, 100, 100, 110, 120, 130, 115, 120];
     const signals = calculateTradeSignalHistory(makeKlines(opens), 1, 2, 1);
 
     assert.deepEqual(
         signals.map(({ timestamp, type }) => [timestamp, type]),
-        [[9, "LONG_ENTRY"], [10, "LONG_EXIT"], [11, "LONG_ENTRY"]]
+        [[10, "LONG_ENTRY"], [11, "LONG_EXIT"]]
     );
 });
 
-test("signals a lower peak SHORT entry and exits above the latest trough price", () => {
-    const opens = [100, 110, 100, 100, 100, 130, 100, 90, 120, 100, 110, 110];
+test("signals a lower trough SHORT entry and exits above the latest peak price", () => {
+    const opens = [100, 150, 100, 100, 100, 130, 100, 90, 120, 100, 110, 125];
     const signals = calculateTradeSignalHistory(makeKlines(opens), 1, 2, 1);
 
     assert.deepEqual(
         signals.map(({ timestamp, type }) => [timestamp, type]),
-        [[10, "SHORT_ENTRY"], [11, "SHORT_EXIT"]]
+        [[9, "SHORT_ENTRY"], [11, "SHORT_EXIT"]]
     );
 });
