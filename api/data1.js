@@ -491,6 +491,102 @@ function calculateAllMacdIndicators(klines, fast = 12, slow = 26, signal = 9) {
     };
 }
 
+export function calculateTradeSignalHistory(klines, fast = 12, slow = 26, signal = 9) {
+    const { macdLine } = _calculateMacdSeries(klines, fast, slow, signal);
+    const signals = [];
+    let macdPeak = null;
+    let previousMacdPeak = null;
+    let macdTrough = null;
+    let previousMacdTrough = null;
+    let activePeak = null;
+    let activeTrough = null;
+    let observedPeakIndex = null;
+    let observedTroughIndex = null;
+    let position = null;
+
+    const pointAt = index => ({
+        index,
+        macdValue: Number(macdLine[index]),
+        price: Number(klines[index][1])
+    });
+
+    const recordSignal = (index, type, price, level) => {
+        signals.push({
+            timestamp: Number(klines[index][0]),
+            type,
+            price,
+            level
+        });
+    };
+
+    for (let index = 0; index < klines.length; index++) {
+        // Match data.py by confirming extrema only through the prior closed candle.
+        const closedIndex = index - 1;
+        if (closedIndex >= 0) {
+            const value = Number(macdLine[closedIndex]);
+            const previous = closedIndex > 0 ? Number(macdLine[closedIndex - 1]) : 0;
+            const point = pointAt(closedIndex);
+
+            if (previous >= 0 && value < 0) {
+                if (activePeak !== null) {
+                    previousMacdPeak = macdPeak;
+                    macdPeak = activePeak;
+                }
+                activePeak = null;
+                activeTrough = point;
+            } else if (previous <= 0 && value > 0) {
+                if (activeTrough !== null) {
+                    previousMacdTrough = macdTrough;
+                    macdTrough = activeTrough;
+                }
+                activeTrough = null;
+                activePeak = point;
+            } else if (value > 0) {
+                if (activePeak === null || point.macdValue > activePeak.macdValue) {
+                    activePeak = point;
+                }
+            } else if (value < 0) {
+                if (activeTrough === null || point.macdValue < activeTrough.macdValue) {
+                    activeTrough = point;
+                }
+            }
+        }
+
+        const newPeak = macdPeak !== null && macdPeak.index !== observedPeakIndex;
+        const newTrough = macdTrough !== null && macdTrough.index !== observedTroughIndex;
+        if (newPeak) observedPeakIndex = macdPeak.index;
+        if (newTrough) observedTroughIndex = macdTrough.index;
+
+        const longEntry = newTrough &&
+            previousMacdTrough !== null &&
+            macdTrough.price > previousMacdTrough.price;
+        const shortEntry = newPeak &&
+            previousMacdPeak !== null &&
+            macdPeak.price < previousMacdPeak.price;
+        const open = Number(klines[index][1]);
+
+        if (position === "LONG") {
+            if (macdPeak !== null && open < macdPeak.price) {
+                recordSignal(index, "LONG_EXIT", open, macdPeak.price);
+                position = null;
+            }
+        } else if (position === "SHORT") {
+            if (macdTrough !== null && open > macdTrough.price) {
+                recordSignal(index, "SHORT_EXIT", open, macdTrough.price);
+                position = null;
+            }
+        } else if (longEntry) {
+            recordSignal(index, "LONG_ENTRY", open, macdTrough.price);
+            position = "LONG";
+        } else if (shortEntry) {
+            recordSignal(index, "SHORT_ENTRY", open, macdPeak.price);
+            position = "SHORT";
+        }
+    }
+
+    return signals;
+}
+
 // ==================== RSI ARRAY & SERIES (Wilder's Smoothing) ====================
 function calculateRsiArray(klines, window = 7) {
     if (!klines || klines.length === 0) {
@@ -979,6 +1075,7 @@ export default async function handler(req, res) {
             const macd = calculateAllMacdIndicators(klines, fast, slow, signal);
             const rsi = calculateAllRsiIndicators(klines, rsiPeriod);
             const ohlc = calculateOhlcTrackerReport(klines, symbol, {});
+            const signals = calculateTradeSignalHistory(klines, fast, slow, signal);
             const responseData = {
                 status: "OK",
                 data: {
@@ -987,7 +1084,8 @@ export default async function handler(req, res) {
                     timestamp: Number(klines[klines.length - 1][0]),
                     macd,
                     rsi,
-                    ohlc
+                    ohlc,
+                    signals
                 }
             };
 
