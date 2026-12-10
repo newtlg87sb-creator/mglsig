@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#05070a">
+    <meta name="description" content="Binance Futures дахь XAUUSDT болон Spot дахь PAXGUSDT-ийн үнийг, зөрүүг бодит цагт харьцуулна.">
+    <meta name="keywords" content="алтны үнэ, XAUUSDT, PAXGUSDT, PAXG, Binance Futures, Binance Spot, MGL Signal">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
+    <meta name="bingbot" content="noindex, nofollow">
+    <link rel="canonical" href="https://mglsignal.com/gold.html">
+
+    <title>Алт ба PAXG-ийн харьцуулалт | MGL Signal</title>
+    <meta property="og:title" content="Алт ба PAXG-ийн харьцуулалт | MGL Signal">
+    <meta property="og:description" content="Binance Futures дахь XAUUSDT болон Spot дахь PAXGUSDT-ийн үнийг, зөрүүг бодит цагт харьцуулна.">
+    <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/gold.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Алт ба PAXG-ийн харьцуулалт | MGL Signal">
+    <meta name="twitter:description" content="Binance Futures дахь XAUUSDT болон Spot дахь PAXGUSDT-ийн үнийг, зөрүүг бодит цагт харьцуулна.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
+    <link rel="apple-touch-icon" href="/static/new/images/logogo1.png">
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' }
+                    },
+                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Алт ба PAXG-ийн харьцуулалт | MGL Signal",
+        "url": "https://mglsignal.com/gold.html",
+        "description": "Binance Futures дахь XAUUSDT болон Spot дахь PAXGUSDT-ийн үнийг, зөрүүг бодит цагт харьцуулна.",
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "MGL Signal",
+            "url": "https://mglsignal.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "MGL Signal",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://mglsignal.com/static/new/images/logogo1.png"
+            }
+        }
+    }
+    </script>
+    <link rel="stylesheet" href="/static/gold.css">
+</head>
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+    <script src="/static/js/header.js"></script>
+    <main class="gold-page">
+        <section class="gold-intro">
+            <div class="gold-intro-copy">
+                <p class="gold-kicker" data-i18n="gold-kicker">CROSS-MARKET MONITOR</p>
+                <h1 data-i18n="gold-title">Алт ба PAXG-ийн харьцуулалт</h1>
+                <p data-i18n="gold-description">XAUUSDT Futures болон PAXGUSDT Spot-ийн үнэ, зөрүүг нэг дэлгэцээс хянаарай.</p>
+            </div>
+            <div class="gold-toolbar" role="group" aria-label="Графикийн тохиргоо">
+                <label for="interval" data-i18n="gold-interval-label">Хугацаа</label>
+                <select id="interval" aria-label="Графикийн хугацаа">
+                    <option value="1m" selected>1m</option>
+                    <option value="5m">5m</option>
+                    <option value="15m">15m</option>
+                    <option value="30m">30m</option>
+                    <option value="1h">1h</option>
+                    <option value="4h">4h</option>
+                    <option value="1d">1d</option>
+                </select>
+                <label for="timezone" data-i18n="gold-timezone-label">Цагийн бүс</label>
+                <select id="timezone" aria-label="Цагийн бүс">
+                    <option value="Asia/Ulaanbaatar" selected>UBT · UTC+8</option>
+                    <option value="UTC">UTC</option>
+                    <option value="America/New_York">New York</option>
+                    <option value="Europe/London">London</option>
+                </select>
+                <button id="reload" type="button" aria-label="Өгөгдөл шинэчлэх" title="Өгөгдөл шинэчлэх">↻</button>
+            </div>
+        </section>
+
+        <section class="gold-quote-grid" aria-label="Зах зээлийн үнийн харьцуулалт">
+            <article class="gold-quote-card gold-market-card">
+                <header>
+                    <span class="gold-market-icon gold-icon-xau" aria-hidden="true">Au</span>
+                    <div class="gold-market-name">
+                        <strong data-i18n="gold-market-name">Алтны фьючерс</strong>
+                        <small>XAUUSDT · Binance Futures</small>
+                    </div>
+                    <span class="gold-feed-status" id="xau-feed-status" role="status" aria-live="polite">—</span>
+                </header>
+                <strong class="gold-quote-price" id="price-xau">—</strong>
+                <footer><span data-i18n="gold-last-update">Сүүлд шинэчлэгдсэн</span><time id="xau-feed-time">—</time></footer>
+            </article>
+
+            <article class="gold-quote-card paxg-market-card">
+                <header>
+                    <span class="gold-market-icon gold-icon-paxg" aria-hidden="true">P</span>
+                    <div class="gold-market-name">
+                        <strong data-i18n="paxg-market-name">PAXG токен</strong>
+                        <small>PAXGUSDT · Binance Spot</small>
+                    </div>
+                    <span class="gold-feed-status" id="paxg-feed-status" role="status" aria-live="polite">—</span>
+                </header>
+                <strong class="gold-quote-price" id="price-paxg">—</strong>
+                <footer><span data-i18n="gold-last-update">Сүүлд шинэчлэгдсэн</span><time id="paxg-feed-time">—</time></footer>
+            </article>
+
+            <article class="gold-quote-card gold-spread-card">
+                <header>
+                    <span class="gold-market-icon gold-icon-spread" aria-hidden="true">Δ</span>
+                    <div class="gold-market-name">
+                        <strong data-i18n="spread-name">Үнийн зөрүү</strong>
+                        <small data-i18n="spread-reference">PAXG − алтны фьючерс</small>
+                    </div>
+                </header>
+                <strong class="gold-quote-price" id="spread-value">—</strong>
+                <footer><span id="spread-percent">—</span><span data-i18n="spread-note">Алттай харьцуулсан зөрүү</span></footer>
+            </article>
+        </section>
+
+        <section class="gold-chart-card" aria-label="Алт болон PAXG-ийн лаан график">
+            <header class="gold-chart-heading">
+                <div>
+                    <h2 data-i18n="gold-chart-title">Хосолсон үнийн график</h2>
+                    <p data-i18n="gold-chart-description">Хоёр зах зээл нэг цагийн тэнхлэгээр харагдана.</p>
+                </div>
+                <div class="gold-chart-legend" aria-label="Графикийн тэмдэглэгээ">
+                    <span><i class="legend-dot legend-xau"></i>XAUUSDT</span>
+                    <span><i class="legend-dot legend-paxg"></i>PAXGUSDT</span>
+                </div>
+            </header>
+            <div class="gold-chart-shell">
+                <canvas id="dualChart" role="img" aria-label="Алт болон PAXG-ийн харьцуулсан үнийн график"></canvas>
+                <div class="gold-chart-empty" id="chart-empty" hidden data-i18n="gold-chart-empty">Зах зээлийн өгөгдөл хүлээж байна...</div>
+            </div>
+            <footer class="gold-chart-footer">
+                <span class="gold-overall-status" id="status" role="status" aria-live="polite">Зах зээлийн урсгалтай холбогдож байна...</span>
+                <span id="last-update" data-i18n="gold-feed-note">Өгөгдлийг биржийн live урсгалаас авна.</span>
+            </footer>
+        </section>
+    </main>
+
+    <script src="/static/js/gold.js"></script>
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

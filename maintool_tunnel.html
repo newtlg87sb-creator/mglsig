@@ -2,619 +2,268 @@
 <html lang="mn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#05070a">
-    <title>Trading Tunnel - MGL Signal</title>
+    <meta name="description" content="Trading Tunnel chart нь хаагдсан лааны огтлолцлоор дэмжлэг, эсэргүүцлийн динамик түвшинг харуулна.">
+    <meta name="keywords" content="Trading Tunnel, RSI, crypto chart, support, resistance, Binance, MGL Signal">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="googlebot" content="noindex, nofollow">
+    <meta name="bingbot" content="noindex, nofollow">
+    <link rel="canonical" href="https://mglsignal.com/tunnel.html">
+
+    <title>Trading Tunnel | MGL Signal</title>
+    <meta property="og:title" content="Trading Tunnel | MGL Signal">
+    <meta property="og:description" content="support, resistance түвшинг professional candlestick chart дээр харуулна.">
+    <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/tunnel.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Trading Tunnel | MGL Signal">
+    <meta name="twitter:description" content="support, resistance түвшинг chart дээр харах.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
+    <link rel="apple-touch-icon" href="/static/new/images/logogo1.png">
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
-                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                    colors: {
+                        brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' }
+                    },
+                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
                 }
             }
-        };
+        }
     </script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/main_style.css">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Trading Tunnel | MGL Signal",
+        "url": "https://mglsignal.com/tunnel.html",
+        "description": "support, resistance түвшинг professional chart дээр харуулна.",
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "MGL Signal",
+            "url": "https://mglsignal.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "MGL Signal",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://mglsignal.com/static/new/images/logogo1.png"
+            }
+        }
+    }
+    </script>
+    <link rel="stylesheet" href="/static/chart_style.css">
+    <link rel="stylesheet" href="/static/tunnel.css">
 </head>
-<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+<body class="tunnel-page bg-brand-dark text-white font-inter flex flex-col min-h-screen">
     <script src="/static/js/header.js"></script>
-
-    <main class="flex-grow pt-20 pb-12 px-4 md:px-6">
-        <div class="max-w-7xl mx-auto flex flex-col gap-5">
-            <header class="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <h1 class="text-2xl md:text-3xl font-black uppercase tracking-tight">Trading <span class="text-brand-gold italic">Tunnel</span></h1>
-                    <p class="mt-1 text-[10px] font-bold uppercase tracking-[0.25em] text-gray-500">RSI reversal levels · confirmed candles</p>
-                </div>
-                <div class="text-right">
-                    <div class="flex items-center justify-end gap-2 text-[10px] font-black uppercase tracking-wider">
-                        <span id="ws-dot" class="h-2 w-2 rounded-full bg-gray-500"></span>
-                        <span id="ws-text" class="text-gray-400">Connecting</span>
-                    </div>
-                    <div id="current-pair-display" class="mt-1 text-lg font-black">BTCUSDT</div>
-                </div>
-            </header>
-
-            <section class="flex flex-wrap items-center gap-3 rounded-xl border border-brand-border bg-brand-dark-blue p-3 md:p-4" aria-label="Chart controls">
-                <label class="flex items-center gap-2 text-[10px] font-bold uppercase text-gray-500">
-                    Market
-                    <select id="market" class="rounded border border-brand-border bg-brand-dark px-2 py-1.5 text-xs text-white">
-                        <option value="spot">Spot</option>
-                        <option value="futures" selected>Futures</option>
-                    </select>
-                </label>
-                <label class="flex items-center gap-2 text-[10px] font-bold uppercase text-gray-500">
-                    Time
-                    <select id="interval" class="rounded border border-brand-border bg-brand-dark px-2 py-1.5 text-xs text-white">
-                        <option value="1m" selected>1m</option>
-                        <option value="3m">3m</option>
-                        <option value="5m">5m</option>
-                        <option value="15m">15m</option>
-                        <option value="30m">30m</option>
-                        <option value="1h">1h</option>
-                        <option value="2h">2h</option>
-                        <option value="4h">4h</option>
-                        <option value="6h">6h</option>
-                        <option value="8h">8h</option>
-                        <option value="12h">12h</option>
-                        <option value="1d">1d</option>
-                        <option value="3d">3d</option>
-                        <option value="1w">1w</option>
-                        <option value="1M">1M</option>
-                    </select>
-                </label>
-                <label class="flex items-center gap-2 text-[10px] font-bold uppercase text-gray-500">
-                    Pair
-                    <input id="symbol" type="text" value="BTCUSDT" maxlength="24" autocomplete="off" spellcheck="false"
-                        class="w-28 rounded border border-brand-border bg-brand-dark px-2 py-1.5 text-xs font-bold uppercase text-white">
-                </label>
-                <label class="flex items-center gap-2 text-[10px] font-bold uppercase text-gray-500">
-                    RSI
-                    <input id="rsi-period" type="number" value="14" min="2" max="100"
-                        class="w-16 rounded border border-brand-border bg-brand-dark px-2 py-1.5 text-xs text-white">
-                </label>
-                <button id="reload" type="button" class="rounded border border-brand-gold bg-brand-gold px-3 py-1.5 text-xs font-black text-black hover:brightness-110">
-                    <i class="fa-solid fa-rotate-right mr-1"></i> Reload
-                </button>
-                <p id="chart-message" class="w-full text-xs text-gray-400" role="status" aria-live="polite"></p>
-            </section>
-
-            <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tunnel values">
-                <div class="rounded-xl border border-brand-border bg-brand-dark-blue p-4">
-                    <div class="text-[10px] font-bold uppercase text-gray-500">Live price</div>
-                    <div id="price-display" class="mt-1 font-mono text-lg font-black text-white">--</div>
-                </div>
-                <div class="rounded-xl border border-brand-border bg-brand-dark-blue p-4">
-                    <div class="text-[10px] font-bold uppercase text-gray-500">RSI (closed)</div>
-                    <div id="rsi-display" class="mt-1 font-mono text-lg font-black text-brand-gold">--</div>
-                </div>
-                <div class="rounded-xl border border-brand-border bg-brand-dark-blue p-4">
-                    <div class="text-[10px] font-bold uppercase text-gray-500">Upper tunnel · RSI 70</div>
-                    <div id="val-upper" class="mt-1 font-mono text-lg font-black text-red-400">--</div>
-                </div>
-                <div class="rounded-xl border border-brand-border bg-brand-dark-blue p-4">
-                    <div class="text-[10px] font-bold uppercase text-gray-500">Lower tunnel · RSI 30</div>
-                    <div id="val-lower" class="mt-1 font-mono text-lg font-black text-green-400">--</div>
-                </div>
-            </section>
-
-            <section id="chart-wrapper" class="relative h-[55vh] min-h-[380px] max-h-[760px] overflow-hidden rounded-xl border border-brand-border bg-brand-dark-blue shadow-xl">
-                <canvas id="chart" class="block h-full w-full touch-none cursor-crosshair" role="img" aria-label="BTCUSDT candlestick chart"></canvas>
-                <div class="pointer-events-none absolute bottom-3 left-4 flex gap-4 rounded-lg bg-black/50 px-3 py-2 text-[9px] font-bold uppercase">
-                    <span class="text-red-400"><i class="fa-solid fa-minus mr-1"></i>Upper</span>
-                    <span class="text-green-400"><i class="fa-solid fa-minus mr-1"></i>Lower</span>
-                    <span class="text-gray-400"><i class="fa-solid fa-ellipsis mr-1"></i>Mid tunnel</span>
-                </div>
-            </section>
-            <p class="text-center text-[10px] text-gray-600">Drag to pan · Drag price scale to adjust · Scroll to zoom · Double-click to reset</p>
+    <main class="chart-page">
+      <header class="tunnel-intro">
+        <div>
+          <span class="tunnel-kicker">RSI REVERSAL CHANNEL · CONFIRMED CANDLES</span>
+          <h1>Trading <span>Tunnel</span></h1>
+          <p>Хаагдсан лаа chart дээр динамик support ба resistance түвшин зурна.</p>
         </div>
+        <div class="tunnel-controls">
+          <label class="tunnel-period-control" for="tunnel-rsi-period">RSI period
+            <input id="tunnel-rsi-period" type="number" value="7" min="2" max="100" step="1" inputmode="numeric">
+          </label>
+          <label class="tunnel-overlay-control" for="show-tunnel">
+            <input id="show-tunnel" type="checkbox" checked>
+            Tunnel overlay
+          </label>
+        </div>
+      </header>
+      <section class="tunnel-metrics" aria-label="Tunnel утгууд">
+        <article class="tunnel-metric">
+          <span>Live price</span>
+          <strong id="tunnel-live-price">—</strong>
+          <small id="tunnel-symbol">BTCUSDT · Futures</small>
+        </article>
+        <article class="tunnel-metric">
+          <span>RSI · хаагдсан лаа</span>
+          <strong id="tunnel-rsi-value">—</strong>
+          <small id="tunnel-rsi-state">Хангалттай candle хүлээж байна</small>
+        </article>
+        <article class="tunnel-metric upper">
+          <span>Upper tunnel</span>
+          <strong id="tunnel-upper-value">—</strong>
+          <small>Сүүлийн resistance түвшин</small>
+        </article>
+        <article class="tunnel-metric lower">
+          <span>Lower tunnel</span>
+          <strong id="tunnel-lower-value">—</strong>
+          <small>Сүүлийн support түвшин</small>
+        </article>
+      </section>
+      <div class="chart-app">
+        <section class="chart-frame" aria-label="Үнийн лаан график">
+            <div class="chart-topbar">
+                <div class="ohlc" aria-label="Лааны O H L C үнэ" aria-live="polite">
+                    <span id="ohlc-symbol">BTCUSDT</span>
+                    <span><b>O</b> <span id="ohlc-open">—</span></span>
+                    <span><b>H</b> <span id="ohlc-high">—</span></span>
+                    <span><b>L</b> <span id="ohlc-low">—</span></span>
+                    <span><b>C</b> <span id="ohlc-close">—</span></span>
+                    <span class="countdown"><span>Дараагийн лаа</span> <b id="candle-countdown">--:--</b></span>
+                    <span id="symbols-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="volume-profile-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="status" class="status" role="status" aria-live="polite">График ачаалж байна...</span>
+                </div>
+                <div class="chart-panel-toggles" role="group" aria-label="Тохиргооны хэсгүүд">
+                    <button class="chart-panel-toggle" id="toggle-candle-color" type="button"
+                        title="Лааны өнгө өөрчлөх" aria-label="Лааны өнгө өөрчлөх">Color</button>
+                    <button class="chart-panel-toggle" id="toggle-chart-settings" type="button"
+                        aria-controls="chart-settings" aria-expanded="false">Chart Set</button>
+                    <button class="chart-panel-toggle indicator-set-toggle" id="toggle-indicator-settings" type="button"
+                        aria-controls="indicator-settings" aria-expanded="false">Indicator Set</button>
+                    <button class="chart-panel-toggle" id="toggle-trade-settings" type="button"
+                        aria-controls="trade-settings" aria-expanded="false">Trade Set</button>
+                    <section id="trade-settings" class="trade-settings" aria-label="Арилжааны тохиргоо" hidden>
+                        <div class="trade-actions" role="group" aria-label="Арилжааны чиглэл">
+                            <button class="trade-action" type="button" data-action="buy" aria-pressed="false">BUY</button>
+                            <button class="trade-action" type="button" data-action="sell" aria-pressed="false">SELL</button>
+                            <button class="trade-action" type="button" data-action="long" aria-pressed="false">LONG</button>
+                            <button class="trade-action" type="button" data-action="short" aria-pressed="false">SHORT</button>
+                        </div>
+                        <label class="trade-field" for="trade-side">Side
+                            <select id="trade-side">
+                                <option value="long">Long</option>
+                                <option value="short">Short</option>
+                                <option value="both">Long + Short</option>
+                            </select>
+                        </label>
+                        <label class="trade-field" for="account-balance">Balance
+                            <input id="account-balance" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Account balance in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-margin">Margin
+                            <input id="trade-margin" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Trade margin in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-leverage">Leverage
+                            <input id="trade-leverage" class="trade-leverage-input" type="number" min="1" max="125" step="1" placeholder="1" aria-label="Leverage">
+                            <span>x</span>
+                        </label>
+                    </section>
+                    <section id="chart-settings" class="chart-settings" aria-label="Графикийн тохиргоо" hidden>
+                        <select id="market" aria-label="Зах зээл" title="Зах зээл">
+                            <option value="spot">Spot</option>
+                            <option value="futures" selected>Futures</option>
+                        </select>
+                        <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions" maxlength="20"
+                            autocomplete="off" spellcheck="false" aria-label="Хослол" title="Хослол">
+                        <datalist id="symbol-suggestions"></datalist>
+                        <select id="interval" aria-label="Хугацаа" title="Хугацаа">
+                            <option value="1m">1m</option>
+                            <option value="3m">3m</option>
+                            <option value="5m">5m</option>
+                            <option value="15m">15m</option>
+                            <option value="30m">30m</option>
+                            <option value="1h">1h</option>
+                            <option value="2h">2h</option>
+                            <option value="4h">4h</option>
+                            <option value="6h">6h</option>
+                            <option value="8h">8h</option>
+                            <option value="12h">12h</option>
+                            <option value="1d">1d</option>
+                            <option value="3d">3d</option>
+                            <option value="1w">1w</option>
+                            <option value="1M">1M</option>
+                        </select>
+                        <button id="reload" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">↻</button>
+                    </section>
+                    <section id="indicator-settings" class="indicator-settings" aria-label="Индикаторын тохиргоо" hidden>
+                        <div class="indicator-menu" role="tablist" aria-label="Индикатор сонгох">
+                            <button type="button" class="indicator-menu-item" data-indicator="vp" role="tab" aria-selected="false">VP</button>
+                            <button type="button" class="indicator-menu-item is-active" data-indicator="macd" role="tab" aria-selected="true">MACD</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="rsi" role="tab" aria-selected="false">RSI</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ema" role="tab" aria-selected="false">EMA</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ma" role="tab" aria-selected="false">MA</button>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="vp" hidden>
+                            <label class="indicator-toggle" title="Идэвхжүүлээд график дээр эхлэлээс төгсгөл хүртэл чирнэ">
+                                <input id="showVolumeProfile" type="checkbox" aria-label="Volume Profile"> Volume Profile
+                            </label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="macd">
+                            <label class="indicator-toggle" title="MACD үзүүлэлт">
+                                <input id="showMACD" type="checkbox" > MACD
+                            </label>
+                            <label class="indicator-period" title="MACD Fast">F <input id="macdFast" type="number" min="1" max="500" value="12" aria-label="MACD Fast"></label>
+                            <label class="indicator-period" title="MACD Slow">S <input id="macdSlow" type="number" min="2" max="500" value="26" aria-label="MACD Slow"></label>
+                            <label class="indicator-period" title="MACD Signal">Sig <input id="macdSignal" type="number" min="1" max="500" value="9" aria-label="MACD Signal"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="rsi" hidden>
+                            <label class="indicator-toggle" title="RSI үзүүлэлт">
+                                <input id="showRSI" type="checkbox" > RSI
+                            </label>
+                            <label class="indicator-period" title="RSI Period">P <input id="rsiPeriod" type="number" min="1" max="500" value="7" aria-label="RSI Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ema" hidden>
+                            <label class="indicator-toggle" title="EMA 1 үзүүлэлт">
+                                <input id="showEMA1" type="checkbox" ><span style="color:#f0b90b">EMA 1</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 1 Period">P <input id="emaPeriod1" type="number" min="1" max="500" value="20" aria-label="EMA 1 Period"></label>
+                            <label class="indicator-toggle" title="EMA 2 үзүүлэлт">
+                                <input id="showEMA2" type="checkbox" ><span style="color:#38bdf8">EMA 2</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 2 Period">P <input id="emaPeriod2" type="number" min="1" max="500" value="50" aria-label="EMA 2 Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ma" hidden>
+                            <label class="indicator-toggle" title="Moving Average 1 үзүүлэлт">
+                                <input id="showMA1" type="checkbox" ><span style="color:#f472b6">MA 1</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 1 Period">P <input id="maPeriod1" type="number" min="1" max="500" value="20" aria-label="Moving Average 1 Period"></label>
+                            <label class="indicator-toggle" title="Moving Average 2 үзүүлэлт">
+                                <input id="showMA2" type="checkbox" ><span style="color:#a3e635">MA 2</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 2 Period">P <input id="maPeriod2" type="number" min="1" max="500" value="50" aria-label="Moving Average 2 Period"></label>
+                        </div>
+                        <div class="indicator-apply-wrap">
+                            <button id="applyIndicators" type="button" aria-label="Үзүүлэлт хэрэглэх" title="Үзүүлэлт хэрэглэх">✓</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            <canvas id="chart" role="img" aria-label="BTCUSDT Trading Tunnel үнийн график"></canvas>
+        </section>
+      </div>
     </main>
 
+    <script src="/static/js/market.js"></script>
+    <script src="/static/js/ticker.js"></script>
+    <script src="/static/js/interval.js"></script>
+    <script src="/static/js/vp.js"></script>
+    <script src="/static/js/macd.js"></script>
+    <script src="/static/js/rsi.js"></script>
+    <script src="/static/js/ema.js"></script>
+    <script src="/static/js/ma.js"></script>
+    <script src="/static/js/color.js"></script>
+    <script src="/static/js/tunnel.js"></script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
-
-    <script>
-    document.addEventListener("DOMContentLoaded", () => {
-        const canvas = document.getElementById("chart");
-        const ctx = canvas.getContext("2d");
-        const marketEl = document.getElementById("market");
-        const intervalEl = document.getElementById("interval");
-        const symbolEl = document.getElementById("symbol");
-        const periodEl = document.getElementById("rsi-period");
-        const statusText = document.getElementById("ws-text");
-        const statusDot = document.getElementById("ws-dot");
-        const messageEl = document.getElementById("chart-message");
-        const priceEl = document.getElementById("price-display");
-        const rsiEl = document.getElementById("rsi-display");
-        const upperEl = document.getElementById("val-upper");
-        const lowerEl = document.getElementById("val-lower");
-
-        let allData = [];
-        let socket = null;
-        let reconnectTimer = null;
-        let connectionId = 0;
-        let visibleCount = 80;
-        let offset = 0;
-        let priceScale = 1;
-        let priceOffset = 0;
-        let lastPriceRange = 0;
-        let lastChartHeight = 0;
-        let pointer = null;
-        let dragMode = null;
-        let lastPointer = null;
-        const minVisible = 20;
-        const maxVisible = 200;
-
-        const setStatus = (text, state) => {
-            statusText.textContent = text;
-            statusText.className = "text-[10px] font-black uppercase " +
-                (state === "live" ? "text-green-500" : state === "error" ? "text-red-500" : "text-gray-400");
-            statusDot.className = "h-2 w-2 rounded-full " +
-                (state === "live" ? "bg-green-500" : state === "error" ? "bg-red-500" : "bg-yellow-500");
-        };
-
-        const setMessage = (text, isError) => {
-            messageEl.textContent = text;
-            messageEl.className = "w-full text-xs " + (isError ? "text-red-400" : "text-gray-400");
-        };
-
-        const formatPrice = value => {
-            if (!Number.isFinite(value)) return "--";
-            if (value >= 1000) return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            if (value >= 1) return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-            return value.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
-        };
-
-        const calculateRsi = (candles, period) => {
-            const values = new Array(candles.length).fill(null);
-            if (candles.length <= period) return values;
-
-            let gainSum = 0;
-            let lossSum = 0;
-            for (let i = 1; i <= period; i++) {
-                const change = candles[i][4] - candles[i - 1][4];
-                gainSum += Math.max(change, 0);
-                lossSum += Math.max(-change, 0);
-            }
-            let averageGain = gainSum / period;
-            let averageLoss = lossSum / period;
-            const toRsi = () => {
-                if (averageGain === 0 && averageLoss === 0) return 50;
-                if (averageLoss === 0) return 100;
-                if (averageGain === 0) return 0;
-                return 100 - 100 / (1 + averageGain / averageLoss);
-            };
-            values[period] = toRsi();
-
-            for (let i = period + 1; i < candles.length; i++) {
-                const change = candles[i][4] - candles[i - 1][4];
-                averageGain = (averageGain * (period - 1) + Math.max(change, 0)) / period;
-                averageLoss = (averageLoss * (period - 1) + Math.max(-change, 0)) / period;
-                values[i] = toRsi();
-            }
-            return values;
-        };
-
-        const buildTunnel = () => {
-            const period = Number(periodEl.value);
-            if (!Number.isInteger(period) || period < 2 || period > 100) {
-                return {
-                    upperHistory: new Array(allData.length).fill(null),
-                    lowerHistory: new Array(allData.length).fill(null),
-                    upper: null,
-                    lower: null,
-                    rsi: null
-                };
-            }
-            const closedIndices = [];
-            const closedCandles = [];
-            allData.forEach((candle, index) => {
-                if (candle[7]) {
-                    closedIndices.push(index);
-                    closedCandles.push(candle);
-                }
-            });
-
-            const rsiValues = calculateRsi(closedCandles, period);
-            const upperHistory = new Array(allData.length).fill(null);
-            const lowerHistory = new Array(allData.length).fill(null);
-            let upper = null;
-            let lower = null;
-
-            for (let i = 0; i < closedCandles.length; i++) {
-                const currentRsi = rsiValues[i];
-                const previousRsi = i > 0 ? rsiValues[i - 1] : null;
-                if (currentRsi !== null && previousRsi !== null) {
-                    const recent = closedCandles.slice(Math.max(0, i - 2), i + 1);
-                    if (previousRsi < 30 && currentRsi >= 30) {
-                        lower = Math.min(...recent.map(candle => candle[3]));
-                    }
-                    if (previousRsi > 70 && currentRsi <= 70) {
-                        upper = Math.max(...recent.map(candle => candle[2]));
-                    }
-                }
-                const index = closedIndices[i];
-                upperHistory[index] = upper;
-                lowerHistory[index] = lower;
-            }
-
-            if (closedIndices.length && allData.length > closedIndices[closedIndices.length - 1] + 1) {
-                const lastIndex = allData.length - 1;
-                upperHistory[lastIndex] = upper;
-                lowerHistory[lastIndex] = lower;
-            }
-
-            return {
-                upperHistory,
-                lowerHistory,
-                upper,
-                lower,
-                rsi: rsiValues.length ? rsiValues[rsiValues.length - 1] : null
-            };
-        };
-
-        const updateMetrics = tunnel => {
-            const lastCandle = allData[allData.length - 1];
-            priceEl.textContent = lastCandle ? formatPrice(lastCandle[4]) : "--";
-            rsiEl.textContent = tunnel.rsi === null ? "--" : tunnel.rsi.toFixed(2);
-            upperEl.textContent = tunnel.upper === null ? "--" : formatPrice(tunnel.upper);
-            lowerEl.textContent = tunnel.lower === null ? "--" : formatPrice(tunnel.lower);
-        };
-
-        const drawLine = (history, color, dashed, start, data, padding, candleWidth, priceToY) => {
-            ctx.beginPath();
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 1.7;
-            ctx.setLineDash(dashed ? [5, 5] : []);
-            let penDown = false;
-            for (let i = 0; i < data.length; i++) {
-                const value = history[start + i];
-                if (value === null || !Number.isFinite(value)) {
-                    penDown = false;
-                    continue;
-                }
-                const x = padding + i * candleWidth + candleWidth / 2;
-                const y = priceToY(value);
-                if (!penDown) ctx.moveTo(x, y);
-                else ctx.lineTo(x, y);
-                penDown = true;
-            }
-            ctx.stroke();
-            ctx.setLineDash([]);
-        };
-
-        const draw = () => {
-            const width = canvas.clientWidth;
-            const height = canvas.clientHeight;
-            if (!width || !height) return;
-            const pixelRatio = window.devicePixelRatio || 1;
-            if (canvas.width !== Math.round(width * pixelRatio) || canvas.height !== Math.round(height * pixelRatio)) {
-                canvas.width = Math.round(width * pixelRatio);
-                canvas.height = Math.round(height * pixelRatio);
-            }
-            ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-            ctx.clearRect(0, 0, width, height);
-            if (!allData.length) {
-                priceEl.textContent = "--";
-                rsiEl.textContent = "--";
-                upperEl.textContent = "--";
-                lowerEl.textContent = "--";
-                return;
-            }
-
-            const isMobile = width < 600;
-            const padding = isMobile ? 16 : 38;
-            const priceWidth = isMobile ? 62 : 82;
-            const timeHeight = 24;
-            const chartHeight = Math.max(1, height - padding * 2 - timeHeight);
-            const chartWidth = Math.max(1, width - padding - priceWidth);
-            const end = Math.max(0, allData.length - offset);
-            const start = Math.max(0, end - visibleCount);
-            const data = allData.slice(start, end);
-            if (!data.length) return;
-
-            const tunnel = buildTunnel();
-            updateMetrics(tunnel);
-            const prices = data.flatMap(candle => [candle[2], candle[3]]);
-            const visibleUpper = tunnel.upperHistory.slice(start, end).filter(Number.isFinite);
-            const visibleLower = tunnel.lowerHistory.slice(start, end).filter(Number.isFinite);
-            prices.push(...visibleUpper, ...visibleLower);
-            let maxPrice = Math.max(...prices);
-            let minPrice = Math.min(...prices);
-            if (maxPrice === minPrice) {
-                maxPrice += Math.abs(maxPrice * 0.001) || 1;
-                minPrice -= Math.abs(minPrice * 0.001) || 1;
-            }
-            const baseRange = maxPrice - minPrice;
-            const midpoint = (maxPrice + minPrice) / 2;
-            const halfRange = baseRange * priceScale / 2;
-            maxPrice = midpoint + halfRange + priceOffset;
-            minPrice = midpoint - halfRange + priceOffset;
-            lastPriceRange = maxPrice - minPrice;
-            lastChartHeight = chartHeight;
-            const priceToY = price => padding + (maxPrice - price) / lastPriceRange * chartHeight;
-            const candleWidth = chartWidth / data.length;
-
-            ctx.font = isMobile ? "9px Arial" : "10px Arial";
-            ctx.textAlign = "left";
-            for (let i = 0; i <= 5; i++) {
-                const price = minPrice + i / 5 * lastPriceRange;
-                const y = priceToY(price);
-                ctx.strokeStyle = "#202833";
-                ctx.fillStyle = "#76808d";
-                ctx.beginPath();
-                ctx.moveTo(padding, y);
-                ctx.lineTo(padding + chartWidth, y);
-                ctx.stroke();
-                ctx.fillText(formatPrice(price), padding + chartWidth + 5, y + 3);
-            }
-
-            const tickStep = Math.max(1, Math.ceil(data.length / Math.max(2, Math.floor(chartWidth / 110))));
-            ctx.textAlign = "center";
-            for (let i = 0; i < data.length; i += tickStep) {
-                const x = padding + i * candleWidth + candleWidth / 2;
-                const date = new Date(data[i][0]);
-                const label = intervalEl.value.endsWith("d") || intervalEl.value.endsWith("w") || intervalEl.value === "1M"
-                    ? date.toLocaleDateString()
-                    : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-                ctx.strokeStyle = "#18202a";
-                ctx.beginPath();
-                ctx.moveTo(x, padding);
-                ctx.lineTo(x, padding + chartHeight);
-                ctx.stroke();
-                ctx.fillStyle = "#76808d";
-                ctx.fillText(label, x, padding + chartHeight + 16);
-            }
-            ctx.textAlign = "left";
-
-            data.forEach((candle, i) => {
-                const openY = priceToY(candle[1]);
-                const closeY = priceToY(candle[4]);
-                const x = padding + i * candleWidth;
-                const bull = candle[4] >= candle[1];
-                ctx.strokeStyle = ctx.fillStyle = bull ? "#0ecb81" : "#f6465d";
-                ctx.beginPath();
-                ctx.moveTo(x + candleWidth / 2, priceToY(candle[2]));
-                ctx.lineTo(x + candleWidth / 2, priceToY(candle[3]));
-                ctx.stroke();
-                ctx.fillRect(x + candleWidth * 0.2, Math.min(openY, closeY), Math.max(1, candleWidth * 0.6), Math.max(1, Math.abs(openY - closeY)));
-            });
-
-            drawLine(tunnel.upperHistory, "#ef4444", false, start, data, padding, candleWidth, priceToY);
-            drawLine(tunnel.lowerHistory, "#10b981", false, start, data, padding, candleWidth, priceToY);
-            const midHistory = tunnel.upperHistory.map((upper, index) =>
-                upper !== null && tunnel.lowerHistory[index] !== null ? (upper + tunnel.lowerHistory[index]) / 2 : null);
-            drawLine(midHistory, "rgba(255,255,255,0.5)", true, start, data, padding, candleWidth, priceToY);
-
-            const livePrice = allData[allData.length - 1][4];
-            const liveY = priceToY(livePrice);
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = "#c5a059";
-            ctx.beginPath();
-            ctx.moveTo(padding, liveY);
-            ctx.lineTo(padding + chartWidth, liveY);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = "#c5a059";
-            ctx.font = "bold 10px Arial";
-            ctx.fillText(formatPrice(livePrice), padding + chartWidth + 5, liveY - 5);
-
-            if (pointer && pointer.x >= padding && pointer.x <= padding + chartWidth &&
-                pointer.y >= padding && pointer.y <= padding + chartHeight) {
-                const candleIndex = Math.min(data.length - 1, Math.floor((pointer.x - padding) / candleWidth));
-                const candle = data[candleIndex];
-                const x = padding + candleIndex * candleWidth + candleWidth / 2;
-                ctx.strokeStyle = "rgba(220,225,230,0.4)";
-                ctx.beginPath();
-                ctx.moveTo(x, padding);
-                ctx.lineTo(x, padding + chartHeight);
-                ctx.moveTo(padding, pointer.y);
-                ctx.lineTo(padding + chartWidth, pointer.y);
-                ctx.stroke();
-                const candleTime = new Date(candle[0]).toLocaleString();
-                ctx.fillStyle = "#d1d5db";
-                ctx.font = "10px Arial";
-                ctx.fillText(`${candleTime}  O ${formatPrice(candle[1])}  H ${formatPrice(candle[2])}  L ${formatPrice(candle[3])}  C ${formatPrice(candle[4])}`, padding + 4, padding + 12);
-            }
-        };
-
-        const closeSocket = () => {
-            if (reconnectTimer) {
-                clearTimeout(reconnectTimer);
-                reconnectTimer = null;
-            }
-            if (socket) {
-                socket.onclose = null;
-                socket.close();
-                socket = null;
-            }
-        };
-
-        const startWebSocket = token => {
-            if (token !== connectionId) return;
-            const market = marketEl.value;
-            const host = market === "futures" ? "fstream.binance.com" : "stream.binance.com";
-            const streamSymbol = symbolEl.value.trim().toLowerCase();
-            socket = new WebSocket(`wss://${host}/ws/${streamSymbol}@kline_${intervalEl.value}`);
-            setStatus("Connecting", "connecting");
-
-            socket.onopen = () => {
-                if (token === connectionId) setStatus(`${market.toUpperCase()} LIVE`, "live");
-            };
-            socket.onerror = () => {
-                if (token === connectionId) setStatus("Connection error", "error");
-            };
-            socket.onclose = () => {
-                if (token !== connectionId) return;
-                setStatus("Reconnecting", "connecting");
-                reconnectTimer = setTimeout(() => startWebSocket(token), 3000);
-            };
-            socket.onmessage = event => {
-                if (token !== connectionId) return;
-                try {
-                    const message = JSON.parse(event.data);
-                    if (!message.k) return;
-                    const kline = message.k;
-                    const candle = [
-                        Number(kline.t), Number(kline.o), Number(kline.h), Number(kline.l),
-                        Number(kline.c), Number(kline.v), Number(kline.T), Boolean(kline.x)
-                    ];
-                    const last = allData[allData.length - 1];
-                    if (last && last[0] === candle[0]) allData[allData.length - 1] = candle;
-                    else {
-                        allData.push(candle);
-                        if (allData.length > 500) allData.shift();
-                    }
-                    draw();
-                } catch (error) {
-                    console.error("Could not process Binance kline update:", error);
-                }
-            };
-        };
-
-        const loadCandles = async () => {
-            connectionId++;
-            const token = connectionId;
-            closeSocket();
-            allData = [];
-            offset = 0;
-            draw();
-
-            const rawSymbol = symbolEl.value.trim().toUpperCase();
-            const symbol = rawSymbol.replace(/[^A-Z0-9]/g, "");
-            if (!symbol || symbol !== rawSymbol || !/^[A-Z0-9]{5,24}$/.test(symbol)) {
-                setStatus("Invalid pair", "error");
-                setMessage("Enter a valid trading pair, for example BTCUSDT.", true);
-                symbolEl.focus();
-                return;
-            }
-
-            const period = Number(periodEl.value);
-            if (!Number.isInteger(period) || period < 2 || period > 100) {
-                setStatus("Invalid RSI length", "error");
-                setMessage("RSI length must be between 2 and 100.", true);
-                periodEl.focus();
-                return;
-            }
-
-            setStatus("Loading", "connecting");
-            setMessage("Loading candle data...", false);
-            draw();
-
-            const market = marketEl.value;
-            const baseUrl = market === "futures"
-                ? "https://fapi.binance.com/fapi/v1/klines"
-                : "https://api.binance.com/api/v3/klines";
-            const url = `${baseUrl}?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(intervalEl.value)}&limit=500`;
-
-            try {
-                const response = await fetch(url);
-                const candles = await response.json();
-                if (!response.ok) throw new Error(candles.msg || `Binance returned ${response.status}`);
-                if (!Array.isArray(candles) || !candles.length) throw new Error("No candle data returned for this pair and interval.");
-                if (token !== connectionId) return;
-
-                allData = candles.map(row => [
-                    Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3]),
-                    Number(row[4]), Number(row[5]), Number(row[6]), Number(row[6]) < Date.now()
-                ]);
-                document.getElementById("current-pair-display").textContent = symbol;
-                canvas.setAttribute("aria-label", `${symbol} ${intervalEl.value} candlestick chart`);
-                setMessage("", false);
-                draw();
-                startWebSocket(token);
-            } catch (error) {
-                if (token !== connectionId) return;
-                console.error("Could not load Binance candles:", error);
-                setStatus("Data error", "error");
-                setMessage(error.message || "Could not load market data.", true);
-            }
-        };
-
-        const resize = () => draw();
-        if ("ResizeObserver" in window) new ResizeObserver(resize).observe(canvas.parentElement);
-        else window.addEventListener("resize", resize);
-
-        const triggerUpdate = () => loadCandles();
-        marketEl.addEventListener("change", triggerUpdate);
-        intervalEl.addEventListener("change", triggerUpdate);
-        document.getElementById("reload").addEventListener("click", triggerUpdate);
-        symbolEl.addEventListener("change", triggerUpdate);
-        symbolEl.addEventListener("keydown", event => {
-            if (event.key === "Enter") triggerUpdate();
-        });
-        periodEl.addEventListener("change", () => {
-            const period = Number(periodEl.value);
-            if (!Number.isInteger(period) || period < 2 || period > 100) {
-                setStatus("Invalid RSI length", "error");
-                setMessage("RSI length must be between 2 and 100.", true);
-                draw();
-                return;
-            }
-            setMessage("", false);
-            if (socket && socket.readyState === WebSocket.OPEN) setStatus(`${marketEl.value.toUpperCase()} LIVE`, "live");
-            draw();
-        });
-
-        canvas.addEventListener("pointerdown", event => {
-            const rect = canvas.getBoundingClientRect();
-            lastPointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-            const scaleStartX = canvas.clientWidth - (canvas.clientWidth < 600 ? 16 : 38) - (canvas.clientWidth < 600 ? 62 : 82);
-            dragMode = lastPointer.x >= scaleStartX ? "price" : "pan";
-            canvas.setPointerCapture(event.pointerId);
-        });
-        canvas.addEventListener("pointermove", event => {
-            const rect = canvas.getBoundingClientRect();
-            pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-            if (dragMode && lastPointer) {
-                const dx = pointer.x - lastPointer.x;
-                const dy = pointer.y - lastPointer.y;
-                if (dragMode === "price") {
-                    priceScale = Math.min(10, Math.max(0.1, priceScale * (1 + dy * 0.005)));
-                } else {
-                    const chartWidth = canvas.clientWidth - (canvas.clientWidth < 600 ? 78 : 120);
-                    offset = Math.max(0, Math.min(allData.length - visibleCount, offset + Math.round(dx / Math.max(1, chartWidth / visibleCount))));
-                    if (lastChartHeight > 0) priceOffset += dy * (lastPriceRange / lastChartHeight);
-                }
-                lastPointer = { x: pointer.x, y: pointer.y };
-            }
-            canvas.style.cursor = dragMode ? "grabbing" : "crosshair";
-            draw();
-        });
-        const endDrag = () => {
-            dragMode = null;
-            lastPointer = null;
-            canvas.style.cursor = "crosshair";
-        };
-        canvas.addEventListener("pointerup", endDrag);
-        canvas.addEventListener("pointercancel", endDrag);
-        canvas.addEventListener("pointerleave", () => {
-            if (!dragMode) {
-                pointer = null;
-                draw();
-            }
-        });
-        canvas.addEventListener("wheel", event => {
-            event.preventDefault();
-            visibleCount = Math.max(minVisible, Math.min(maxVisible, visibleCount + (event.deltaY > 0 ? 10 : -10)));
-            offset = Math.min(offset, Math.max(0, allData.length - visibleCount));
-            draw();
-        }, { passive: false });
-        canvas.addEventListener("dblclick", () => {
-            visibleCount = 80;
-            offset = 0;
-            priceScale = 1;
-            priceOffset = 0;
-            draw();
-        });
-        window.addEventListener("pagehide", closeSocket);
-
-        loadCandles();
-    });
-    </script>
 </body>
 </html>

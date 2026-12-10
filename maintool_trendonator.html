@@ -1,26 +1,42 @@
-
 <!DOCTYPE html>
 <html lang="mn">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trend Tracker Pro - MGL Signal</title>
-
-    <!-- SEO & Metadata -->
-    <meta name="description" content="MGL Signal - Trend Tracker Pro Signal Analysis">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#05070a">
+    <meta name="description" content="Trendonator нь зах зээлийн эрч хүч болон гол дэмжлэг, эсэргүүцлийн түвшнийг мэргэжлийн график дээр харуулна.">
+    <meta name="keywords" content="Trendonator, market analysis, support, resistance, crypto chart, Binance, MGL Signal">
     <meta name="robots" content="noindex, nofollow">
-    
-    <!-- Fonts & Icons -->
+    <meta name="googlebot" content="noindex, nofollow">
+    <meta name="bingbot" content="noindex, nofollow">
+    <link rel="canonical" href="https://mglsignal.com/trendonator.html">
+
+    <title>Trendonator | MGL Signal</title>
+    <meta property="og:title" content="Trendonator | MGL Signal">
+    <meta property="og:description" content="Зах зээлийн эрч хүч болон гол дэмжлэг, эсэргүүцлийн түвшнийг мэргэжлийн график дээр харуулна.">
+    <meta property="og:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/trendonator.html">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="mn_MN">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Trendonator | MGL Signal">
+    <meta name="twitter:description" content="Зах зээлийн эрч хүч болон гол дэмжлэг, эсэргүүцлийн түвшин.">
+    <meta name="twitter:image" content="https://mglsignal.com/static/new/images/logogo1.png">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="icon" type="image/png" href="/static/new/images/logogo1.png">
+    <link rel="apple-touch-icon" href="/static/new/images/logogo1.png">
 
-    <!-- Libraries -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-Q1FKYGV6Z1');
+    </script>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -34,342 +50,212 @@
             }
         }
     </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/main_style.css">
-</head>
-<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
-    <script>
-        const pageTranslations = {
-            mn: {
-                "trend-page-title": 'Trend <span class="text-brand-gold italic">Tracker Pro</span>',
-                "market-intensity": "Зах зээлийн эрч хүч",
-                "signal-metadata": "Сигналын өгөгдөл",
-                "waiting-data": "Өгөгдөл хүлээж байна...",
-                "lbl-market": "Зах зээл:",
-                "lbl-time": "Хугацаа:",
-                "lbl-pair": "Хослол:",
-                "lbl-rsi": "RSI Урт:",
-                "strength-label": "Хүч:",
-                "price-label": "Үнэ:",
-                "range-label": "S/R Хүрээ:",
-                "status-neutral": "⚖️ Саармаг",
-                "status-strong-up": "🔥 Хүчтэй Өсөлт",
-                "status-mod-up": "📈 Дундаж Өсөлт",
-                "status-weak-up": "🔼 Сул Өсөлт",
-                "status-strong-down": "❄️ Хүчтэй Уналт",
-                "status-mod-down": "📉 Дундаж Уналт",
-                "status-weak-down": "🔽 Сул Уналт"
-            },
-            en: {
-                "trend-page-title": 'Trend <span class="text-brand-gold italic">Tracker Pro</span>',
-                "market-intensity": "Market Intensity",
-                "signal-metadata": "Signal Metadata",
-                "waiting-data": "Waiting for data...",
-                "lbl-market": "Market:",
-                "lbl-time": "Time:",
-                "lbl-pair": "Pair:",
-                "lbl-rsi": "RSI Len:",
-                "strength-label": "Strength:",
-                "price-label": "Price:",
-                "range-label": "S/R Range:",
-                "status-neutral": "⚖️ Neutral",
-                "status-strong-up": "🔥 Strong Uptrend",
-                "status-mod-up": "📈 Moderate Uptrend",
-                "status-weak-up": "🔼 Weak Uptrend",
-                "status-strong-down": "❄️ Strong Downtrend",
-                "status-mod-down": "📉 Moderate Downtrend",
-                "status-weak-down": "🔽 Weak Downtrend"
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": "Trendonator | MGL Signal",
+        "url": "https://mglsignal.com/trendonator.html",
+        "description": "Зах зээлийн эрч хүч болон гол дэмжлэг, эсэргүүцлийн түвшнийг мэргэжлийн график дээр харуулна.",
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "MGL Signal",
+            "url": "https://mglsignal.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "MGL Signal",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://mglsignal.com/static/new/images/logogo1.png"
             }
-        };
-        function changeLang(lang) {
-            localStorage.setItem('lang', lang);
-            if (!window.translations || !window.translations[lang]) return;
-            const t = window.translations[lang];
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (t[key]) el.innerHTML = t[key];
-            });
         }
-        window.changeLang = changeLang;
+    }
     </script>
-
-    <!-- Global Header -->
+    <link rel="stylesheet" href="/static/chart_style.css">
+    <link rel="stylesheet" href="/static/trendonator.css">
+</head>
+<body class="trendonator-page bg-brand-dark text-white font-inter flex flex-col min-h-screen">
     <script src="/static/js/header.js"></script>
-
-    <main class="flex-grow pt-32 pb-12 px-4 md:px-6">
-        <div class="max-w-7xl mx-auto flex flex-col gap-6">
-            
-            <!-- 1. Controls Component -->
-            <div class="controls-container flex flex-wrap items-center gap-4 p-4 bg-brand-dark-blue border border-brand-border rounded-xl shadow-lg">
-            <!-- Market -->
-            <div class="control-item flex items-center space-x-2">
-                <label for="market" data-i18n="lbl-market" class="text-gray-500 font-bold uppercase text-[10px]">Market:</label>
-                <select id="market" class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 text-xs shadow-inner">
-                    <option value="spot">Spot</option>
-                    <option value="futures">Futures</option>
-                </select>
-            </div>
-
-            <!-- Timeframe -->
-            <div class="control-item flex items-center space-x-2">
-                <label for="interval" data-i18n="lbl-time" class="text-gray-500 font-bold uppercase text-[10px]">Time:</label>
-                <select id="interval" class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 text-xs shadow-inner">
-                    <option value="1s">1s</option>
-                    <option value="1m" selected>1m</option>
-                    <option value="3m">3m</option>
-                    <option value="5m">5m</option>
-                    <option value="15m">15m</option>
-                    <option value="30m">30m</option>
-                    <option value="1h">1h</option>
-                    <option value="2h">2h</option>
-                    <option value="4h">4h</option>
-                    <option value="6h">6h</option>
-                    <option value="8h">8h</option>
-                    <option value="12h">12h</option>
-                    <option value="1d">1d</option>
-                    <option value="3d">3d</option>
-                    <option value="1w">1w</option>
-                    <option value="1M">1M</option>
-                </select>
-            </div>
-
-            <!-- Ticker -->
-            <div id="pair-container" class="control-item flex items-center space-x-2">
-                <label for="coin" data-i18n="lbl-pair" class="text-gray-500 font-bold uppercase text-[10px]">Pair:</label>
-                <input type="text" id="coin" value="BTCUSDT" list="coin-list" placeholder="Search..." class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 w-32 uppercase font-bold text-xs shadow-inner transition-colors" />
-                <datalist id="coin-list"></datalist>
-            </div>
-
-            <!-- RSI Input -->
-            <div id="rsi-control" class="control-item flex items-center space-x-2">
-                <label for="rsi-period" data-i18n="lbl-rsi" class="text-gray-500 font-bold uppercase text-[10px]">RSI Len:</label>
-                <input type="number" id="rsi-period" value="14" min="1" max="100" class="bg-brand-dark border border-brand-border text-white rounded px-3 py-1.5 w-16 text-xs shadow-inner transition-colors" />
-            </div>
-
+    <main class="chart-page">
+      <header class="trendonator-intro">
+        <div class="trendonator-heading">
+            <span class="trendonator-kicker" data-i18n="trendonator-kicker">TREND ANALYSIS · MARKET STRENGTH</span>
+            <h1 data-i18n="trendonator-title">Trend<span>onator</span></h1>
+            <p data-i18n="trendonator-description">Зах зээлийн эрч хүч болон гол дэмжлэг, эсэргүүцлийн түвшнийг хянана.</p>
         </div>
-
-            <!-- Header Title -->
-            <div class="text-center mb-6">
-                <h1 data-i18n="trend-page-title" class="text-3xl md:text-5xl font-black uppercase tracking-tight text-white mb-4">
-                    Trend <span class="text-brand-gold italic">Tracker Pro</span>
-                </h1>
-                <div class="w-20 h-1 bg-brand-gold mx-auto mt-6"></div>
+        <section class="trendonator-score" aria-label="Трендийн хүч">
+            <span data-i18n="trendonator-intensity">Зах зээлийн эрч хүч</span>
+            <strong id="trendmetr-value">—</strong>
+            <div class="trendonator-meter" aria-hidden="true">
+                <i id="progress-bar-fill"></i>
             </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Dashboard Panel -->
-                <div class="space-y-6">
-                    <!-- Gauge/Meter Card -->
-                    <div class="bg-brand-dark-blue border border-brand-border rounded-2xl p-8 shadow-2xl relative overflow-hidden h-fit">
-                        <div class="absolute top-0 right-0 w-32 h-32 bg-brand-gold opacity-5 blur-3xl rounded-full"></div>
-                        
-                        <h3 data-i18n="market-intensity" class="text-[10px] text-gray-500 font-black uppercase tracking-[0.2em] mb-6">Market Intensity</h3>
-                        <div id="trendmetr-value" class="text-6xl font-black text-white mb-4 tracking-tighter">--%</div>
-                        
-                        <div class="w-full bg-brand-dark h-3 rounded-full overflow-hidden border border-brand-border mb-6">
-                            <div id="progress-bar-fill" class="h-full bg-brand-gold transition-all duration-1000" style="width: 50%"></div>
-                        </div>
-
-                        <div id="trend-status" data-i18n="waiting-data" class="text-sm font-black uppercase tracking-widest text-gray-400">Waiting for data...</div>
-                    </div>
-
-                    <!-- Analysis Summary -->
-                    <div class="bg-brand-dark-blue border border-brand-border rounded-2xl p-6 shadow-xl">
-                        <h3 data-i18n="signal-metadata" class="text-[10px] text-gray-500 font-black uppercase tracking-[0.2em] mb-4">Signal Metadata</h3>
-                        <div id="trend-extra" class="space-y-3 text-xs text-gray-400 font-medium">
-                            <p class="italic">Analyzing market structure...</p>
-                        </div>
-                    </div>
+            <b id="trend-status" data-i18n="trendonator-waiting">Өгөгдөл хүлээж байна...</b>
+        </section>
+      </header>
+      <section class="trendonator-metrics" aria-label="Trendonator үзүүлэлтүүд">
+        <article class="trendonator-metric">
+            <span data-i18n="trendonator-price">Одоогийн үнэ</span>
+            <strong id="trend-price">—</strong>
+            <small id="trend-symbol">BTCUSDT · Spot</small>
+        </article>
+        <article class="trendonator-metric support">
+            <span data-i18n="trendonator-support">Support</span>
+            <strong id="trend-support">—</strong>
+            <small data-i18n="trendonator-support-note">Доод үнийн түвшин</small>
+        </article>
+        <article class="trendonator-metric resistance">
+            <span data-i18n="trendonator-resistance">Resistance</span>
+            <strong id="trend-resistance">—</strong>
+            <small data-i18n="trendonator-resistance-note">Дээд үнийн түвшин</small>
+        </article>
+      </section>
+      <div class="chart-app">
+        <section class="chart-frame" aria-label="Үнийн лаан график">
+            <div class="chart-topbar">
+                <div class="ohlc" aria-label="Лааны O H L C үнэ" aria-live="polite">
+                    <span id="ohlc-symbol">BTCUSDT</span>
+                    <span><b>O</b> <span id="ohlc-open">—</span></span>
+                    <span><b>H</b> <span id="ohlc-high">—</span></span>
+                    <span><b>L</b> <span id="ohlc-low">—</span></span>
+                    <span><b>C</b> <span id="ohlc-close">—</span></span>
+                    <span class="countdown"><span>Дараагийн лаа</span> <b id="candle-countdown">--:--</b></span>
+                    <span id="symbols-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="volume-profile-status" class="symbols-status" role="status" aria-live="polite"></span>
+                    <span id="status" class="status" role="status" aria-live="polite">График ачаалж байна...</span>
                 </div>
-
-                <!-- Right: Chart Area -->
-                <div class="lg:col-span-2 space-y-6">
-                    <div id="chart-wrapper" class="bg-brand-dark-blue border border-brand-border rounded-2xl p-4 h-[600px] relative shadow-2xl">
-                        <canvas id="trend-chart"></canvas>
-                    </div>
+                <div class="chart-panel-toggles" role="group" aria-label="Тохиргооны хэсгүүд">
+                    <button class="chart-panel-toggle" id="toggle-candle-color" type="button"
+                        title="Лааны өнгө өөрчлөх" aria-label="Лааны өнгө өөрчлөх">Color</button>
+                    <button class="chart-panel-toggle" id="toggle-chart-settings" type="button"
+                        aria-controls="chart-settings" aria-expanded="false">Chart Set</button>
+                    <button class="chart-panel-toggle indicator-set-toggle" id="toggle-indicator-settings" type="button"
+                        aria-controls="indicator-settings" aria-expanded="false">Indicator Set</button>
+                    <button class="chart-panel-toggle" id="toggle-trade-settings" type="button"
+                        aria-controls="trade-settings" aria-expanded="false">Trade Set</button>
+                    <section id="trade-settings" class="trade-settings" aria-label="Арилжааны тохиргоо" hidden>
+                        <div class="trade-actions" role="group" aria-label="Арилжааны чиглэл">
+                            <button class="trade-action" type="button" data-action="buy" aria-pressed="false">BUY</button>
+                            <button class="trade-action" type="button" data-action="sell" aria-pressed="false">SELL</button>
+                            <button class="trade-action" type="button" data-action="long" aria-pressed="false">LONG</button>
+                            <button class="trade-action" type="button" data-action="short" aria-pressed="false">SHORT</button>
+                        </div>
+                        <label class="trade-field" for="trade-side">Side
+                            <select id="trade-side">
+                                <option value="long">Long</option>
+                                <option value="short">Short</option>
+                                <option value="both">Long + Short</option>
+                            </select>
+                        </label>
+                        <label class="trade-field" for="account-balance">Balance
+                            <input id="account-balance" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Account balance in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-margin">Margin
+                            <input id="trade-margin" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" aria-label="Trade margin in USDT">
+                            <span>USDT</span>
+                        </label>
+                        <label class="trade-field" for="trade-leverage">Leverage
+                            <input id="trade-leverage" class="trade-leverage-input" type="number" min="1" max="125" step="1" placeholder="1" aria-label="Leverage">
+                            <span>x</span>
+                        </label>
+                    </section>
+                    <section id="chart-settings" class="chart-settings" aria-label="Графикийн тохиргоо" hidden>
+                        <select id="market" aria-label="Зах зээл" title="Зах зээл">
+                            <option value="spot">Spot</option>
+                            <option value="futures">Futures</option>
+                        </select>
+                        <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions" maxlength="20"
+                            autocomplete="off" spellcheck="false" aria-label="Хослол" title="Хослол">
+                        <datalist id="symbol-suggestions"></datalist>
+                        <select id="interval" aria-label="Хугацаа" title="Хугацаа">
+                            <option value="1m">1m</option>
+                            <option value="3m">3m</option>
+                            <option value="5m">5m</option>
+                            <option value="15m">15m</option>
+                            <option value="30m">30m</option>
+                            <option value="1h">1h</option>
+                            <option value="2h">2h</option>
+                            <option value="4h">4h</option>
+                            <option value="6h">6h</option>
+                            <option value="12h">12h</option>
+                            <option value="1d">1d</option>
+                            <option value="1w">1w</option>
+                            <option value="1M">1M</option>
+                        </select>
+                        <button id="reload" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">↻</button>
+                    </section>
+                    <section id="indicator-settings" class="indicator-settings" aria-label="Индикаторын тохиргоо" hidden>
+                        <div class="indicator-menu" role="tablist" aria-label="Индикатор сонгох">
+                            <button type="button" class="indicator-menu-item" data-indicator="vp" role="tab" aria-selected="false">VP</button>
+                            <button type="button" class="indicator-menu-item is-active" data-indicator="macd" role="tab" aria-selected="true">MACD</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="rsi" role="tab" aria-selected="false">RSI</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ema" role="tab" aria-selected="false">EMA</button>
+                            <button type="button" class="indicator-menu-item" data-indicator="ma" role="tab" aria-selected="false">MA</button>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="vp" hidden>
+                            <label class="indicator-toggle" title="Идэвхжүүлээд график дээр эхлэлээс төгсгөл хүртэл чирнэ">
+                                <input id="showVolumeProfile" type="checkbox" aria-label="Volume Profile"> Volume Profile
+                            </label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="macd">
+                            <label class="indicator-toggle" title="MACD үзүүлэлт">
+                                <input id="showMACD" type="checkbox" > MACD
+                            </label>
+                            <label class="indicator-period" title="MACD Fast">F <input id="macdFast" type="number" min="1" max="500" value="12" aria-label="MACD Fast"></label>
+                            <label class="indicator-period" title="MACD Slow">S <input id="macdSlow" type="number" min="2" max="500" value="26" aria-label="MACD Slow"></label>
+                            <label class="indicator-period" title="MACD Signal">Sig <input id="macdSignal" type="number" min="1" max="500" value="9" aria-label="MACD Signal"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="rsi" hidden>
+                            <label class="indicator-toggle" title="RSI үзүүлэлт">
+                                <input id="showRSI" type="checkbox" > RSI
+                            </label>
+                            <label class="indicator-period" title="RSI Period">P <input id="rsiPeriod" type="number" min="1" max="500" value="14" aria-label="RSI Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ema" hidden>
+                            <label class="indicator-toggle" title="EMA 1 үзүүлэлт">
+                                <input id="showEMA1" type="checkbox" ><span style="color:#f0b90b">EMA 1</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 1 Period">P <input id="emaPeriod1" type="number" min="1" max="500" value="20" aria-label="EMA 1 Period"></label>
+                            <label class="indicator-toggle" title="EMA 2 үзүүлэлт">
+                                <input id="showEMA2" type="checkbox" ><span style="color:#38bdf8">EMA 2</span>
+                            </label>
+                            <label class="indicator-period" title="EMA 2 Period">P <input id="emaPeriod2" type="number" min="1" max="500" value="50" aria-label="EMA 2 Period"></label>
+                        </div>
+                        <div class="indicator-config" data-indicator-config="ma" hidden>
+                            <label class="indicator-toggle" title="Moving Average 1 үзүүлэлт">
+                                <input id="showMA1" type="checkbox" ><span style="color:#f472b6">MA 1</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 1 Period">P <input id="maPeriod1" type="number" min="1" max="500" value="20" aria-label="Moving Average 1 Period"></label>
+                            <label class="indicator-toggle" title="Moving Average 2 үзүүлэлт">
+                                <input id="showMA2" type="checkbox" ><span style="color:#a3e635">MA 2</span>
+                            </label>
+                            <label class="indicator-period" title="Moving Average 2 Period">P <input id="maPeriod2" type="number" min="1" max="500" value="50" aria-label="Moving Average 2 Period"></label>
+                        </div>
+                        <div class="indicator-apply-wrap">
+                            <button id="applyIndicators" type="button" aria-label="Үзүүлэлт хэрэглэх" title="Үзүүлэлт хэрэглэх">✓</button>
+                        </div>
+                    </section>
                 </div>
             </div>
-        </div>
+            <canvas id="chart" role="img" aria-label="BTCUSDT үнийн график"></canvas>
+        </section>
+      </div>
     </main>
 
+    <script src="/static/js/market.js"></script>
+    <script src="/static/js/ticker.js"></script>
+    <script src="/static/js/interval.js"></script>
+    <script src="/static/js/vp.js"></script>
+    <script src="/static/js/macd.js"></script>
+    <script src="/static/js/rsi.js"></script>
+    <script src="/static/js/ema.js"></script>
+    <script src="/static/js/ma.js"></script>
+    <script src="/static/js/color.js"></script>
+    <script src="/static/js/trendonator.js"></script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
-
-    <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        if (typeof window.translations === 'undefined') window.translations = { mn: {}, en: {} };
-        Object.keys(pageTranslations).forEach(l => Object.assign(window.translations[l], pageTranslations[l]));
-        changeLang(localStorage.getItem('lang') || 'mn');
-
-        const marketEl = () => document.getElementById('market');
-        const intervalEl = () => document.getElementById('interval');
-        const coinEl = () => document.getElementById('coin');
-        const rsiPeriodEl = () => document.getElementById('rsi-period');
-        
-    let intervalId;
-    let trendChart = null;
-
-    async function fetchKlines(market, symbol, interval, limit = 1000) {
-        const endpoint = market === "futures" ? "https://fapi.binance.com/fapi/v1/klines" : "https://api.binance.com/api/v3/klines";
-        const url = `${endpoint}?symbol=${symbol}&interval=${interval}&limit=${limit}`;
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Failed to fetch klines for ${symbol}`);
-        return await response.json();
-    }
-
-    function calculateTrueRSI(closes, period) {
-        const rsi = [];
-        if (closes.length <= period) return rsi;
-        let gains = 0, losses = 0;
-        for (let i = 1; i <= period; i++) {
-            const change = closes[i] - closes[i - 1];
-            if (change >= 0) gains += change; else losses -= change;
-        }
-        let avgGain = gains / period; let avgLoss = losses / period;
-        rsi.push(100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss)));
-        for (let i = period + 1; i < closes.length; i++) {
-            const change = closes[i] - closes[i - 1];
-            avgGain = (avgGain * (period - 1) + (change > 0 ? change : 0)) / period;
-            avgLoss = (avgLoss * (period - 1) + (change < 0 ? -change : 0)) / period;
-            rsi.push(100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss)));
-        }
-        return rsi;
-    }
-
-    async function updateTrendMetr() {
-        const market = marketEl()?.value || 'spot';
-        const symbol = coinEl()?.value.trim().toUpperCase() || 'BTCUSDT';
-        const period = parseInt(rsiPeriodEl()?.value) || 14;
-        const interval = intervalEl()?.value || '15m';
-        
-        const lang = localStorage.getItem('lang') || 'mn';
-        const t = window.translations[lang];
-
-        try {
-            const klines = await fetchKlines(market, symbol, interval, period + 500);
-            const closes = klines.map(k => parseFloat(k[4]));
-            const rsi = calculateTrueRSI(closes, period);
-
-            let longTriggerLL_30 = null, shortTriggerHH_70 = null;
-            const rsiOffset = period;
-
-            for (let i = 2; i < rsi.length; i++) {
-                const rsiBefore = rsi[i - 2], rsiPrev = rsi[i - 1], cIdx = i + rsiOffset;
-                if (!klines[cIdx]) continue;
-                if (rsiBefore < 30 && rsiPrev > 30) longTriggerLL_30 = Math.min(parseFloat(klines[cIdx-2][3]), parseFloat(klines[cIdx-1][3]), parseFloat(klines[cIdx][3]));
-                if (rsiBefore > 70 && rsiPrev < 70) shortTriggerHH_70 = Math.max(parseFloat(klines[cIdx-2][2]), parseFloat(klines[cIdx-1][2]), parseFloat(klines[cIdx][2]));
-            }
-
-            const latestPrice = closes[closes.length - 1];
-            const avgTrend = (longTriggerLL_30 && shortTriggerHH_70) ? (longTriggerLL_30 + shortTriggerHH_70) / 2 : null;
-            let trendMetr = null;
-            if (avgTrend) {
-                if (latestPrice >= avgTrend) trendMetr = ((latestPrice - avgTrend) / (shortTriggerHH_70 - avgTrend)) * 100;
-                else trendMetr = -((avgTrend - latestPrice) / (avgTrend - longTriggerLL_30)) * 100;
-            }
-
-            // Dashboard Update
-            const valEl = document.getElementById('trendmetr-value');
-            valEl.textContent = trendMetr !== null ? `${trendMetr.toFixed(2)}%` : '—';
-            valEl.className = `text-6xl font-black mb-4 tracking-tighter ${trendMetr >= 0 ? 'text-green-400' : 'text-red-500'}`;
-            
-            const fill = document.getElementById('progress-bar-fill');
-            fill.style.width = `${Math.max(0, Math.min(100, 50 + (trendMetr / 2)))}%`;
-            fill.className = `h-full transition-all duration-1000 ${trendMetr >= 0 ? 'bg-green-500 shadow-[0_0_15px_rgba(34,197,94,0.5)]' : 'bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.5)]'}`;
-
-            const statusEl = document.getElementById('trend-status');
-            let s = t["status-neutral"];
-            if (trendMetr >= 80) s = t["status-strong-up"]; else if (trendMetr >= 50) s = t["status-mod-up"]; else if (trendMetr > 0) s = t["status-weak-up"];
-            else if (trendMetr <= -80) s = t["status-strong-down"]; else if (trendMetr <= -50) s = t["status-mod-down"]; else if (trendMetr < 0) s = t["status-weak-down"];
-            statusEl.textContent = s;
-            statusEl.style.color = trendMetr >= 0 ? '#4ade80' : '#f87171';
-
-            document.getElementById('trend-extra').innerHTML = `
-                <div class="flex justify-between border-b border-brand-border/50 pb-2"><span>${t["strength-label"]}</span><span class="text-white font-bold">${s}</span></div>
-                <div class="flex justify-between border-b border-brand-border/50 pb-2"><span>${t["price-label"]}</span><span class="text-white font-mono">$${latestPrice.toLocaleString()}</span></div>
-                <div class="flex justify-between"><span>${t["range-label"]}</span><span class="text-brand-gold font-mono">${longTriggerLL_30?.toFixed(2)} - ${shortTriggerHH_70?.toFixed(2)}</span></div>
-            `;
-            updateChart(klines, longTriggerLL_30, shortTriggerHH_70);
-        } catch (e) { console.error(e); }
-    }
-
-    function updateChart(klines, support, resistance) {
-        const canvas = document.getElementById('trend-chart');
-        if (!canvas) return;
-        
-        const ctx = canvas.getContext('2d');
-        const priceData = klines.map(k => ({ x: k[0], y: parseFloat(k[4]) }));
-        
-        const annotations = {};
-        if (support) annotations.s = { type: 'line', yMin: support, yMax: support, borderColor: '#10b981', borderWidth: 2, borderDash: [5, 5], label: { display: true, content: 'Support', position: 'start', backgroundColor: 'rgba(16, 185, 129, 0.8)', color: '#fff', font: { size: 10 } } };
-        if (resistance) annotations.r = { type: 'line', yMin: resistance, yMax: resistance, borderColor: '#ef4444', borderWidth: 2, borderDash: [5, 5], label: { display: true, content: 'Resistance', position: 'start', backgroundColor: 'rgba(239, 68, 68, 0.8)', color: '#fff', font: { size: 10 } } };
-
-        if (trendChart) {
-            trendChart.data.datasets[0].data = priceData;
-            trendChart.options.plugins.annotation.annotations = annotations;
-            trendChart.update();
-        } else {
-            trendChart = new Chart(ctx, {
-                type: 'line',
-                data: { 
-                    datasets: [{ 
-                        label: 'Price', 
-                        data: priceData, 
-                        borderColor: 'rgba(255, 255, 255, 0.9)', 
-                        borderWidth: 2, 
-                        pointRadius: 0, 
-                        fill: true,
-                        backgroundColor: 'rgba(197, 160, 89, 0.05)'
-                    }] 
-                },
-                options: {
-                    responsive: true, maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: { 
-                        legend: { display: false }, 
-                        annotation: { annotations },
-                        tooltip: { 
-                            backgroundColor: 'rgba(5, 7, 10, 0.9)', 
-                            titleFont: { size: 12 }, 
-                            bodyFont: { size: 12 }, 
-                            padding: 12, 
-                            borderColor: '#1f242d', 
-                            borderWidth: 1 
-                        }
-                    },
-                    scales: {
-                        x: { type: 'time', grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#4b5563', font: { size: 10 } } },
-                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#4b5563', font: { size: 10 } } }
-                    }
-                }
-            });
-        }
-    }
-
-    const triggerAutoUpdate = () => {
-        clearInterval(intervalId);
-        updateTrendMetr();
-        intervalId = setInterval(updateTrendMetr, 15000);
-    };
-
-    const initAutoUpdate = () => {
-        const m = marketEl();
-        const i = intervalEl();
-        const c = coinEl();
-        const r = rsiPeriodEl();
-        
-        if (m && i && c && r) {
-            m.addEventListener('change', triggerAutoUpdate);
-            i.addEventListener('change', triggerAutoUpdate);
-            r.addEventListener('change', triggerAutoUpdate);
-            c.addEventListener('change', triggerAutoUpdate);
-            c.addEventListener('keydown', (e) => { if (e.key === "Enter") triggerAutoUpdate(); });
-            
-            triggerAutoUpdate(); // Initial Load
-        } else {
-            setTimeout(initAutoUpdate, 100);
-        }
-    };
-
-    initAutoUpdate();
-    });
-    </script>
+</body>
+</html>
