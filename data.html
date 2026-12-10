@@ -70,7 +70,7 @@
       overflow-wrap: anywhere;
     }
     h2 { margin: 20px 0 8px; font-size: 15px; }
-    #log {
+    #computed, #log {
       min-height: 220px;
       max-height: 62vh;
       margin: 0;
@@ -84,6 +84,7 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+    #computed { margin-bottom: 16px; }
     @media (max-width: 760px) {
       body { padding: 14px; }
       .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -139,6 +140,9 @@
       <div id="latest" class="latest" aria-live="polite">Одоогоор kline ирээгүй байна.</div>
     </section>
 
+    <h2>data1.js тооцоолсон үзүүлэлтүүд</h2>
+    <pre id="computed">Тооцоолол хүлээж байна.</pre>
+
     <h2>WebSocket messages</h2>
     <pre id="log" aria-live="polite"></pre>
   </main>
@@ -146,7 +150,9 @@
   <script src="/static/js/market.js"></script>
   <script src="/static/js/ticker.js"></script>
   <script src="/static/js/interval.js"></script>
-  <script>
+  <script type="module">
+    import { createIndicatorStream } from "/static/js/ws_stream.js";
+
     const marketInput = document.getElementById("market");
     const symbolInput = document.getElementById("symbol");
     const intervalInput = document.getElementById("interval");
@@ -155,11 +161,17 @@
     const statusEl = document.getElementById("status");
     const endpointEl = document.getElementById("endpoint");
     const latestEl = document.getElementById("latest");
+    const computedEl = document.getElementById("computed");
     const logEl = document.getElementById("log");
     const logEntries = [];
     let socket = null;
     let connectionId = 0;
     let messageCount = 0;
+    let active = false;
+    let indicatorStream = null;
+    let historyController = null;
+    let reconnectTimer = null;
+    let reconnectDelay = 1000;
 
     function setStatus(message, state) {
       statusEl.textContent = message;
@@ -173,6 +185,23 @@
       return `${base}${symbol.toLowerCase()}@kline_${interval}`;
     }
 
+    function historyUrl(market, symbol, interval) {
+      const base = market === "futures"
+        ? "https://fapi.binance.com/fapi/v1/klines"
+        : "https://api.binance.com/api/v3/klines";
+      const params = new URLSearchParams({ symbol, interval, limit: "1000" });
+      return `${base}?${params}`;
+    }
+
+    function parseHistory(rows) {
+      if (!Array.isArray(rows)) throw new Error("Binance history response is not a kline array.");
+      const klines = rows.map(row => row.slice(0, 6).map(Number));
+      if (klines.length < 20 || klines.some(row => row.length !== 6 || !row.every(Number.isFinite))) {
+        throw new Error("Binance history contains insufficient or invalid kline data.");
+      }
+      return klines;
+    }
+
     function appendLog(label, payload) {
       messageCount += 1;
       const timestamp = new Date().toLocaleTimeString("mn-MN", { hour12: false });
@@ -182,98 +211,167 @@
       logEl.textContent = logEntries.join("\n\n");
     }
 
-    function closeSocket(reason) {
+    function disconnect(reason, preserveRetryDelay = false) {
       connectionId += 1;
+      active = false;
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+      if (!preserveRetryDelay) reconnectDelay = 1000;
+      historyController?.abort();
+      historyController = null;
       const previousSocket = socket;
       socket = null;
+      indicatorStream = null;
       if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
         previousSocket.close(1000, reason);
       }
       connectBtn.textContent = "Connect";
     }
 
-    function connect() {
-      const market = marketInput.value;
-      const symbol = symbolInput.value.trim().toUpperCase();
-      const interval = intervalInput.value;
+    function scheduleReconnect(id, market, symbol, interval) {
+      if (!active || id !== connectionId) return;
+      setStatus("WebSocket тасарлаа — дахин холбож байна...", "connecting");
+      const delay = reconnectDelay;
+      reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+      reconnectTimer = window.setTimeout(() => {
+        reconnectTimer = null;
+        if (active && id === connectionId) connect(market, symbol, interval, true);
+      }, delay);
+    }
+
+    async function connect(
+      selectedMarket = marketInput.value,
+      selectedSymbol = symbolInput.value,
+      selectedInterval = intervalInput.value,
+      preserveRetryDelay = false
+    ) {
+      const market = selectedMarket;
+      const symbol = selectedSymbol.trim().toUpperCase();
+      const interval = selectedInterval;
       if (!/^[A-Z0-9]{2,20}$/.test(symbol)) {
+        if (active) disconnect("Invalid ticker");
         setStatus("Ticker буруу байна.", "error");
         symbolInput.focus();
         return;
       }
 
       symbolInput.value = symbol;
-      closeSocket("Settings changed");
+      disconnect("Settings changed", preserveRetryDelay);
       const currentConnection = connectionId;
-      const url = streamUrl(market, symbol, interval);
-      endpointEl.textContent = url;
-      setStatus("Холбогдож байна...", "connecting");
+      const wsUrl = streamUrl(market, symbol, interval);
+      const restUrl = historyUrl(market, symbol, interval);
+      active = true;
+      const controller = new AbortController();
+      historyController = controller;
+      endpointEl.textContent = wsUrl;
+      setStatus("Binance-ийн түүхэн лаа ачаалж байна...", "connecting");
       latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · kline хүлээж байна...`;
+      computedEl.textContent = "Түүхэн өгөгдөл ачаалж, үзүүлэлт тооцоолж байна...";
       connectBtn.textContent = "Cancel";
 
       try {
-        socket = new WebSocket(url);
-      } catch (error) {
-        setStatus(`Холболт үүсгэж чадсангүй: ${error.message}`, "error");
-        connectBtn.textContent = "Connect";
-        appendLog("ERROR", error.message);
-        return;
-      }
-
-      const currentSocket = socket;
-      currentSocket.addEventListener("open", () => {
+        const response = await fetch(restUrl, { cache: "no-store", signal: controller.signal });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload?.msg || `Binance history request failed (HTTP ${response.status}).`);
+        }
+        const klines = parseHistory(payload);
         if (currentConnection !== connectionId) return;
-        setStatus("Binance WebSocket холбогдлоо", "connected");
-        connectBtn.textContent = "Disconnect";
-        appendLog("OPEN", url);
-      });
 
-      currentSocket.addEventListener("message", event => {
-        if (currentConnection !== connectionId) return;
-        let payload = event.data;
+        historyController = null;
+        indicatorStream = createIndicatorStream(klines, symbol);
+        computedEl.textContent = JSON.stringify({
+          type: "initial_indicators",
+          data: indicatorStream.snapshot()
+        }, null, 2);
+
+        setStatus("Binance WebSocket-д холбогдож байна...", "connecting");
+        let currentSocket;
         try {
-          payload = JSON.parse(event.data);
+          currentSocket = new WebSocket(wsUrl);
         } catch (error) {
-          console.error("Could not parse Binance WebSocket message:", error);
+          throw new Error(`WebSocket үүсгэж чадсангүй: ${error.message}`);
         }
+        socket = currentSocket;
 
-        if (payload && payload.e === "kline" && payload.k) {
-          const kline = payload.k;
-          latestEl.textContent = `${payload.s} · ${market.toUpperCase()} · ${kline.i} | ` +
-            `O ${kline.o}  H ${kline.h}  L ${kline.l}  C ${kline.c}  V ${kline.v} · ` +
-            `${kline.x ? "closed" : "forming"}`;
-        }
-        appendLog("MESSAGE", payload);
-      });
+        currentSocket.addEventListener("open", () => {
+          if (currentConnection !== connectionId) return;
+          reconnectDelay = 1000;
+          setStatus("Binance WebSocket холбогдлоо", "connected");
+          connectBtn.textContent = "Disconnect";
+          appendLog("OPEN", wsUrl);
+        });
 
-      currentSocket.addEventListener("close", event => {
-        if (currentConnection !== connectionId) return;
+        currentSocket.addEventListener("message", event => {
+          if (currentConnection !== connectionId) return;
+          let payload;
+          try {
+            payload = JSON.parse(event.data);
+          } catch (error) {
+            console.error("Could not parse Binance WebSocket message:", error);
+            appendLog("PARSE ERROR", String(error));
+            return;
+          }
+
+          if (payload?.e === "kline" && payload.k) {
+            const kline = payload.k;
+            const candle = [kline.t, kline.o, kline.h, kline.l, kline.c, kline.v];
+            try {
+              const calculated = indicatorStream.update(candle);
+              if (calculated) {
+                computedEl.textContent = JSON.stringify(calculated, null, 2);
+              }
+            } catch (error) {
+              console.error("data1.js indicator calculation failed:", error);
+              computedEl.textContent = `Үзүүлэлт тооцоолоход алдаа гарлаа: ${error.message}`;
+            }
+
+            latestEl.textContent = `${payload.s} · ${market.toUpperCase()} · ${kline.i} | ` +
+              `O ${kline.o}  H ${kline.h}  L ${kline.l}  C ${kline.c}  V ${kline.v} · ` +
+              `${kline.x ? "closed" : "forming"}`;
+          }
+          appendLog("MESSAGE", payload);
+        });
+
+        currentSocket.addEventListener("close", event => {
+          if (currentConnection !== connectionId) return;
+          socket = null;
+          appendLog("CLOSE", { code: event.code, reason: event.reason });
+          scheduleReconnect(currentConnection, market, symbol, interval);
+        });
+
+        currentSocket.addEventListener("error", event => {
+          if (currentConnection !== connectionId) return;
+          setStatus("WebSocket алдаа — browser console-ийг шалгана уу", "error");
+          appendLog("ERROR", "WebSocket error occurred");
+          console.error("Binance WebSocket error:", event);
+        });
+      } catch (error) {
+        if (error.name === "AbortError" || currentConnection !== connectionId) return;
+        active = false;
         socket = null;
-        setStatus("Салаатай", "disconnected");
+        historyController = null;
         connectBtn.textContent = "Connect";
-        appendLog("CLOSE", { code: event.code, reason: event.reason });
-      });
-
-      currentSocket.addEventListener("error", event => {
-        if (currentConnection !== connectionId) return;
-        setStatus("WebSocket алдаа — browser console-ийг шалгана уу", "error");
-        appendLog("ERROR", "WebSocket error occurred");
-        console.error("Binance WebSocket error:", event);
-      });
+        setStatus(`Өгөгдөл ачаалж чадсангүй: ${error.message}`, "error");
+        computedEl.textContent = `Алдаа: ${error.message}`;
+        appendLog("ERROR", error.message);
+      }
     }
 
     function reconnectIfActive() {
-      if (socket && socket.readyState < WebSocket.CLOSING) connect();
+      if (active) connect();
     }
 
     connectBtn.addEventListener("click", () => {
-      if (socket && socket.readyState < WebSocket.CLOSING) {
-        closeSocket("Disconnected by user");
+      if (active) {
+        disconnect("Disconnected by user");
         setStatus("Салаатай", "disconnected");
         appendLog("CLOSE", "Disconnected by user");
         return;
       }
-      connect();
+      connect().catch(error => {
+        console.error("Binance data connection failed:", error);
+      });
     });
 
     clearBtn.addEventListener("click", () => {
@@ -281,11 +379,13 @@
       logEntries.length = 0;
       logEl.textContent = "";
       latestEl.textContent = "Одоогоор kline ирээгүй байна.";
+      computedEl.textContent = "Тооцоолол хүлээж байна.";
     });
 
     window.addEventListener("chart:market-change", reconnectIfActive);
     window.addEventListener("chart:ticker-change", reconnectIfActive);
     window.addEventListener("chart:interval-change", reconnectIfActive);
+    window.addEventListener("beforeunload", () => disconnect("Page unloaded"));
     window.ChartControls?.ticker?.load?.(marketInput.value);
   </script>
 </body>
