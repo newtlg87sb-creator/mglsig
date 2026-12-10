@@ -21,7 +21,7 @@ body {
 .chart-page {
     flex: 1 0 auto;
     min-width: 0;
-    padding: 96px 8px 8px;
+    padding: 70px 8px 8px;
     overflow: hidden;
 }
 
@@ -29,7 +29,7 @@ body {
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: calc(100dvh - 104px);
+    height: calc(100dvh - 72px);
     min-height: 0;
     margin: 0 auto;
 }
@@ -517,11 +517,11 @@ body {
 
 @media (max-width: 640px) {
     .chart-page {
-        padding: 88px 8px 12px;
+        padding: 64px 8px 12px;
     }
 
     .chart-app {
-        height: calc(100dvh - 100px);
+        height: calc(100dvh - 76px);
     }
 
     .toolbar {

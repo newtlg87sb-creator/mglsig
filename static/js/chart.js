@@ -112,6 +112,7 @@
             const latestPrice = d.latest_price;
             const apiTimestamp = d.timestamp;
 
+            // --- MACD VALUES ---
             const latestMacdLine = macd.latest_macd_line;
             const previousMacdLine = macd.previous_macd_line;
             const previous2MacdLine = macd.previous_2_macd_line;
@@ -271,6 +272,43 @@
     bindPanelToggle(toggleChartSettingsButton, chartSettingsPanel);
     bindPanelToggle(toggleIndicatorSettingsButton, indicatorSettingsPanel);
     bindPanelToggle(toggleTradeSettingsButton, tradeSettingsPanel);
+
+    document.addEventListener("pointerdown", (event) => {
+        if (!indicatorSettingsPanel || indicatorSettingsPanel.hidden) return;
+        if (indicatorSettingsPanel.contains(event.target) || toggleIndicatorSettingsButton?.contains(event.target)) return;
+        indicatorSettingsPanel.hidden = true;
+        toggleIndicatorSettingsButton?.setAttribute("aria-expanded", "false");
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+        if (!chartSettingsPanel || chartSettingsPanel.hidden) return;
+        if (chartSettingsPanel.contains(event.target) || toggleChartSettingsButton?.contains(event.target)) return;
+        chartSettingsPanel.hidden = true;
+        toggleChartSettingsButton?.setAttribute("aria-expanded", "false");
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+        if (!tradeSettingsPanel || tradeSettingsPanel.hidden) return;
+        if (tradeSettingsPanel.contains(event.target) || toggleTradeSettingsButton?.contains(event.target)) return;
+        tradeSettingsPanel.hidden = true;
+        toggleTradeSettingsButton?.setAttribute("aria-expanded", "false");
+    });
+
+    const indicatorMenuItems = Array.from(document.querySelectorAll(".indicator-menu-item"));
+    const indicatorConfigs = Array.from(document.querySelectorAll("[data-indicator-config]"));
+    indicatorMenuItems.forEach((menuItem) => {
+        menuItem.addEventListener("click", () => {
+            const selectedIndicator = menuItem.dataset.indicator;
+            indicatorMenuItems.forEach((item) => {
+                const isActive = item === menuItem;
+                item.classList.toggle("is-active", isActive);
+                item.setAttribute("aria-selected", String(isActive));
+            });
+            indicatorConfigs.forEach((config) => {
+                config.hidden = config.dataset.indicatorConfig !== selectedIndicator;
+            });
+        });
+    });
 
     const indicators = window.ChartIndicators || {};
     if (indicators.vp?.configure) {
@@ -611,14 +649,14 @@
         const indicatorCount = Number(showMacd) + Number(showRsi);
 
         if (indicatorCount === 2) {
-            mainHeight = availableHeight * 0.62;
+            mainHeight = availableHeight * 0.70;
             const indicatorHeight = (availableHeight - mainHeight - panelGap * 2) / 2;
             macdTop = plotTop + mainHeight + panelGap;
             macdHeight = indicatorHeight;
             rsiTop = macdTop + macdHeight + panelGap;
             rsiHeight = indicatorHeight;
         } else if (indicatorCount === 1) {
-            mainHeight = availableHeight * 0.72;
+            mainHeight = availableHeight * 0.70;
             const indicatorHeight = availableHeight - mainHeight - panelGap;
             if (showMacd) {
                 macdTop = plotTop + mainHeight + panelGap;
@@ -698,7 +736,8 @@
             const x = plotLeft + (index + 0.5) * barWidth;
             const openY = priceToY(open);
             const closeY = priceToY(close);
-            const color = close >= open ? "#26c98b" : "#f05d68";
+            const rising = close >= open;
+            const color = window.ChartCandleColors?.get?.(rising) || (rising ? "#26c98b" : "#f05d68");
             ctx.strokeStyle = color;
             ctx.fillStyle = color;
             ctx.lineWidth = 1;
@@ -936,6 +975,7 @@
     showEma2Input?.addEventListener("change", draw);
     showMa1Input?.addEventListener("change", draw);
     showMa2Input?.addEventListener("change", draw);
+    window.addEventListener("candleColorsChanged", draw);
     tradeActionButtons.forEach(button => {
         button.addEventListener("click", () => {
             selectedTradeAction = button.dataset.action;
