@@ -110,7 +110,7 @@ const headerHTML = `    <style>
 
     <nav id="site-primary-nav" class="bg-black/90 backdrop-blur-md fixed w-full z-50 border-b border-brand-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="flex justify-between items-center h-12">
+            <div class="flex justify-between items-center h-[34px]">
                 <a href="/index.html" class="flex items-center">
                     <span class="text-lg md:text-xl font-black tracking-tighter text-white">MGL<span class="text-brand-gold">Signal</span></span>
                 </a>
