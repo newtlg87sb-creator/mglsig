@@ -566,13 +566,13 @@ export function calculateTradeSignalHistory(klines, fast = 12, slow = 26, signal
         const open = Number(klines[index][1]);
 
         if (position === "LONG") {
-            if (macdPeak !== null && open < macdPeak.price) {
-                recordSignal(index, "LONG_EXIT", open, macdPeak.price);
+            if (macdTrough !== null && open < macdTrough.price) {
+                recordSignal(index, "LONG_EXIT", open, macdTrough.price);
                 position = null;
             }
         } else if (position === "SHORT") {
-            if (macdTrough !== null && open > macdTrough.price) {
-                recordSignal(index, "SHORT_EXIT", open, macdTrough.price);
+            if (macdPeak !== null && open > macdPeak.price) {
+                recordSignal(index, "SHORT_EXIT", open, macdPeak.price);
                 position = null;
             }
         } else if (longEntry) {
