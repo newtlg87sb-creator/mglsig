@@ -1,6 +1,10 @@
 
 {
   "regions": ["sin1"],
+  "proxy": {
+    "entrypoint": "proxy.js",
+    "matcher": ["/data.html", "/main_chart.html"]
+  },
   "functions": {
     "api/site-assistant.js": {
       "includeFiles": "api/knowledge_base.md",

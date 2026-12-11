@@ -36,13 +36,6 @@
 <body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
 
     <script>
-        // Хэрэв localStorage дээр хэрэглэгч байгаа бол нэвтрэх хуудсыг алгасаад шууд Нүүр рүү
-        if (localStorage.getItem('user')) {
-            window.location.href = 'index.html';
-        }
-    </script>
-
-    <script>
         const pageTranslations = {
             mn: {
                 "login-title": "Нэвтрэх",
@@ -138,6 +131,42 @@
         const submitBtn = document.getElementById('submit-btn');
         const btnText = document.getElementById('btn-text');
         const btnSpinner = document.getElementById('btn-spinner');
+        const protectedPages = new Set(['/data.html', '/main_chart.html']);
+        const requestedPage = protectedPages.has(new URLSearchParams(window.location.search).get('next'))
+            ? new URLSearchParams(window.location.search).get('next')
+            : null;
+
+        async function grantAlphaPageAccess(accessToken) {
+            const response = await fetch('/api/alpha-access', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            if (response.ok) return;
+
+            const result = await response.json().catch(() => ({}));
+            throw new Error(result.error || `Alpha access check failed (${response.status})`);
+        }
+
+        async function restoreSession() {
+            const { data, error } = await supabaseClient.auth.getSession();
+            if (error) throw error;
+            if (!data.session) return;
+
+            if (requestedPage) {
+                await grantAlphaPageAccess(data.session.access_token);
+                window.location.replace(requestedPage);
+                return;
+            }
+
+            window.location.replace('index.html');
+        }
+
+        restoreSession().catch(err => {
+            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
+            errorDiv.textContent = err.message;
+            errorDiv.classList.remove('hidden');
+        });
 
         form.addEventListener('submit', async function(e) {
             e.preventDefault();
@@ -178,7 +207,12 @@
 
                 // Амжилттай болсон үед харагдах байдал
                 localStorage.setItem('user', JSON.stringify(pendingUserData));
-                window.location.href = "index.html";
+                if (requestedPage) {
+                    await grantAlphaPageAccess(data.session.access_token);
+                    window.location.replace(requestedPage);
+                } else {
+                    window.location.replace("index.html");
+                }
 
             } catch (err) {
                 // Алдааны мэдээлэл харуулах

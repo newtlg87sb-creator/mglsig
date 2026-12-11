@@ -8,6 +8,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.103.0"
+    "@supabase/supabase-js": "^2.103.0",
+    "@vercel/functions": "^4.0.0"
   }
 }

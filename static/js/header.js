@@ -264,6 +264,15 @@ window.handleLogout = async function() {
     } catch (err) {
         console.error("Supabase logout failed; clearing this browser's session", err);
     } finally {
+        try {
+            const response = await fetch('/api/alpha-access', {
+                method: 'DELETE',
+                credentials: 'same-origin'
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        } catch (err) {
+            console.error("Alpha access cookie could not be cleared", err);
+        }
         const clearSupabaseSession = (storage) => {
             const keysToRemove = [];
             for (let i = 0; i < storage.length; i++) {
@@ -347,8 +356,13 @@ async function checkUserLogin() {
 
                 const path = window.location.pathname;
                 if (path.includes('main_login.html') || path.includes('main_register.html')) {
-                    window.location.href = 'index.html';
-                    return;
+                    const nextPage = new URLSearchParams(window.location.search).get('next');
+                    const isProtectedRedirect = path.includes('main_login.html') &&
+                        ['/data.html', '/main_chart.html'].includes(nextPage);
+                    if (!isProtectedRedirect) {
+                        window.location.href = 'index.html';
+                        return;
+                    }
                 }
 
                 const lockOverlay = document.getElementById('lock-overlay');

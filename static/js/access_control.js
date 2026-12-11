@@ -5,6 +5,8 @@
 (async function() {
     const currentPage = window.location.pathname.split('/').pop();
     const requiredMemberships = {
+        'data.html': ['alpha'],
+        'main_chart.html': ['alpha'],
         'signal_paidsignal1.html': ['alpha', 'beta'],
         'signal_paidsignal2.html': ['alpha', 'gamma']
     };
