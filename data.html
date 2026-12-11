@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b10">
-  <title>Binance Live Data | MGL Signal</title>
+  <title>Live Market Data | MGL Signal</title>
   <style>
     :root {
       color-scheme: dark;
@@ -85,6 +85,30 @@
       overflow-wrap: anywhere;
     }
     #computed { margin-bottom: 16px; }
+    .candles {
+      max-height: 55vh;
+      overflow: auto;
+      border: 1px solid #252e3b;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font: 12px/1.4 Consolas, monospace;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #252e3b;
+      text-align: right;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #10151d;
+      color: #aab6c6;
+    }
+    th:first-child, td:first-child { text-align: left; }
     @media (max-width: 760px) {
       body { padding: 14px; }
       .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -96,15 +120,16 @@
 </head>
 <body>
   <main>
-    <h1>Binance Live Data</h1>
-    <p class="intro">Spot эсвэл Futures market, ticker, timeframe сонгоод Binance-ийн live kline өгөгдлийг шалгана.</p>
+    <h1>Live Market Data</h1>
+    <p class="intro">Market, ticker, timeframe сонгоход сүүлийн 10,000 лаа ачаалж live шинэчлэлтийг үргэлжлүүлнэ.</p>
 
-    <section class="panel" aria-label="Binance WebSocket тохиргоо">
+    <section class="panel" aria-label="Live market WebSocket тохиргоо">
       <div class="controls">
         <label for="market">Market
           <select id="market" aria-label="Зах зээл">
             <option value="spot">Spot</option>
             <option value="futures">Futures</option>
+            <option value="forex">Forex (MT5)</option>
           </select>
         </label>
         <label for="symbol">Ticker
@@ -143,15 +168,22 @@
     <h2>data1.js тооцоолсон үзүүлэлтүүд</h2>
     <pre id="computed">Тооцоолол хүлээж байна.</pre>
 
+    <h2>Сүүлийн 10,000 лаа <span id="candle-count">0</span></h2>
+    <div class="candles">
+      <table>
+        <thead>
+          <tr><th>Time (UTC)</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr>
+        </thead>
+        <tbody id="candles-body"></tbody>
+      </table>
+    </div>
+
     <h2>WebSocket messages</h2>
     <pre id="log" aria-live="polite"></pre>
   </main>
 
-  <script src="/static/js/market.js"></script>
-  <script src="/static/js/ticker.js"></script>
-  <script src="/static/js/interval.js"></script>
   <script type="module">
-    import { createIndicatorStream } from "/static/js/ws_stream.js";
+    import { createIndicatorStream } from "./ws_stream.js";
 
     const marketInput = document.getElementById("market");
     const symbolInput = document.getElementById("symbol");
@@ -162,6 +194,8 @@
     const endpointEl = document.getElementById("endpoint");
     const latestEl = document.getElementById("latest");
     const computedEl = document.getElementById("computed");
+    const candleCountEl = document.getElementById("candle-count");
+    const candlesBody = document.getElementById("candles-body");
     const logEl = document.getElementById("log");
     const logEntries = [];
     let socket = null;
@@ -169,9 +203,10 @@
     let messageCount = 0;
     let active = false;
     let indicatorStream = null;
-    let historyController = null;
+    let displayedCandles = [];
     let reconnectTimer = null;
     let reconnectDelay = 1000;
+    let selectedMarket = marketInput.value;
 
     function setStatus(message, state) {
       statusEl.textContent = message;
@@ -179,27 +214,8 @@
     }
 
     function streamUrl(market, symbol, interval) {
-      const base = market === "futures"
-        ? "wss://fstream.binance.com/ws/"
-        : "wss://stream.binance.com:9443/ws/";
-      return `${base}${symbol.toLowerCase()}@kline_${interval}`;
-    }
-
-    function historyUrl(market, symbol, interval) {
-      const base = market === "futures"
-        ? "https://fapi.binance.com/fapi/v1/klines"
-        : "https://api.binance.com/api/v3/klines";
-      const params = new URLSearchParams({ symbol, interval, limit: "1000" });
-      return `${base}?${params}`;
-    }
-
-    function parseHistory(rows) {
-      if (!Array.isArray(rows)) throw new Error("Binance history response is not a kline array.");
-      const klines = rows.map(row => row.slice(0, 6).map(Number));
-      if (klines.length < 20 || klines.some(row => row.length !== 6 || !row.every(Number.isFinite))) {
-        throw new Error("Binance history contains insufficient or invalid kline data.");
-      }
-      return klines;
+      const params = new URLSearchParams({ mode: "live", market, symbol, interval });
+      return `wss://ws.mglsignal.com/ws/candles?${params}`;
     }
 
     function appendLog(label, payload) {
@@ -217,11 +233,12 @@
       window.clearTimeout(reconnectTimer);
       reconnectTimer = null;
       if (!preserveRetryDelay) reconnectDelay = 1000;
-      historyController?.abort();
-      historyController = null;
       const previousSocket = socket;
       socket = null;
       indicatorStream = null;
+      displayedCandles = [];
+      candlesBody.replaceChildren();
+      candleCountEl.textContent = "0";
       if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
         previousSocket.close(1000, reason);
       }
@@ -239,6 +256,60 @@
       }, delay);
     }
 
+    function createCandleRow(candle) {
+      const row = document.createElement("tr");
+      const timestamp = new Date(Number(candle[0])).toISOString().replace("T", " ").replace("Z", "");
+      const values = [
+        timestamp,
+        ...candle.slice(1, 6).map(value => Number(value).toLocaleString("en-US", {
+          maximumFractionDigits: 8
+        }))
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      }
+      return row;
+    }
+
+    function renderCandleHistory(candles) {
+      displayedCandles = candles.slice(-10000).map(candle => candle.slice(0, 6).map(Number));
+      const fragment = document.createDocumentFragment();
+      for (const candle of displayedCandles) {
+        fragment.appendChild(createCandleRow(candle));
+      }
+      candlesBody.replaceChildren(fragment);
+      candleCountEl.textContent = String(displayedCandles.length);
+      if (candlesBody.parentElement) {
+        candlesBody.parentElement.scrollTop = candlesBody.parentElement.scrollHeight;
+      }
+    }
+
+    function updateCandleHistory(candle) {
+      const normalized = candle.slice(0, 6).map(Number);
+      const last = displayedCandles[displayedCandles.length - 1];
+      if (last && normalized[0] < last[0]) return;
+
+      if (last && normalized[0] === last[0]) {
+        displayedCandles[displayedCandles.length - 1] = normalized;
+        if (candlesBody.lastElementChild) {
+          candlesBody.lastElementChild.replaceWith(createCandleRow(normalized));
+        }
+      } else {
+        displayedCandles.push(normalized);
+        candlesBody.appendChild(createCandleRow(normalized));
+        if (displayedCandles.length > 10000) {
+          displayedCandles.shift();
+          candlesBody.firstElementChild?.remove();
+        }
+      }
+      candleCountEl.textContent = String(displayedCandles.length);
+      if (candlesBody.parentElement) {
+        candlesBody.parentElement.scrollTop = candlesBody.parentElement.scrollHeight;
+      }
+    }
+
     async function connect(
       selectedMarket = marketInput.value,
       selectedSymbol = symbolInput.value,
@@ -248,7 +319,7 @@
       const market = selectedMarket;
       const symbol = selectedSymbol.trim().toUpperCase();
       const interval = selectedInterval;
-      if (!/^[A-Z0-9]{2,20}$/.test(symbol)) {
+      if (!/^[A-Z0-9._-]{2,30}$/.test(symbol)) {
         if (active) disconnect("Invalid ticker");
         setStatus("Ticker буруу байна.", "error");
         symbolInput.focus();
@@ -259,33 +330,14 @@
       disconnect("Settings changed", preserveRetryDelay);
       const currentConnection = connectionId;
       const wsUrl = streamUrl(market, symbol, interval);
-      const restUrl = historyUrl(market, symbol, interval);
       active = true;
-      const controller = new AbortController();
-      historyController = controller;
       endpointEl.textContent = wsUrl;
-      setStatus("Binance-ийн түүхэн лаа ачаалж байна...", "connecting");
+      setStatus("Сүүлийн 10,000 лааг серверээс ачаалж байна...", "connecting");
       latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · kline хүлээж байна...`;
       computedEl.textContent = "Түүхэн өгөгдөл ачаалж, үзүүлэлт тооцоолж байна...";
-      connectBtn.textContent = "Cancel";
+      connectBtn.textContent = "Disconnect";
 
       try {
-        const response = await fetch(restUrl, { cache: "no-store", signal: controller.signal });
-        const payload = await response.json();
-        if (!response.ok) {
-          throw new Error(payload?.msg || `Binance history request failed (HTTP ${response.status}).`);
-        }
-        const klines = parseHistory(payload);
-        if (currentConnection !== connectionId) return;
-
-        historyController = null;
-        indicatorStream = createIndicatorStream(klines, symbol);
-        computedEl.textContent = JSON.stringify({
-          type: "initial_indicators",
-          data: indicatorStream.snapshot()
-        }, null, 2);
-
-        setStatus("Binance WebSocket-д холбогдож байна...", "connecting");
         let currentSocket;
         try {
           currentSocket = new WebSocket(wsUrl);
@@ -296,9 +348,7 @@
 
         currentSocket.addEventListener("open", () => {
           if (currentConnection !== connectionId) return;
-          reconnectDelay = 1000;
-          setStatus("Binance WebSocket холбогдлоо", "connected");
-          connectBtn.textContent = "Disconnect";
+          setStatus("Серверээс 10,000 лаа хүлээж байна...", "connecting");
           appendLog("OPEN", wsUrl);
         });
 
@@ -313,22 +363,72 @@
             return;
           }
 
-          if (payload?.e === "kline" && payload.k) {
-            const kline = payload.k;
-            const candle = [kline.t, kline.o, kline.h, kline.l, kline.c, kline.v];
+          if (payload?.type === "error") {
+            setStatus(`Feed алдаа: ${payload.error}`, "error");
+            computedEl.textContent = `Алдаа: ${payload.error}`;
+            appendLog("FEED ERROR", payload.error);
+            return;
+          }
+
+          if (payload?.type === "snapshot") {
             try {
-              const calculated = indicatorStream.update(candle);
+              if (!Array.isArray(payload.candles) || payload.candles.length < 20) {
+                throw new Error(`Сервер хангалттай түүх өгсөнгүй (${payload.count || 0} лаа).`);
+              }
+              renderCandleHistory(payload.candles);
+              indicatorStream = createIndicatorStream(payload.candles, symbol);
+              computedEl.textContent = JSON.stringify({
+                type: "initial_indicators",
+                data: indicatorStream.snapshot()
+              }, null, 2);
+              reconnectDelay = 1000;
+              latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · ` +
+                `${displayedCandles.length.toLocaleString()} candles loaded`;
+              const isLive = payload.feed_status?.state === "live";
+              const feedLabel = isLive
+                ? "Live"
+                : `${displayedCandles.length.toLocaleString()} лаа ачааллаа`;
+              setStatus(
+                `${feedLabel} · ${displayedCandles.length.toLocaleString()} candles`,
+                isLive ? "connected" : "connecting"
+              );
+              appendLog("SNAPSHOT", {
+                market, symbol, interval, count: displayedCandles.length,
+                feed_status: payload.feed_status
+              });
+            } catch (error) {
+              setStatus(`Өгөгдөл боловсруулах алдаа: ${error.message}`, "error");
+              appendLog("SNAPSHOT ERROR", error.message);
+            }
+            return;
+          }
+
+          if (payload?.type === "feed_status") {
+            const state = payload.state === "live" ? "connected" :
+              payload.state === "offline" ? "error" : "connecting";
+            setStatus(
+              payload.error ? `Feed ${payload.state}: ${payload.error}` : `Feed ${payload.state}`,
+              state
+            );
+            appendLog("FEED STATUS", payload);
+            return;
+          }
+
+          if (payload?.type === "candle" && Array.isArray(payload.candle)) {
+            try {
+              const calculated = indicatorStream?.update(payload.candle);
               if (calculated) {
+                updateCandleHistory(payload.candle);
                 computedEl.textContent = JSON.stringify(calculated, null, 2);
+                latestEl.textContent = `${payload.symbol} · ${payload.market.toUpperCase()} · ${payload.interval} | ` +
+                  `O ${payload.candle[1]}  H ${payload.candle[2]}  L ${payload.candle[3]}  ` +
+                  `C ${payload.candle[4]}  V ${payload.candle[5]}`;
               }
             } catch (error) {
               console.error("data1.js indicator calculation failed:", error);
               computedEl.textContent = `Үзүүлэлт тооцоолоход алдаа гарлаа: ${error.message}`;
+              setStatus("Үзүүлэлт тооцоолох алдаа", "error");
             }
-
-            latestEl.textContent = `${payload.s} · ${market.toUpperCase()} · ${kline.i} | ` +
-              `O ${kline.o}  H ${kline.h}  L ${kline.l}  C ${kline.c}  V ${kline.v} · ` +
-              `${kline.x ? "closed" : "forming"}`;
           }
           appendLog("MESSAGE", payload);
         });
@@ -347,10 +447,9 @@
           console.error("Binance WebSocket error:", event);
         });
       } catch (error) {
-        if (error.name === "AbortError" || currentConnection !== connectionId) return;
+        if (currentConnection !== connectionId) return;
         active = false;
         socket = null;
-        historyController = null;
         connectBtn.textContent = "Connect";
         setStatus(`Өгөгдөл ачаалж чадсангүй: ${error.message}`, "error");
         computedEl.textContent = `Алдаа: ${error.message}`;
@@ -359,7 +458,11 @@
     }
 
     function reconnectIfActive() {
-      if (active) connect();
+      if (active) {
+        connect().catch(error => {
+          console.error("Market data selection failed:", error);
+        });
+      }
     }
 
     connectBtn.addEventListener("click", () => {
@@ -382,11 +485,28 @@
       computedEl.textContent = "Тооцоолол хүлээж байна.";
     });
 
-    window.addEventListener("chart:market-change", reconnectIfActive);
-    window.addEventListener("chart:ticker-change", reconnectIfActive);
-    window.addEventListener("chart:interval-change", reconnectIfActive);
+    marketInput.addEventListener("change", () => {
+      if (marketInput.value !== selectedMarket) {
+        if (marketInput.value === "forex") {
+          symbolInput.value = "GOLD";
+        } else if (selectedMarket === "forex") {
+          symbolInput.value = "BTCUSDT";
+        }
+        selectedMarket = marketInput.value;
+      }
+      reconnectIfActive();
+    });
+    symbolInput.addEventListener("change", reconnectIfActive);
+    symbolInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") reconnectIfActive();
+    });
+    intervalInput.addEventListener("change", reconnectIfActive);
     window.addEventListener("beforeunload", () => disconnect("Page unloaded"));
-    window.ChartControls?.ticker?.load?.(marketInput.value);
+    window.setTimeout(() => {
+      connect().catch(error => {
+        console.error("Initial market data connection failed:", error);
+      });
+    }, 0);
   </script>
 </body>
 </html>
