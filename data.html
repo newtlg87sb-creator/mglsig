@@ -25,12 +25,12 @@
     }
     .controls {
       display: grid;
-      grid-template-columns: repeat(3, minmax(140px, 1fr)) auto auto;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
       gap: 12px;
       align-items: end;
     }
     label { display: grid; gap: 6px; color: #aab6c6; font-size: 12px; }
-    input, select, button {
+    input, select {
       min-height: 40px;
       padding: 8px 11px;
       border: 1px solid #344052;
@@ -39,9 +39,6 @@
       color: #f3f6fa;
       font: inherit;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { border-color: #b99550; background: #c5a059; color: #111; }
-    button:disabled { cursor: not-allowed; opacity: .55; }
     .connection {
       display: flex;
       flex-wrap: wrap;
@@ -97,7 +94,7 @@
 <body>
   <main>
     <h1>Live Market Data</h1>
-    <p class="intro">Market, ticker, timeframe сонгоход серверээс түүхэн лаа болон Python-оор тооцоолсон үзүүлэлтүүдийг live авна.</p>
+    <p class="intro">Market, ticker, timeframe сонгоход серверийн тооцоолсон үзүүлэлтүүдийг live авна.</p>
 
     <section class="panel" aria-label="Live market WebSocket тохиргоо">
       <div class="controls">
@@ -130,11 +127,9 @@
             <option value="1M">1M</option>
           </select>
         </label>
-        <button id="connectBtn" class="primary" type="button">Connect</button>
-        <button id="clearBtn" type="button">Clear</button>
       </div>
       <div class="connection">
-        <span id="status" data-state="disconnected" role="status" aria-live="polite">Салаатай</span>
+        <span id="status" data-state="connecting" role="status" aria-live="polite">Холбож байна...</span>
         <span id="symbols-status" aria-live="polite"></span>
         <code id="endpoint"></code>
       </div>
@@ -150,8 +145,6 @@
     const marketInput = document.getElementById("market");
     const symbolInput = document.getElementById("symbol");
     const intervalInput = document.getElementById("interval");
-    const connectBtn = document.getElementById("connectBtn");
-    const clearBtn = document.getElementById("clearBtn");
     const statusEl = document.getElementById("status");
     const endpointEl = document.getElementById("endpoint");
     const latestEl = document.getElementById("latest");
@@ -184,7 +177,6 @@
       if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
         previousSocket.close(1000, reason);
       }
-      connectBtn.textContent = "Connect";
     }
 
     function scheduleReconnect(id, market, symbol, interval) {
@@ -223,8 +215,6 @@
       setStatus("Сервер түүхэн өгөгдлөө тооцоолж байна...", "connecting");
       latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · kline хүлээж байна...`;
       computedEl.textContent = "Түүхэн өгөгдөл ачаалж, үзүүлэлт тооцоолж байна...";
-      connectBtn.textContent = "Disconnect";
-
       try {
         let currentSocket;
         try {
@@ -317,7 +307,6 @@
         if (currentConnection !== connectionId) return;
         active = false;
         socket = null;
-        connectBtn.textContent = "Connect";
         setStatus(`Өгөгдөл ачаалж чадсангүй: ${error.message}`, "error");
         computedEl.textContent = `Алдаа: ${error.message}`;
       }
@@ -330,22 +319,6 @@
         });
       }
     }
-
-    connectBtn.addEventListener("click", () => {
-      if (active) {
-        disconnect("Disconnected by user");
-        setStatus("Салаатай", "disconnected");
-        return;
-      }
-      connect().catch(error => {
-        console.error("Binance data connection failed:", error);
-      });
-    });
-
-    clearBtn.addEventListener("click", () => {
-      latestEl.textContent = "Одоогоор kline ирээгүй байна.";
-      computedEl.textContent = "Тооцоолол хүлээж байна.";
-    });
 
     marketInput.addEventListener("change", () => {
       if (marketInput.value !== selectedMarket) {
