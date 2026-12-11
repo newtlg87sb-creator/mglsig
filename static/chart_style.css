@@ -65,6 +65,7 @@ body {
 
 .trade-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
 }
@@ -240,6 +241,7 @@ body {
     top: 28px;
     right: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
     padding: 8px;
@@ -252,6 +254,17 @@ body {
 
 .chart-settings[hidden] {
     display: none;
+}
+
+.data-source-switch {
+    display: flex;
+    gap: 3px;
+}
+
+.chart-app .data-source-switch button[aria-pressed="true"] {
+    border-color: #c5a059;
+    background: #e0bd72;
+    color: #080b10;
 }
 
 .trade-settings {
