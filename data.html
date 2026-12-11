@@ -70,7 +70,7 @@
       overflow-wrap: anywhere;
     }
     h2 { margin: 20px 0 8px; font-size: 15px; }
-    #computed, #log {
+    #computed {
       min-height: 220px;
       max-height: 62vh;
       margin: 0;
@@ -178,8 +178,6 @@
       </table>
     </div>
 
-    <h2>WebSocket messages</h2>
-    <pre id="log" aria-live="polite"></pre>
   </main>
 
   <script>
@@ -194,11 +192,8 @@
     const computedEl = document.getElementById("computed");
     const candleCountEl = document.getElementById("candle-count");
     const candlesBody = document.getElementById("candles-body");
-    const logEl = document.getElementById("log");
-    const logEntries = [];
     let socket = null;
     let connectionId = 0;
-    let messageCount = 0;
     let active = false;
     let displayedCandles = [];
     let reconnectTimer = null;
@@ -213,15 +208,6 @@
     function streamUrl(market, symbol, interval) {
       const params = new URLSearchParams({ market, symbol, interval });
       return `wss://ws.mglsignal.com/ws/indicators?${params}`;
-    }
-
-    function appendLog(label, payload) {
-      messageCount += 1;
-      const timestamp = new Date().toLocaleTimeString("mn-MN", { hour12: false });
-      const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
-      logEntries.unshift(`[#${messageCount} ${timestamp}] ${label}\n${body}`);
-      if (logEntries.length > 120) logEntries.length = 120;
-      logEl.textContent = logEntries.join("\n\n");
     }
 
     function disconnect(reason, preserveRetryDelay = false) {
@@ -345,7 +331,6 @@
         currentSocket.addEventListener("open", () => {
           if (currentConnection !== connectionId) return;
           setStatus("Серверээс 10,000 лаа хүлээж байна...", "connecting");
-          appendLog("OPEN", wsUrl);
         });
 
         currentSocket.addEventListener("message", event => {
@@ -355,14 +340,12 @@
             payload = JSON.parse(event.data);
           } catch (error) {
             console.error("Could not parse indicator bridge message:", error);
-            appendLog("PARSE ERROR", String(error));
             return;
           }
 
           if (payload?.type === "error") {
             setStatus(`Feed алдаа: ${payload.error}`, "error");
             computedEl.textContent = `Алдаа: ${payload.error}`;
-            appendLog("FEED ERROR", payload.error);
             return;
           }
 
@@ -387,13 +370,8 @@
                 `${feedLabel} · ${displayedCandles.length.toLocaleString()} candles`,
                 isLive ? "connected" : "connecting"
               );
-              appendLog("SNAPSHOT", {
-                market, symbol, interval, count: displayedCandles.length,
-                feed_status: payload.feed_status
-              });
             } catch (error) {
               setStatus(`Өгөгдөл боловсруулах алдаа: ${error.message}`, "error");
-              appendLog("SNAPSHOT ERROR", error.message);
             }
             return;
           }
@@ -405,7 +383,6 @@
               payload.error ? `Feed ${payload.state}: ${payload.error}` : `Feed ${payload.state}`,
               state
             );
-            appendLog("FEED STATUS", payload);
             return;
           }
 
@@ -418,20 +395,17 @@
               `O ${payload.candle[1]}  H ${payload.candle[2]}  L ${payload.candle[3]}  ` +
               `C ${payload.candle[4]}  V ${payload.candle[5]}`;
           }
-          appendLog("MESSAGE", payload);
         });
 
         currentSocket.addEventListener("close", event => {
           if (currentConnection !== connectionId) return;
           socket = null;
-          appendLog("CLOSE", { code: event.code, reason: event.reason });
           scheduleReconnect(currentConnection, market, symbol, interval);
         });
 
         currentSocket.addEventListener("error", event => {
           if (currentConnection !== connectionId) return;
           setStatus("WebSocket алдаа — browser console-ийг шалгана уу", "error");
-          appendLog("ERROR", "WebSocket error occurred");
           console.error("Indicator bridge WebSocket error:", event);
         });
       } catch (error) {
@@ -441,7 +415,6 @@
         connectBtn.textContent = "Connect";
         setStatus(`Өгөгдөл ачаалж чадсангүй: ${error.message}`, "error");
         computedEl.textContent = `Алдаа: ${error.message}`;
-        appendLog("ERROR", error.message);
       }
     }
 
@@ -457,7 +430,6 @@
       if (active) {
         disconnect("Disconnected by user");
         setStatus("Салаатай", "disconnected");
-        appendLog("CLOSE", "Disconnected by user");
         return;
       }
       connect().catch(error => {
@@ -466,9 +438,6 @@
     });
 
     clearBtn.addEventListener("click", () => {
-      messageCount = 0;
-      logEntries.length = 0;
-      logEl.textContent = "";
       latestEl.textContent = "Одоогоор kline ирээгүй байна.";
       computedEl.textContent = "Тооцоолол хүлээж байна.";
     });
