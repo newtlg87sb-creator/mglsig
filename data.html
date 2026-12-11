@@ -121,7 +121,7 @@
 <body>
   <main>
     <h1>Live Market Data</h1>
-    <p class="intro">Market, ticker, timeframe сонгоход сүүлийн 10,000 лаа ачаалж live шинэчлэлтийг үргэлжлүүлнэ.</p>
+    <p class="intro">Market, ticker, timeframe сонгоход серверээс түүхэн лаа болон Python-оор тооцоолсон үзүүлэлтүүдийг live авна.</p>
 
     <section class="panel" aria-label="Live market WebSocket тохиргоо">
       <div class="controls">
@@ -165,7 +165,7 @@
       <div id="latest" class="latest" aria-live="polite">Одоогоор kline ирээгүй байна.</div>
     </section>
 
-    <h2>data1.js тооцоолсон үзүүлэлтүүд</h2>
+    <h2>Python server тооцоолсон үзүүлэлтүүд</h2>
     <pre id="computed">Тооцоолол хүлээж байна.</pre>
 
     <h2>Сүүлийн 10,000 лаа <span id="candle-count">0</span></h2>
@@ -182,9 +182,7 @@
     <pre id="log" aria-live="polite"></pre>
   </main>
 
-  <script type="module">
-    import { createIndicatorStream } from "./ws_stream.js";
-
+  <script>
     const marketInput = document.getElementById("market");
     const symbolInput = document.getElementById("symbol");
     const intervalInput = document.getElementById("interval");
@@ -202,7 +200,6 @@
     let connectionId = 0;
     let messageCount = 0;
     let active = false;
-    let indicatorStream = null;
     let displayedCandles = [];
     let reconnectTimer = null;
     let reconnectDelay = 1000;
@@ -214,8 +211,8 @@
     }
 
     function streamUrl(market, symbol, interval) {
-      const params = new URLSearchParams({ mode: "live", market, symbol, interval });
-      return `wss://ws.mglsignal.com/ws/candles?${params}`;
+      const params = new URLSearchParams({ market, symbol, interval });
+      return `wss://ws.mglsignal.com/ws/indicators?${params}`;
     }
 
     function appendLog(label, payload) {
@@ -235,7 +232,6 @@
       if (!preserveRetryDelay) reconnectDelay = 1000;
       const previousSocket = socket;
       socket = null;
-      indicatorStream = null;
       displayedCandles = [];
       candlesBody.replaceChildren();
       candleCountEl.textContent = "0";
@@ -358,7 +354,7 @@
           try {
             payload = JSON.parse(event.data);
           } catch (error) {
-            console.error("Could not parse Binance WebSocket message:", error);
+            console.error("Could not parse indicator bridge message:", error);
             appendLog("PARSE ERROR", String(error));
             return;
           }
@@ -376,11 +372,10 @@
                 throw new Error(`Сервер хангалттай түүх өгсөнгүй (${payload.count || 0} лаа).`);
               }
               renderCandleHistory(payload.candles);
-              indicatorStream = createIndicatorStream(payload.candles, symbol);
-              computedEl.textContent = JSON.stringify({
-                type: "initial_indicators",
-                data: indicatorStream.snapshot()
-              }, null, 2);
+              if (!payload.indicators || typeof payload.indicators !== "object") {
+                throw new Error("Сервер indicators өгөгдөл явуулсангүй.");
+              }
+              computedEl.textContent = JSON.stringify(payload.indicators, null, 2);
               reconnectDelay = 1000;
               latestEl.textContent = `${symbol} · ${market.toUpperCase()} · ${interval} · ` +
                 `${displayedCandles.length.toLocaleString()} candles loaded`;
@@ -415,20 +410,13 @@
           }
 
           if (payload?.type === "candle" && Array.isArray(payload.candle)) {
-            try {
-              const calculated = indicatorStream?.update(payload.candle);
-              if (calculated) {
-                updateCandleHistory(payload.candle);
-                computedEl.textContent = JSON.stringify(calculated, null, 2);
-                latestEl.textContent = `${payload.symbol} · ${payload.market.toUpperCase()} · ${payload.interval} | ` +
-                  `O ${payload.candle[1]}  H ${payload.candle[2]}  L ${payload.candle[3]}  ` +
-                  `C ${payload.candle[4]}  V ${payload.candle[5]}`;
-              }
-            } catch (error) {
-              console.error("data1.js indicator calculation failed:", error);
-              computedEl.textContent = `Үзүүлэлт тооцоолоход алдаа гарлаа: ${error.message}`;
-              setStatus("Үзүүлэлт тооцоолох алдаа", "error");
+            updateCandleHistory(payload.candle);
+            if (payload.indicators && typeof payload.indicators === "object") {
+              computedEl.textContent = JSON.stringify(payload.indicators, null, 2);
             }
+            latestEl.textContent = `${payload.symbol} · ${payload.market.toUpperCase()} · ${payload.interval} | ` +
+              `O ${payload.candle[1]}  H ${payload.candle[2]}  L ${payload.candle[3]}  ` +
+              `C ${payload.candle[4]}  V ${payload.candle[5]}`;
           }
           appendLog("MESSAGE", payload);
         });
@@ -444,7 +432,7 @@
           if (currentConnection !== connectionId) return;
           setStatus("WebSocket алдаа — browser console-ийг шалгана уу", "error");
           appendLog("ERROR", "WebSocket error occurred");
-          console.error("Binance WebSocket error:", event);
+          console.error("Indicator bridge WebSocket error:", event);
         });
       } catch (error) {
         if (currentConnection !== connectionId) return;
