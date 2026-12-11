@@ -76,189 +76,112 @@
         loading: false,
         requestId: 0,
         controller: null,
-        latestData: null
     };
     let selectedTradeAction = null;
-    let isFetchingApiData1 = false;
 
-    async function fetchApiData1() {
-        if (isFetchingApiData1 || document.hidden || !state.candles.length) return;
-        isFetchingApiData1 = true;
+    let fourXLevelsSocket = null;
+    let fourXLevelsReconnectTimer = null;
+    let fourXLevelsReconnectDelay = 1000;
+    let fourXLevelsRequestId = 0;
 
-        try {
-            const params = new URLSearchParams({
-                symbol: state.symbol,
-                market: state.market,
-                interval: state.interval,
-                fast: String(state.periods.fast),
-                slow: String(state.periods.slow),
-                signal: String(state.periods.signal),
-                rsiPeriod: String(state.periods.rsi)
-            });
-
-            const res = await fetch(`/api/data1?${params}`, { cache: "no-store" });
-            if (!res.ok) return;
-
-            state.latestData = await res.json();
-            const payload = state.latestData;
-            const d = payload?.data || {}; // /api/data1-ийн data объект
-            const macd = d.macd || {};
-            const rsi = d.rsi || {};
-            const ohlc = d.ohlc || {};
-            const ch = rsi.cross_history || {};
-
-            // --- META ---
-            const apiSymbol = d.symbol;
-            const latestPrice = d.latest_price;
-            const apiTimestamp = d.timestamp;
-
-            // --- MACD VALUES ---
-            const latestMacdLine = macd.latest_macd_line;
-            const previousMacdLine = macd.previous_macd_line;
-            const previous2MacdLine = macd.previous_2_macd_line;
-            const previous3MacdLine = macd.previous_3_macd_line;
-            const previous4MacdLine = macd.previous_4_macd_line;
-
-            const latestMacdSignal = macd.latest_macd_signal;
-            const previousMacdSignal = macd.previous_macd_signal;
-            const previous2MacdSignal = macd.previous_2_macd_signal;
-            const previous3MacdSignal = macd.previous_3_macd_signal;
-            const previous4MacdSignal = macd.previous_4_macd_signal;
-
-            const latestMacdHistogram = macd.latest_macd_histogram;
-            const previousMacdHistogram = macd.previous_macd_histogram;
-            const previous2MacdHistogram = macd.previous_2_macd_histogram;
-            const previous3MacdHistogram = macd.previous_3_macd_histogram;
-            const previous4MacdHistogram = macd.previous_4_macd_histogram;
-
-            // --- MACD CROSS & STATE & TREND ---
-            const macdUpcross = macd.macd_upcross;
-            const macdDowncross = macd.macd_downcross;
-            const macdLineUp = macd.macd_line_up;
-            const macdLineDown = macd.macd_line_down;
-            const macdUp = macd.macd_up;
-            const macdDown = macd.macd_down;
-            const macdTrend = macd.macd_trend;
-
-            // --- MACD PEAKS & TROUGHS ---
-            const macdPeakValue = macd.macd_peak_value;
-            const macdPeakPrice = macd.macd_peak_price;
-            const macdPeakMaxprice = macd.macd_peak_maxprice;
-            const macdTroughValue = macd.macd_trough_value;
-            const macdTroughPrice = macd.macd_trough_price;
-            const macdTroughMinprice = macd.macd_trough_minprice;
-            const lastPeakValue = macd.last_peak_value;
-            const lastPeakPrice = macd.last_peak_price;
-            const lastPeakTime = macd.last_peak_time;
-            const lastTroughValue = macd.last_trough_value;
-            const lastTroughPrice = macd.last_trough_price;
-            const lastTroughTime = macd.last_trough_time;
-
-            // --- MACD AVERAGE & LIMITS ---
-            const macdMin = macd.macd_min;
-            const macdMax = macd.macd_max;
-            const macdAverage = macd.macd_average;
-            const macdUplimit = macd.macd_uplimit;
-            const macdDownlimit = macd.macd_downlimit;
-            const uplimitCrossLine = macd.uplimit_cross_line;
-            const downlimitCrossLine = macd.downlimit_cross_line;
-
-            // --- MACD INITIAL CROSSES ---
-            const macdInitialUpPrice = macd.macd_initial_up_price;
-            const macdInitialUpTime = macd.macd_initial_up_time;
-            const macdInitialDownPrice = macd.macd_initial_down_price;
-            const macdInitialDownTime = macd.macd_initial_down_time;
-            const signalInitialUpPrice = macd.signal_initial_up_price;
-            const signalInitialUpTime = macd.signal_initial_up_time;
-            const signalInitialDownPrice = macd.signal_initial_down_price;
-            const signalInitialDownTime = macd.signal_initial_down_time;
-
-            // --- CUMULATIVE WEIGHT ---
-            const latestBarWeight = macd.latest_bar_weight;
-            const cumulativeWeight = macd.cumulative_weight;
-            const cumulativeWeightFloat = macd.cumulative_weight_float;
-            const isPositive = macd.is_positive;
-            const isNegative = macd.is_negative;
-
-            // --- RSI VALUES & CROSS ---
-            const rsi0 = rsi.rsi0;
-            const rsi1 = rsi.rsi1;
-            const rsi2 = rsi.rsi2;
-            const rsi3 = rsi.rsi3;
-            const rsi30Up = rsi["30_up"];
-            const rsi70Up = rsi["70_up"];
-            const rsi30Down = rsi["30_down"];
-            const rsi70Down = rsi["70_down"];
-
-            // --- RSI CROSS HISTORY ---
-            const s30u = ch.s30u;
-            const s30uTime = ch.s30u_time;
-            const s30uPrev = ch.s30u_prev;
-            const s30uPrevTime = ch.s30u_prev_time;
-            const s30d = ch.s30d;
-            const s30dTime = ch.s30d_time;
-            const s30dPrev = ch.s30d_prev;
-            const s30dPrevTime = ch.s30d_prev_time;
-            const s70u = ch.s70u;
-            const s70uTime = ch.s70u_time;
-            const s70uPrev = ch.s70u_prev;
-            const s70uPrevTime = ch.s70u_prev_time;
-            const s70d = ch.s70d;
-            const s70dTime = ch.s70d_time;
-            const s70dPrev = ch.s70d_prev;
-            const s70dPrevTime = ch.s70d_prev_time;
-
-            // --- RSI STATUS, TREND & AVERAGE ---
-            const lastStatus = rsi.last_status;
-            const lastStatusTime = rsi.last_status_time;
-            const rsiTrend = rsi.trend;
-            const averageStatus = rsi.average_status;
-
-            // --- OHLC TRACKER ---
-            const candleOpen0 = ohlc.candle_open_0;
-            const candleHigh0 = ohlc.candle_high_0;
-            const candleLow0 = ohlc.candle_low_0;
-            const candleClose0 = ohlc.candle_close_0;
-            const candleOpen1 = ohlc.candle_open_1;
-            const candleHigh1 = ohlc.candle_high_1;
-            const candleLow1 = ohlc.candle_low_1;
-            const candleClose1 = ohlc.candle_close_1;
-            const candleOpen2 = ohlc.candle_open_2;
-            const candleHigh2 = ohlc.candle_high_2;
-            const candleLow2 = ohlc.candle_low_2;
-            const candleClose2 = ohlc.candle_close_2;
-            const candleOpen3 = ohlc.candle_open_3;
-            const candleHigh3 = ohlc.candle_high_3;
-            const candleLow3 = ohlc.candle_low_3;
-            const candleClose3 = ohlc.candle_close_3;
-            const minOpen = ohlc.min_open;
-            const maxOpen = ohlc.max_open;
-            const minClose = ohlc.min_close;
-            const maxClose = ohlc.max_close;
-            const maxHigh = ohlc.max_high;
-            const minLow = ohlc.min_low;
-            const openup = ohlc.openup;
-            const opendown = ohlc.opendown;
-            const openupLimit = ohlc.openup_limit;
-            const opendownLimit = ohlc.opendown_limit;
-
-            // === ЯГ ЭНДЭЭС ЭХЛЭЭД ӨӨРИЙН НӨХЦӨЛ / ЛОГИКОО БИЧНЭ ===
-            // if (lastStatus === "30U" && s30u !== null && candleClose0 > s30u) {
-            //     // энд өөрийн кодоо бичнэ
-            // }
-            // =========================================================
-
-            console.log("api/data1:", payload);
-        } catch (err) {
-            console.error("fetchApiData1 error:", err);
-        } finally {
-            isFetchingApiData1 = false;
-        }
+    function schedule4xLevelsReconnect(requestId) {
+        if (requestId !== fourXLevelsRequestId) return;
+        const delay = fourXLevelsReconnectDelay;
+        fourXLevelsReconnectDelay = Math.min(fourXLevelsReconnectDelay * 2, 30000);
+        fourXLevelsReconnectTimer = window.setTimeout(() => {
+            fourXLevelsReconnectTimer = null;
+            open4xLevels(requestId);
+        }, delay);
     }
 
-    const apiData1Timer = setInterval(fetchApiData1, LIVE_POLL_MS);
-    fetchApiData1();
-    window.addEventListener("beforeunload", () => clearInterval(apiData1Timer));
+    function open4xLevels(requestId) {
+        if (requestId !== fourXLevelsRequestId) return;
+        const params = new URLSearchParams({
+            market: state.market,
+            symbol: state.symbol,
+            interval: state.interval,
+            include_4x_levels: "1",
+            rsi_period: String(state.periods.rsi)
+        });
+        let currentSocket;
+        try {
+            currentSocket = new WebSocket(
+                "wss://ws.mglsignal.com/ws/indicators?" + params.toString()
+            );
+        } catch (error) {
+            console.error("4x RSI-level WebSocket failed:", error);
+            schedule4xLevelsReconnect(requestId);
+            return;
+        }
+
+        fourXLevelsSocket = currentSocket;
+        currentSocket.addEventListener("message", event => {
+            if (requestId !== fourXLevelsRequestId || fourXLevelsSocket !== currentSocket) return;
+            let payload;
+            try {
+                payload = JSON.parse(event.data);
+            } catch (error) {
+                console.error("Could not parse 4x RSI-level message:", error);
+                return;
+            }
+            const levels = payload?.data?.rsi?.cross_history;
+            if (!levels) {
+                if (payload?.type === "error") {
+                    console.error("4x RSI-level feed rejected:", payload.error);
+                    currentSocket.close(4000, "Invalid RSI-level request");
+                }
+                return;
+            }
+            fourXLevelsReconnectDelay = 1000;
+            state.latestData = {
+                data: {
+                    rsi: {
+                        cross_history: {
+                            s30u: levels.s30u,
+                            s70d: levels.s70d
+                        }
+                    }
+                }
+            };
+            draw();
+        });
+        currentSocket.addEventListener("close", () => {
+            if (requestId !== fourXLevelsRequestId || fourXLevelsSocket !== currentSocket) return;
+            fourXLevelsSocket = null;
+            schedule4xLevelsReconnect(requestId);
+        });
+        currentSocket.addEventListener("error", event => {
+            if (requestId === fourXLevelsRequestId && fourXLevelsSocket === currentSocket) {
+                console.error("4x RSI-level WebSocket error:", event);
+            }
+        });
+    }
+
+    function connect4xLevels() {
+        fourXLevelsRequestId += 1;
+        if (fourXLevelsReconnectTimer !== null) {
+            window.clearTimeout(fourXLevelsReconnectTimer);
+            fourXLevelsReconnectTimer = null;
+        }
+        const previousSocket = fourXLevelsSocket;
+        fourXLevelsSocket = null;
+        if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+            previousSocket.close(1000, "Chart settings changed");
+        }
+        state.latestData = null;
+        draw();
+        open4xLevels(fourXLevelsRequestId);
+    }
+
+    window.addEventListener("beforeunload", () => {
+        fourXLevelsRequestId += 1;
+        if (fourXLevelsReconnectTimer !== null) window.clearTimeout(fourXLevelsReconnectTimer);
+        const currentSocket = fourXLevelsSocket;
+        fourXLevelsSocket = null;
+        if (currentSocket && currentSocket.readyState < WebSocket.CLOSING) {
+            currentSocket.close(1000, "Page unloaded");
+        }
+    });
 
     function bindPanelToggle(button, panel) {
         if (!button || !panel) return;

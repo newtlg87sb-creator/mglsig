@@ -379,55 +379,8 @@
             layout: null,
             loading: false,
             requestId: 0,
-            controller: null,
-            latestData: null
-        };
-        let selectedTradeAction = null;
-        let isFetchingApiData1 = false;
-
-        async function fetchApiData1() {
-            if (isFetchingApiData1 || document.hidden || !state.candles.length) return;
-            isFetchingApiData1 = true;
-
-            try {
-                const params = new URLSearchParams({
-                    symbol: state.symbol,
-                    market: state.market,
-                    interval: state.interval,
-                    fast: String(state.periods.fast),
-                    slow: String(state.periods.slow),
-                    signal: String(state.periods.signal),
-                    rsiPeriod: String(state.periods.rsi)
-                });
-
-                const res = await fetch(`/api/data1?${params}`, { cache: "no-store" });
-                if (!res.ok) return;
-
-                state.latestData = await res.json();
-                const payload = state.latestData;
-                const d = payload?.data || {}; // /api/data1-ийн data объект
-                const macd = d.macd || {};
-                const rsi = d.rsi || {};
-                const ohlc = d.ohlc || {};
-                const ch = rsi.cross_history || {};
-
-                // --- META ---
-                const apiSymbol = d.symbol;
-                const latestPrice = d.latest_price;
-                const apiTimestamp = d.timestamp;
-
-                console.log("api/data1:", payload);
-            } catch (err) {
-                console.error("fetchApiData1 error:", err);
-            } finally {
-                isFetchingApiData1 = false;
-            }
-        }
-
-        const apiData1Timer = setInterval(fetchApiData1, LIVE_POLL_MS);
-        fetchApiData1();
-        window.addEventListener("beforeunload", () => clearInterval(apiData1Timer));
-
+            controller: null,        };
+        let selectedTradeAction = null;
         const panelToggles = [
             [toggleChartSettingsButton, chartSettingsPanel],
             [toggleIndicatorSettingsButton, indicatorSettingsPanel],
