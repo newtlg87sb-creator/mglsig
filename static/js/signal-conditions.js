@@ -35,30 +35,30 @@
   }
 
   for (const [field, label] of [
-    ["macd.mlu", "MACD шугам өссөн"],
-    ["macd.mld", "MACD шугам буурсан"],
-    ["macd.ml0u", "MACD шугам эерэг"],
-    ["macd.ml0d", "MACD шугам сөрөг"],
-    ["macd.mlsu", "MACD шугам signal-аас дээгүүр"],
-    ["macd.mlsd", "MACD шугам signal-аас доогуур"],
-    ["macd.mlsuc", "MACD signal дээш огтолсон"],
-    ["macd.mlsdc", "MACD signal доош огтолсон"],
+    ["mlu", "MACD шугам өссөн"],
+    ["mld", "MACD шугам буурсан"],
+    ["ml0u", "MACD шугам эерэг"],
+    ["ml0d", "MACD шугам сөрөг"],
+    ["mlsu", "MACD шугам signal-аас дээгүүр"],
+    ["mlsd", "MACD шугам signal-аас доогуур"],
+    ["mlsuc", "MACD signal дээш огтолсон"],
+    ["mlsdc", "MACD signal доош огтолсон"],
   ]) addField(field, label, "boolean", "MACD төлөв");
 
   for (const [field, label] of [
-    ["macdPeaks.mpk", "Сүүлд баталгаажсан MACD оргил"],
-    ["macdPeaks.mpkp", "Сүүлд баталгаажсан оргилын үнэ"],
-    ["macdPeaks.pmpk", "Өмнөх MACD оргил"],
-    ["macdPeaks.pmpkp", "Өмнөх оргилын үнэ"],
-    ["macdPeaks.mtr", "Сүүлд баталгаажсан MACD ёроол"],
-    ["macdPeaks.mtrp", "Сүүлд баталгаажсан ёроолын үнэ"],
-    ["macdPeaks.pmtr", "Өмнөх MACD ёроол"],
-    ["macdPeaks.pmtrp", "Өмнөх ёроолын үнэ"],
-    ["macdPeaks.mlpk", "Идэвхтэй MACD оргил"],
-    ["macdPeaks.mlpkp", "Идэвхтэй оргилын үнэ"],
-    ["macdPeaks.mltr", "Идэвхтэй MACD ёроол"],
-    ["macdPeaks.mltrp", "Идэвхтэй ёроолын үнэ"],
-    ["macdPeaks.mav", "MACD оргил/ёроолын дундаж"],
+    ["mpk", "Сүүлд баталгаажсан MACD оргил"],
+    ["mpkp", "Сүүлд баталгаажсан оргилын үнэ"],
+    ["pmpk", "Өмнөх MACD оргил"],
+    ["pmpkp", "Өмнөх оргилын үнэ"],
+    ["mtr", "Сүүлд баталгаажсан MACD ёроол"],
+    ["mtrp", "Сүүлд баталгаажсан ёроолын үнэ"],
+    ["pmtr", "Өмнөх MACD ёроол"],
+    ["pmtrp", "Өмнөх ёроолын үнэ"],
+    ["mlpk", "Идэвхтэй MACD оргил"],
+    ["mlpkp", "Идэвхтэй оргилын үнэ"],
+    ["mltr", "Идэвхтэй MACD ёроол"],
+    ["mltrp", "Идэвхтэй ёроолын үнэ"],
+    ["mav", "MACD оргил/ёроолын дундаж"],
     ["macdLimits.mul", "MACD өсөх хязгаар"],
     ["macdLimits.mdl", "MACD буурах хязгаар"],
     ["macdLimits.mulcl", "MACD өсөх огтлолын утга"],
@@ -73,29 +73,29 @@
   }
 
   for (const [field, label] of [
-    ["rsi.c3u", "RSI 30-ыг дээш огтолсон эсэх"],
-    ["rsi.c7u", "RSI 70-ыг дээш огтолсон эсэх"],
-    ["rsi.c3d", "RSI 30-ыг доош огтолсон эсэх"],
-    ["rsi.c7d", "RSI 70-ыг доош огтолсон эсэх"],
-    ["rsi.rls", "RSI сүүлийн төлөв"],
-    ["rsi.rtr", "RSI тренд"],
+    ["c3u", "RSI 30-ыг дээш огтолсон эсэх"],
+    ["c7u", "RSI 70-ыг дээш огтолсон эсэх"],
+    ["c3d", "RSI 30-ыг доош огтолсон эсэх"],
+    ["c7d", "RSI 70-ыг доош огтолсон эсэх"],
+    ["rls", "RSI сүүлийн төлөв"],
+    ["rtr", "RSI тренд"],
   ]) addField(field, label, "string", "RSI төлөв");
 
   for (const [field, label] of [
-    ["rsiStates.s30u0", "RSI 30 дээш · сүүлийн үнэ"],
-    ["rsiStates.s30u1", "RSI 30 дээш · өмнөх үнэ"],
-    ["rsiStates.s30d0", "RSI 30 доош · сүүлийн үнэ"],
-    ["rsiStates.s30d1", "RSI 30 доош · өмнөх үнэ"],
-    ["rsiStates.s70u0", "RSI 70 дээш · сүүлийн үнэ"],
-    ["rsiStates.s70u1", "RSI 70 дээш · өмнөх үнэ"],
-    ["rsiStates.s70d0", "RSI 70 доош · сүүлийн үнэ"],
-    ["rsiStates.s70d1", "RSI 70 доош · өмнөх үнэ"],
-    ["ohlc.mino", "Сүүлийн 4 лааны хамгийн бага Open"],
-    ["ohlc.maxo", "Сүүлийн 4 лааны хамгийн их Open"],
-    ["ohlc.minc", "Сүүлийн 4 лааны хамгийн бага Close"],
-    ["ohlc.maxc", "Сүүлийн 4 лааны хамгийн их Close"],
-    ["ohlc.maxh", "Сүүлийн 4 лааны хамгийн их High"],
-    ["ohlc.minl", "Сүүлийн 4 лааны хамгийн бага Low"],
+    ["s30u0", "RSI 30 дээш · сүүлийн үнэ"],
+    ["s30u1", "RSI 30 дээш · өмнөх үнэ"],
+    ["s30d0", "RSI 30 доош · сүүлийн үнэ"],
+    ["s30d1", "RSI 30 доош · өмнөх үнэ"],
+    ["s70u0", "RSI 70 дээш · сүүлийн үнэ"],
+    ["s70u1", "RSI 70 дээш · өмнөх үнэ"],
+    ["s70d0", "RSI 70 доош · сүүлийн үнэ"],
+    ["s70d1", "RSI 70 доош · өмнөх үнэ"],
+    ["mino", "Сүүлийн 4 лааны хамгийн бага Open"],
+    ["maxo", "Сүүлийн 4 лааны хамгийн их Open"],
+    ["minc", "Сүүлийн 4 лааны хамгийн бага Close"],
+    ["maxc", "Сүүлийн 4 лааны хамгийн их Close"],
+    ["maxh", "Сүүлийн 4 лааны хамгийн их High"],
+    ["minl", "Сүүлийн 4 лааны хамгийн бага Low"],
   ]) {
     addField(field, label, "number", field.startsWith("rsi") ? "RSI" : "OHLC");
   }
@@ -542,19 +542,19 @@
       const latestClosedMacd = closedIndex >= 0 ? macdLine[closedIndex] : null;
       const latestPeak = latestClosedMacd > 0 ? activePeak : null;
       const latestTrough = latestClosedMacd < 0 ? activeTrough : null;
-      set(row, "macdPeaks.mpk", macdPeak?.value ?? 0, 8);
-      set(row, "macdPeaks.mpkp", macdPeak?.price ?? 0, 2);
-      set(row, "macdPeaks.pmpk", previousMacdPeak?.value ?? null, 8);
-      set(row, "macdPeaks.pmpkp", previousMacdPeak?.price ?? null, 2);
-      set(row, "macdPeaks.mtr", macdTrough?.value ?? 0, 8);
-      set(row, "macdPeaks.mtrp", macdTrough?.price ?? 0, 2);
-      set(row, "macdPeaks.pmtr", previousMacdTrough?.value ?? null, 8);
-      set(row, "macdPeaks.pmtrp", previousMacdTrough?.price ?? null, 2);
-      set(row, "macdPeaks.mlpk", latestPeak?.value ?? null, 8);
-      set(row, "macdPeaks.mlpkp", latestPeak?.price ?? null, 2);
-      set(row, "macdPeaks.mltr", latestTrough?.value ?? null, 8);
-      set(row, "macdPeaks.mltrp", latestTrough?.price ?? null, 2);
-      set(row, "macdPeaks.mav", ((macdPeak?.value ?? 0) + (macdTrough?.value ?? 0)) / 2, 8);
+      set(row, "mpk", macdPeak?.value ?? 0, 8);
+      set(row, "mpkp", macdPeak?.price ?? 0, 2);
+      set(row, "pmpk", previousMacdPeak?.value ?? null, 8);
+      set(row, "pmpkp", previousMacdPeak?.price ?? null, 2);
+      set(row, "mtr", macdTrough?.value ?? 0, 8);
+      set(row, "mtrp", macdTrough?.price ?? 0, 2);
+      set(row, "pmtr", previousMacdTrough?.value ?? null, 8);
+      set(row, "pmtrp", previousMacdTrough?.price ?? null, 2);
+      set(row, "mlpk", latestPeak?.value ?? null, 8);
+      set(row, "mlpkp", latestPeak?.price ?? null, 2);
+      set(row, "mltr", latestTrough?.value ?? null, 8);
+      set(row, "mltrp", latestTrough?.price ?? null, 2);
+      set(row, "mav", ((macdPeak?.value ?? 0) + (macdTrough?.value ?? 0)) / 2, 8);
 
       set(row, "macdLimits.mul", upLimit, 8);
       set(row, "macdLimits.mdl", downLimit, 8);

@@ -164,7 +164,7 @@ test('evaluates MACD, RSI, OHLC, boolean, and text data fields', () => {
   config.rules.LONG.open = rule([
     { field: 'symbol', operator: '==', value: 'BTCUSDT' },
     { field: 'ohlc.o_u', operator: '==', value: true, connector: 'AND' },
-    { field: 'macdPeaks.mpk', operator: '==', value: 0, connector: 'AND' },
+    { field: 'mpk', operator: '==', value: 0, connector: 'AND' },
     { field: 'rsi.rls', operator: '==', value: 'None', connector: 'AND' },
   ]);
   config.rules.LONG.close = rule([], false);

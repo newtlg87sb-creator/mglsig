@@ -24,7 +24,7 @@ test("initial snapshot includes data1.js indicator groups", () => {
   assert.equal(snapshot.symbol, "BTCUSDT");
   assert.equal(snapshot.klineCount, 120);
   assert.ok(snapshot.macd.ml0r);
-  assert.ok(snapshot.macdPeaks.mpkp !== undefined);
+  assert.ok(snapshot.mpkp !== undefined);
   assert.ok(snapshot.macdLimits);
   assert.ok(snapshot.macdInitialCrosses);
   assert.ok(snapshot.rsi.r0r);
