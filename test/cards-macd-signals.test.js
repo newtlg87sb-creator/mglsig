@@ -147,23 +147,31 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   assert.equal(saved.signals[0].direction, 'SHORT');
   assert.equal(saved.signals[1].status, 'CLOSED');
 
-  for (let index = 0; index < 101; index += 1) {
-    const long = index % 2 === 0;
-    const magnitude = index + 1;
-    window.cardUi.receive({
-      type: 'snapshot',
-      indicators: {
-        macd: {
-          ml1r: String(long ? magnitude + 0.3 : -magnitude - 0.1),
-          ml2r: String(long ? -magnitude - 0.2 : magnitude + 0.2),
-        },
-        ohlc: { c0r: '100' },
-      },
-    });
-  }
+  const candles = Array.from({ length: 10_000 }, (_, index) => {
+    const close = 100 + 10 * Math.sin(index * 2 * Math.PI / 150);
+    return [
+      1_700_000_000_000 + index * 60_000,
+      close,
+      close + 0.5,
+      close - 0.5,
+      close,
+      1,
+    ];
+  });
+  window.cardUi.receive({
+    type: 'snapshot',
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+    count: candles.length,
+    candles,
+  });
   cards = getElement('signalsGrid').innerHTML;
   assert.equal((cards.match(/class="signal-card/g) || []).length, 100);
-  assert.match(cards, /Хамгийн сүүлийн 100-ийг харуулж байна/);
+  assert.equal(getElement('kpiTotal').textContent, '100');
+  const firstCard = cards.slice(0, cards.indexOf('</article>'));
+  assert.match(firstCard, /badge-open">OPEN/);
+  assert.match(firstCard, /Нээгдсэн:<\/span><span class="time-value">20\d{2}-\d{2}-\d{2} \d{2}:\d{2}/);
 
   const market = getElement('market');
   market.value = 'forex';
@@ -172,6 +180,7 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   assert.equal(streamUrl.searchParams.get('market'), 'forex');
   assert.equal(streamUrl.searchParams.get('symbol'), 'GOLD');
   assert.equal(streamUrl.searchParams.get('interval'), '1m');
+  assert.equal(streamUrl.searchParams.get('include_candles'), '1');
 
   const interval = getElement('interval');
   interval.value = '15m';

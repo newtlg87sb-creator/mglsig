@@ -557,6 +557,8 @@
       const grid = byId("signalsGrid");
       const lotInput = byId("lotSize");
       const signalStorageKey = "mglsignal.cards.macd-signals.v1";
+      const MAX_CANDLES = 10_000;
+      const MAX_HISTORY_SIGNALS = 100;
       const MAX_DISPLAYED_CARDS = 100;
       const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
         || window.CARD_SIGNAL_BRIDGE_URL
@@ -566,6 +568,10 @@
         market: marketInput.value,
         selectedSymbol: search.value,
         interval: intervalInput.value,
+        candles: [],
+        fastEma: [],
+        slowEma: [],
+        macdLine: [],
         signals: [],
         lastMacdPairs: {},
         latestIndicators: null,
@@ -668,6 +674,142 @@
         return values.length
           ? values.reduce((total, value) => total + value, 0)
           : null;
+      }
+
+      function normalizeCandle(candle) {
+        if (!Array.isArray(candle) || candle.length < 6) {
+          throw new Error("Bridge candle has invalid fields.");
+        }
+        const values = candle.slice(0, 6).map(Number);
+        if (!values.every(Number.isFinite)) {
+          throw new Error("Bridge candle contains invalid values.");
+        }
+        return values;
+      }
+
+      function updateMacdPoint(index) {
+        const close = state.candles[index][4];
+        const fastAlpha = 2 / 13;
+        const slowAlpha = 2 / 27;
+        const previousFast = index ? state.fastEma[index - 1] : close;
+        const previousSlow = index ? state.slowEma[index - 1] : close;
+        state.fastEma[index] = index
+          ? fastAlpha * close + (1 - fastAlpha) * previousFast : close;
+        state.slowEma[index] = index
+          ? slowAlpha * close + (1 - slowAlpha) * previousSlow : close;
+        state.macdLine[index] = state.fastEma[index] - state.slowEma[index];
+      }
+
+      function makeSignal(direction, candle, macd1, macd2) {
+        const timestamp = candle[0];
+        return {
+          id: `MACD-${state.market}-${state.selectedSymbol}-${state.interval}-${timestamp}`,
+          signalType: "macd_zero_cross",
+          market: state.market,
+          symbol: state.selectedSymbol,
+          direction,
+          status: "OPEN",
+          openedAt: timestamp,
+          closedAt: null,
+          entryPrice: candle[4],
+          closePrice: null,
+          interval: state.interval,
+          pnl: null,
+          pnlType: "unrealized",
+          entryReason: `ml2r ${macd2} → ml1r ${macd1}`,
+          exitReason: "",
+        };
+      }
+
+      function signalsFromCandleHistory() {
+        const signals = [];
+        let openSignal = null;
+        for (let index = 2; index < state.candles.length; index += 1) {
+          const macd1 = state.macdLine[index - 1];
+          const macd2 = state.macdLine[index - 2];
+          const direction = macd1 > 0 && macd2 < 0
+            ? "LONG" : macd1 < 0 && macd2 > 0 ? "SHORT" : null;
+          if (!direction || openSignal?.direction === direction) continue;
+
+          const candle = state.candles[index];
+          if (openSignal) {
+            openSignal.status = "CLOSED";
+            openSignal.closedAt = candle[0];
+            openSignal.closePrice = candle[4];
+            openSignal.pnl = openSignal.direction === "LONG"
+              ? candle[4] - openSignal.entryPrice
+              : openSignal.entryPrice - candle[4];
+            openSignal.pnlType = "realized";
+            openSignal.exitReason = `Эсрэг MACD ${direction} cross`;
+          }
+
+          openSignal = makeSignal(direction, candle, macd1, macd2);
+          signals.push(openSignal);
+        }
+        return signals.slice(-MAX_HISTORY_SIGNALS);
+      }
+
+      function restoreSignalsFromCandles(rawCandles) {
+        if (!Array.isArray(rawCandles)) {
+          throw new Error("Candle history is not an array.");
+        }
+        state.candles = rawCandles.map(normalizeCandle).slice(-MAX_CANDLES);
+        state.fastEma = [];
+        state.slowEma = [];
+        state.macdLine = [];
+        for (let index = 0; index < state.candles.length; index += 1) {
+          updateMacdPoint(index);
+        }
+
+        const signalKey = `${state.market}|${state.selectedSymbol}|${state.interval}`;
+        const restored = signalsFromCandleHistory();
+        state.signals = state.signals.filter((signal) =>
+          signal.signalType !== "macd_zero_cross"
+          || signal.market !== state.market
+          || signal.symbol !== state.selectedSymbol
+          || signal.interval !== state.interval
+        ).concat(restored)
+          .sort((left, right) => right.openedAt - left.openedAt)
+          .slice(0, 500);
+        if (state.candles.length >= 3) {
+          const lastIndex = state.candles.length - 1;
+          state.lastMacdPairs[signalKey] =
+            `${state.macdLine[lastIndex - 1]}|${state.macdLine[lastIndex - 2]}`;
+        }
+        state.candle = state.candles[state.candles.length - 1] || null;
+        persistSignalState();
+      }
+
+      function processCandleSignal(index) {
+        if (index < 2) return;
+        processMacdValues(
+          state.macdLine[index - 1],
+          state.macdLine[index - 2],
+          state.candles[index][4],
+          state.candles[index][0],
+        );
+      }
+
+      function updateCandleHistory(rawCandle) {
+        const candle = normalizeCandle(rawCandle);
+        const lastIndex = state.candles.length - 1;
+        if (lastIndex >= 0 && candle[0] < state.candles[lastIndex][0]) return;
+
+        const isNewCandle = lastIndex < 0 || candle[0] > state.candles[lastIndex][0];
+        if (isNewCandle) {
+          state.candles.push(candle);
+        } else {
+          state.candles[lastIndex] = candle;
+        }
+        const index = state.candles.length - 1;
+        updateMacdPoint(index);
+        if (state.candles.length > MAX_CANDLES) {
+          state.candles.shift();
+          state.fastEma.shift();
+          state.slowEma.shift();
+          state.macdLine.shift();
+        }
+        if (isNewCandle) processCandleSignal(state.candles.length - 1);
       }
 
       function renderCard(signal, index) {
@@ -887,9 +1029,9 @@
         }
       }
 
-      function processMacdSignal(macd) {
-        const ml1 = numberOrNull(macd?.ml1r);
-        const ml2 = numberOrNull(macd?.ml2r);
+      function processMacdValues(ml1, ml2, entryPrice, timestamp) {
+        ml1 = numberOrNull(ml1);
+        ml2 = numberOrNull(ml2);
         if (ml1 === null || ml2 === null) return;
 
         const signalKey = `${state.market}|${state.selectedSymbol}|${state.interval}`;
@@ -905,13 +1047,11 @@
           return;
         }
 
-        const entryPrice = currentQuote().close;
         if (!(entryPrice > 0)) {
           state.connection = `${state.selectedSymbol} · MACD cross илэрсэн, үнэ хүлээж байна`;
           return;
         }
 
-        const now = Date.now();
         const openSignals = state.signals.filter((signal) =>
           signal.symbol === state.selectedSymbol && signal.market === state.market
           && signal.interval === state.interval && signal.status === "OPEN"
@@ -924,7 +1064,7 @@
 
         for (const signal of openSignals) {
           signal.status = "CLOSED";
-          signal.closedAt = now;
+          signal.closedAt = timestamp;
           signal.closePrice = entryPrice;
           signal.pnl = signal.direction === "LONG"
             ? entryPrice - signal.entryPrice
@@ -933,26 +1073,19 @@
           signal.exitReason = `Эсрэг MACD ${direction} cross`;
         }
 
-        state.signals.unshift({
-          id: `MACD-${state.market}-${state.selectedSymbol}-${state.interval}-${now}`,
-          signalType: "macd_zero_cross",
-          market: state.market,
-          symbol: state.selectedSymbol,
-          direction,
-          status: "OPEN",
-          openedAt: now,
-          closedAt: null,
-          entryPrice,
-          closePrice: null,
-          interval: state.interval,
-          pnl: null,
-          pnlType: "unrealized",
-          entryReason: `ml2r ${ml2} → ml1r ${ml1}`,
-          exitReason: "",
-        });
+        state.signals.unshift(makeSignal(direction, [timestamp, 0, 0, 0, entryPrice, 0], ml1, ml2));
         state.signals = state.signals.slice(0, 500);
         state.lastMacdPairs[signalKey] = pairKey;
         persistSignalState();
+      }
+
+      function processMacdSignal(macd) {
+        processMacdValues(
+          macd?.ml1r,
+          macd?.ml2r,
+          currentQuote().close,
+          Date.now(),
+        );
       }
 
       function receive(message) {
@@ -965,17 +1098,23 @@
           state.mode = "offline";
           state.connection = `Bridge алдаа: ${message.error || "unknown"}`;
         } else if (message.type === "snapshot") {
-          if (!message.indicators?.macd) {
+          if (Array.isArray(message.candles)) {
+            restoreSignalsFromCandles(message.candles);
+          } else if (message.indicators?.macd) {
+            state.latestIndicators = message.indicators;
+            state.candle = Array.isArray(message.candle) ? message.candle : null;
+            processMacdSignal(state.latestIndicators.macd);
+          } else {
             throw new Error("snapshot.indicators.macd must be present");
           }
-          state.latestIndicators = message.indicators;
-          state.candle = Array.isArray(message.candle) ? message.candle : null;
-          processMacdSignal(state.latestIndicators.macd);
           if (Array.isArray(message.symbols)) setSymbols(message.symbols);
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} · ${state.interval} snapshot авлаа`;
         } else if (message.type === "candle") {
-          if (Array.isArray(message.candle)) state.candle = message.candle;
+          if (Array.isArray(message.candle)) {
+            state.candle = normalizeCandle(message.candle);
+            updateCandleHistory(state.candle);
+          }
           if (message.indicators?.macd) {
             state.latestIndicators = message.indicators;
             processMacdSignal(state.latestIndicators.macd);
@@ -1013,6 +1152,7 @@
           url.searchParams.set("market", state.market);
           url.searchParams.set("symbol", state.selectedSymbol);
           url.searchParams.set("interval", state.interval);
+          url.searchParams.set("include_candles", "1");
           const socket = new WebSocket(url.toString());
           state.socket = socket;
           state.connection = `${state.selectedSymbol} · холбогдож байна...`;
