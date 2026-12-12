@@ -799,6 +799,101 @@
         render();
       }
 
+      function restoreServerHistory(indicatorHistory, candles) {
+        if (!conditionEngine || !state.conditionConfig ||
+          !Array.isArray(indicatorHistory) || !Array.isArray(candles)) return;
+        const scope = {
+          market: state.market,
+          symbol: state.selectedSymbol,
+          interval: state.interval,
+        };
+
+        state.signals = state.signals.filter((signal) =>
+          signal.market !== scope.market ||
+          signal.symbol !== scope.symbol ||
+          signal.interval !== scope.interval ||
+          signal.signalType !== "condition_rule"
+        );
+
+        const candleByTimestamp = new Map(
+          candles.map((candle) => [Number(candle[0]), candle]),
+        );
+        const previousOpenMatch = { LONG: false, SHORT: false };
+        const restored = [];
+
+        for (const snapshot of indicatorHistory) {
+          const timestamp = Number(snapshot.timestamp);
+          const candle = candleByTimestamp.get(timestamp);
+          if (!candle) continue;
+          const result = conditionEngine.evaluateSnapshotRules(
+            state.conditionConfig,
+            snapshot,
+            candle,
+            scope,
+          );
+          if (!result) continue;
+
+          for (const direction of ["LONG", "SHORT"]) {
+            if (!result[direction].close) continue;
+            for (const signal of restored) {
+              if (signal.status !== "OPEN" ||
+                signal.direction !== direction) continue;
+              signal.status = "CLOSED";
+              signal.closedAt = timestamp;
+              signal.closePrice = candle[4];
+              signal.pnl = direction === "LONG"
+                ? candle[4] - signal.entryPrice
+                : signal.entryPrice - candle[4];
+              signal.pnlType = "realized";
+              signal.exitReason = "Server indicator close нөхцөл биелсэн";
+            }
+          }
+
+          for (const direction of ["LONG", "SHORT"]) {
+            const matches = result[direction].open;
+            const triggered = matches && !previousOpenMatch[direction];
+            previousOpenMatch[direction] = matches;
+            if (!triggered) continue;
+            if (restored.some((signal) =>
+              signal.status === "OPEN" &&
+              signal.direction === direction
+            )) continue;
+            restored.push({
+              id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${timestamp}`,
+              signalType: "condition_rule",
+              market: scope.market,
+              symbol: scope.symbol,
+              direction,
+              status: "OPEN",
+              openedAt: timestamp,
+              closedAt: null,
+              entryPrice: candle[4],
+              closePrice: null,
+              interval: scope.interval,
+              pnl: null,
+              pnlType: "unrealized",
+              entryReason: "Server indicator · тухайн candle",
+              exitReason: "",
+            });
+          }
+        }
+
+        const open = restored.filter((signal) => signal.status === "OPEN");
+        const closed = restored.filter((signal) => signal.status === "CLOSED");
+        const latestClosed = closed
+          .sort((left, right) => right.openedAt - left.openedAt)
+          .slice(0, Math.max(0, 100 - open.length));
+        state.signals = state.signals
+          .concat(open, latestClosed)
+          .sort((left, right) =>
+            (right.openedAt ?? 0) - (left.openedAt ?? 0)
+          )
+          .slice(0, 500);
+        state.previousOpenMatch = previousOpenMatch;
+        persistSignalState();
+        render();
+      }
+
       function restoreSignalsFromCandles(rawCandles) {
         if (!Array.isArray(rawCandles)) {
           throw new Error("Candle history is not an array.");
@@ -1111,6 +1206,9 @@
             throw new Error("snapshot.candles must be present for signal rules.");
           }
           state.latestIndicators = message.indicators || null;
+          if (Array.isArray(message.indicator_history)) {
+            restoreServerHistory(message.indicator_history, state.candles);
+          }
           if (state.latestIndicators) {
             reconcileServerSnapshot(state.latestIndicators, state.candle, true);
           }
