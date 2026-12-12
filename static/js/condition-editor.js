@@ -40,7 +40,7 @@
       }
       const option = document.createElement("option");
       option.value = field.value;
-      option.textContent = field.value;
+      option.textContent = field.displayName || field.value;
       option.title = field.label;
       categories.get(field.category).append(option);
     }
@@ -129,8 +129,13 @@
       "Харьцуулах оператор",
     );
     operatorSelect.dataset.conditionOperator = "";
+    function operandValueLabel(selectedField) {
+      return selectedField.type === "number"
+        ? "Тоо"
+        : selectedField.type === "boolean" ? "Boolean" : "Текст";
+    }
     const modeSelect = makeSelect([
-      { value: "value", label: "Тогтмол утга" },
+      { value: "value", label: operandValueLabel(field) },
       { value: "field", label: "Өөр талбар" },
     ], condition.valueMode ?? "value", "Баруун талын төрөл");
     modeSelect.dataset.conditionValueMode = "";
@@ -149,6 +154,8 @@
         operatorSelect.append(option);
       }
       operatorSelect.value = engine.operatorsForField(fieldSelect.value)[0].value;
+      modeSelect.options[0].textContent = operandValueLabel(selectedField);
+      modeSelect.value = "value";
       renderOperand(operand, modeSelect.value, selectedField, {});
     });
     modeSelect.addEventListener("change", () => {

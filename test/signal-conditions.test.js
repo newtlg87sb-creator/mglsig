@@ -53,6 +53,9 @@ function candlesFromCloses(closes) {
 
 test('validates, saves, and loads the browser signal configuration', () => {
   const config = createConfig();
+  assert.equal(engine.fields.find((field) => field.value === 'macdPeaks.mpkp').displayName, 'mpkp');
+  assert.equal(engine.fields.find((field) => field.value === 'rsi.r0r').displayName, 'r0r');
+  assert.equal(engine.fields.find((field) => field.value === 'ohlc.c0r').displayName, 'c0r');
   const values = new Map();
   const storage = {
     getItem(key) {
@@ -157,6 +160,27 @@ test('keeps an open signal when the opposite direction triggers without a close 
 
   assert.equal(signals.length, 2);
   assert.ok(signals.every((signal) => signal.status === 'OPEN'));
+});
+
+test('opens once per rising edge instead of repeatedly for the same constant condition', () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = rule([
+    { field: 'macd.ml0r', operator: '>=', value: 0 },
+  ]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([], false);
+  config.rules.SHORT.close = rule([], false);
+
+  const candles = candlesFromCloses([10, 11, 12, 13, 14]);
+  const signals = engine.buildSignals(candles, config, {
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+  });
+
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].direction, 'LONG');
+  assert.equal(signals[0].openedAt, candles[0][0]);
 });
 
 test('evaluates MACD, RSI, OHLC, boolean, and text data fields', () => {

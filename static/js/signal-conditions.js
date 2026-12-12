@@ -16,7 +16,10 @@
   const FIELD_MAP = Object.create(null);
 
   function addField(value, label, type, category) {
-    const field = { value, label, type, category };
+    const displayName = value.includes(".")
+      ? value.slice(value.lastIndexOf(".") + 1)
+      : value;
+    const field = { value, label, type, category, displayName };
     FIELDS.push(field);
     FIELD_MAP[value] = field;
   }
