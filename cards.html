@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MT5 live MACD тэг огтлолын LONG болон SHORT сигналын картууд.">
+  <meta name="description" content="Spot, futures, forex live candle дээр өөрийн LONG болон SHORT дүрмээр сигналын карт харуулна.">
   <meta name="theme-color" content="#f3f6fb">
   <meta name="signal-bridge-url" content="wss://ws.mglsignal.com/ws/indicators">
-  <title>MACD Signal Cards | MGL Signal</title>
+  <title>Signal Cards | MGL Signal</title>
   <style>
     :root {
       color-scheme: light;
@@ -164,6 +164,12 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+    }
+
+    a.control-button {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
     }
 
     .segmented button.active {
@@ -455,8 +461,11 @@
 <body>
   <main class="page">
     <header class="page-header">
-      <h1 class="brand">MGL SIGNAL<small>MT5 live MACD сигнал</small></h1>
-      <span class="preview-tag" id="modeTag">MACD · LIVE</span>
+      <h1 class="brand">MGL SIGNAL<small>Live signal cards</small></h1>
+      <div class="actions">
+        <a class="control-button" href="/condition.html">Signal нөхцөл</a>
+        <span class="preview-tag" id="modeTag">RULE · LIVE</span>
+      </div>
     </header>
 
     <section class="kpi-grid" aria-label="Signal summary">
@@ -544,9 +553,10 @@
       </div>
     </section>
 
-    <p class="preview-note" id="previewNote">Сонгосон зах зээлийн live MACD тэг огтлолын сигнал хүлээж байна.</p>
+    <p class="preview-note" id="previewNote">Сонгосон зах зээлийн live signal хүлээж байна.</p>
     <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
   </main>
+  <script src="/static/js/signal-conditions.js"></script>
   <script>
     (() => {
       const byId = (id) => document.getElementById(id);
@@ -558,8 +568,8 @@
       const lotInput = byId("lotSize");
       const signalStorageKey = "mglsignal.cards.macd-signals.v1";
       const MAX_CANDLES = 10_000;
-      const MAX_HISTORY_SIGNALS = 100;
       const MAX_DISPLAYED_CARDS = 100;
+      const conditionEngine = window.MglSignalConditions;
       const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
         || window.CARD_SIGNAL_BRIDGE_URL
         || "";
@@ -569,11 +579,9 @@
         selectedSymbol: search.value,
         interval: intervalInput.value,
         candles: [],
-        fastEma: [],
-        slowEma: [],
-        macdLine: [],
         signals: [],
-        lastMacdPairs: {},
+        conditionConfig: null,
+        conditionError: "",
         latestIndicators: null,
         candle: null,
         statusFilter: "ALL",
@@ -687,66 +695,28 @@
         return values;
       }
 
-      function updateMacdPoint(index) {
-        const close = state.candles[index][4];
-        const fastAlpha = 2 / 13;
-        const slowAlpha = 2 / 27;
-        const previousFast = index ? state.fastEma[index - 1] : close;
-        const previousSlow = index ? state.slowEma[index - 1] : close;
-        state.fastEma[index] = index
-          ? fastAlpha * close + (1 - fastAlpha) * previousFast : close;
-        state.slowEma[index] = index
-          ? slowAlpha * close + (1 - slowAlpha) * previousSlow : close;
-        state.macdLine[index] = state.fastEma[index] - state.slowEma[index];
-      }
-
-      function makeSignal(direction, candle, macd1, macd2) {
-        const timestamp = candle[0];
-        return {
-          id: `MACD-${state.market}-${state.selectedSymbol}-${state.interval}-${timestamp}`,
-          signalType: "macd_zero_cross",
+      function rebuildConditionSignals() {
+        if (!conditionEngine || !state.conditionConfig) {
+          throw new Error(state.conditionError || "Signal condition config is unavailable.");
+        }
+        const scope = {
           market: state.market,
           symbol: state.selectedSymbol,
-          direction,
-          status: "OPEN",
-          openedAt: timestamp,
-          closedAt: null,
-          entryPrice: candle[4],
-          closePrice: null,
           interval: state.interval,
-          pnl: null,
-          pnlType: "unrealized",
-          entryReason: `ml2r ${macd2} → ml1r ${macd1}`,
-          exitReason: "",
         };
-      }
-
-      function signalsFromCandleHistory() {
-        const signals = [];
-        let openSignal = null;
-        for (let index = 2; index < state.candles.length; index += 1) {
-          const macd1 = state.macdLine[index - 1];
-          const macd2 = state.macdLine[index - 2];
-          const direction = macd1 > 0 && macd2 < 0
-            ? "LONG" : macd1 < 0 && macd2 > 0 ? "SHORT" : null;
-          if (!direction || openSignal?.direction === direction) continue;
-
-          const candle = state.candles[index];
-          if (openSignal) {
-            openSignal.status = "CLOSED";
-            openSignal.closedAt = candle[0];
-            openSignal.closePrice = candle[4];
-            openSignal.pnl = openSignal.direction === "LONG"
-              ? candle[4] - openSignal.entryPrice
-              : openSignal.entryPrice - candle[4];
-            openSignal.pnlType = "realized";
-            openSignal.exitReason = `Эсрэг MACD ${direction} cross`;
-          }
-
-          openSignal = makeSignal(direction, candle, macd1, macd2);
-          signals.push(openSignal);
-        }
-        return signals.slice(-MAX_HISTORY_SIGNALS);
+        const generated = conditionEngine.buildSignals(
+          state.candles,
+          state.conditionConfig,
+          scope,
+        );
+        state.signals = state.signals.filter((signal) =>
+          signal.market !== scope.market || signal.symbol !== scope.symbol
+          || signal.interval !== scope.interval
+          || !["condition_rule", "macd_zero_cross"].includes(signal.signalType)
+        ).concat(generated)
+          .sort((left, right) => right.openedAt - left.openedAt)
+          .slice(0, 500);
+        persistSignalState();
       }
 
       function restoreSignalsFromCandles(rawCandles) {
@@ -754,40 +724,8 @@
           throw new Error("Candle history is not an array.");
         }
         state.candles = rawCandles.map(normalizeCandle).slice(-MAX_CANDLES);
-        state.fastEma = [];
-        state.slowEma = [];
-        state.macdLine = [];
-        for (let index = 0; index < state.candles.length; index += 1) {
-          updateMacdPoint(index);
-        }
-
-        const signalKey = `${state.market}|${state.selectedSymbol}|${state.interval}`;
-        const restored = signalsFromCandleHistory();
-        state.signals = state.signals.filter((signal) =>
-          signal.signalType !== "macd_zero_cross"
-          || signal.market !== state.market
-          || signal.symbol !== state.selectedSymbol
-          || signal.interval !== state.interval
-        ).concat(restored)
-          .sort((left, right) => right.openedAt - left.openedAt)
-          .slice(0, 500);
-        if (state.candles.length >= 3) {
-          const lastIndex = state.candles.length - 1;
-          state.lastMacdPairs[signalKey] =
-            `${state.macdLine[lastIndex - 1]}|${state.macdLine[lastIndex - 2]}`;
-        }
         state.candle = state.candles[state.candles.length - 1] || null;
-        persistSignalState();
-      }
-
-      function processCandleSignal(index) {
-        if (index < 2) return;
-        processMacdValues(
-          state.macdLine[index - 1],
-          state.macdLine[index - 2],
-          state.candles[index][4],
-          state.candles[index][0],
-        );
+        rebuildConditionSignals();
       }
 
       function updateCandleHistory(rawCandle) {
@@ -801,28 +739,23 @@
         } else {
           state.candles[lastIndex] = candle;
         }
-        const index = state.candles.length - 1;
-        updateMacdPoint(index);
         if (state.candles.length > MAX_CANDLES) {
           state.candles.shift();
-          state.fastEma.shift();
-          state.slowEma.shift();
-          state.macdLine.shift();
         }
-        if (isNewCandle) processCandleSignal(state.candles.length - 1);
+        if (isNewCandle) rebuildConditionSignals();
       }
 
       function renderCard(signal, index) {
         const long = signal.direction === "LONG";
         const isOpen = signal.status === "OPEN";
-        const isLiveRule = signal.signalType === "macd_zero_cross";
+        const isRuleSignal = signal.signalType === "condition_rule";
         const delta = priceDifference(signal);
         const storedPnl = numberOrNull(signal.pnl);
-        const pnl = isOpen && isLiveRule
+        const pnl = isOpen && isRuleSignal
           ? delta : storedPnl !== null ? storedPnl : delta;
         const pnlText = formatPnl(pnl);
-        const pnlLabel = isLiveRule
-          ? `MACD ${isOpen ? "floating" : "realized"} · price units`
+        const pnlLabel = isRuleSignal
+          ? `Rule ${isOpen ? "floating" : "realized"} · price units`
           : storedPnl !== null
             ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
             : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
@@ -848,7 +781,7 @@
               <div class="badges">
                 <span class="badge ${long ? "badge-long" : "badge-short"}">${escapeHtml(signal.direction)}</span>
                 <span class="badge ${isOpen ? "badge-open" : "badge-closed"}">${escapeHtml(signal.status)}</span>
-                ${isLiveRule ? '<span class="badge badge-demo">MACD LIVE</span>' : ""}
+                ${isRuleSignal ? '<span class="badge badge-demo">RULE</span>' : ""}
               </div>
             </header>
             <div class="pnl-box"><span class="pnl-label">${escapeHtml(pnlLabel)}</span><span class="pnl-value">${escapeHtml(pnlText)}</span></div>
@@ -917,11 +850,13 @@
           `${state.selectedSymbol} · ${state.market.toUpperCase()} ${state.interval} · ${state.mode.toUpperCase()}`;
         byId("signalStreamStatus").textContent = state.connection;
         byId("modeTag").textContent = state.mode === "live"
-          ? "MACD · LIVE"
+          ? "RULE · LIVE"
           : state.mode === "offline" ? "BRIDGE OFFLINE" : "BRIDGE CONNECTING";
-        byId("previewNote").textContent = state.mode === "live"
-          ? `MACD ${state.market.toUpperCase()} ${state.interval}: ml2r < 0 → ml1r > 0 бол LONG; ml2r > 0 → ml1r < 0 бол SHORT. Эсрэг cross нээлттэй картыг хаана. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
-          : "Market bridge-ээс MACD өгөгдөл хүлээж байна.";
+        byId("previewNote").textContent = state.conditionError
+          ? `Signal нөхцөлийн алдаа: ${state.conditionError}`
+          : state.mode === "live"
+            ? `Түүхэн болон live candle-ийг хадгалсан LONG/SHORT дүрмээр шалгаж байна (${state.market.toUpperCase()} ${state.interval}). Нөхцөлөө Signal нөхцөл хэсгээс өөрчилнө үү. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
+            : "Market bridge-ээс candle түүх хүлээж байна.";
         byId("kpiRealized").textContent = formatPnl(realized);
         byId("kpiFloating").textContent = formatPnl(floating);
         for (const button of document.querySelectorAll("[data-filter]")) {
@@ -1006,14 +941,9 @@
             throw new Error("Stored signal history has an invalid format.");
           }
           state.signals = parsed.signals.map(normalizeSignal).slice(0, 500);
-          state.lastMacdPairs = parsed.lastMacdPairs &&
-            typeof parsed.lastMacdPairs === "object" &&
-            !Array.isArray(parsed.lastMacdPairs)
-            ? parsed.lastMacdPairs : {};
         } catch (error) {
           console.error("Could not restore MACD signal history:", error);
           state.signals = [];
-          state.lastMacdPairs = {};
         }
       }
 
@@ -1021,7 +951,6 @@
         try {
           localStorage.setItem(signalStorageKey, JSON.stringify({
             signals: state.signals.slice(0, 500),
-            lastMacdPairs: state.lastMacdPairs,
           }));
         } catch (error) {
           console.error("Could not save MACD signal history:", error);
@@ -1029,63 +958,12 @@
         }
       }
 
-      function processMacdValues(ml1, ml2, entryPrice, timestamp) {
-        ml1 = numberOrNull(ml1);
-        ml2 = numberOrNull(ml2);
-        if (ml1 === null || ml2 === null) return;
-
-        const signalKey = `${state.market}|${state.selectedSymbol}|${state.interval}`;
-        const pairKey = `${ml1}|${ml2}`;
-        if (state.lastMacdPairs[signalKey] === pairKey) return;
-
-        const direction = ml1 > 0 && ml2 < 0
-          ? "LONG"
-          : ml1 < 0 && ml2 > 0 ? "SHORT" : null;
-        if (!direction) {
-          state.lastMacdPairs[signalKey] = pairKey;
-          persistSignalState();
-          return;
+      function loadSignalConfig() {
+        if (!conditionEngine) {
+          throw new Error("Signal condition engine ачаалсангүй.");
         }
-
-        if (!(entryPrice > 0)) {
-          state.connection = `${state.selectedSymbol} · MACD cross илэрсэн, үнэ хүлээж байна`;
-          return;
-        }
-
-        const openSignals = state.signals.filter((signal) =>
-          signal.symbol === state.selectedSymbol && signal.market === state.market
-          && signal.interval === state.interval && signal.status === "OPEN"
-        );
-        if (openSignals.some((signal) => signal.direction === direction)) {
-          state.lastMacdPairs[signalKey] = pairKey;
-          persistSignalState();
-          return;
-        }
-
-        for (const signal of openSignals) {
-          signal.status = "CLOSED";
-          signal.closedAt = timestamp;
-          signal.closePrice = entryPrice;
-          signal.pnl = signal.direction === "LONG"
-            ? entryPrice - signal.entryPrice
-            : signal.entryPrice - entryPrice;
-          signal.pnlType = "realized";
-          signal.exitReason = `Эсрэг MACD ${direction} cross`;
-        }
-
-        state.signals.unshift(makeSignal(direction, [timestamp, 0, 0, 0, entryPrice, 0], ml1, ml2));
-        state.signals = state.signals.slice(0, 500);
-        state.lastMacdPairs[signalKey] = pairKey;
-        persistSignalState();
-      }
-
-      function processMacdSignal(macd) {
-        processMacdValues(
-          macd?.ml1r,
-          macd?.ml2r,
-          currentQuote().close,
-          Date.now(),
-        );
+        state.conditionConfig = conditionEngine.loadConfig(localStorage);
+        state.conditionError = "";
       }
 
       function receive(message) {
@@ -1100,13 +978,10 @@
         } else if (message.type === "snapshot") {
           if (Array.isArray(message.candles)) {
             restoreSignalsFromCandles(message.candles);
-          } else if (message.indicators?.macd) {
-            state.latestIndicators = message.indicators;
-            state.candle = Array.isArray(message.candle) ? message.candle : null;
-            processMacdSignal(state.latestIndicators.macd);
           } else {
-            throw new Error("snapshot.indicators.macd must be present");
+            throw new Error("snapshot.candles must be present for signal rules.");
           }
+          state.latestIndicators = message.indicators || null;
           if (Array.isArray(message.symbols)) setSymbols(message.symbols);
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} · ${state.interval} snapshot авлаа`;
@@ -1117,7 +992,6 @@
           }
           if (message.indicators?.macd) {
             state.latestIndicators = message.indicators;
-            processMacdSignal(state.latestIndicators.macd);
           }
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} LIVE · ${state.interval}`;
@@ -1139,6 +1013,7 @@
         closeBridge();
         state.mode = "connecting";
         state.candle = null;
+        state.candles = [];
         state.latestIndicators = null;
         const bridgeUrl = configuredUrl.trim();
         if (!bridgeUrl) {
@@ -1322,6 +1197,18 @@
         }
       });
 
+      window.addEventListener("storage", (event) => {
+        if (event.key !== conditionEngine?.storageKey) return;
+        try {
+          loadSignalConfig();
+          if (state.candles.length) rebuildConditionSignals();
+        } catch (error) {
+          state.conditionConfig = null;
+          state.conditionError = error.message || String(error);
+        }
+        render();
+      });
+
       window.cardUi = {
         setSymbols,
         receive,
@@ -1337,6 +1224,12 @@
 
       renderSymbols();
       restoreSignalState();
+      try {
+        loadSignalConfig();
+      } catch (error) {
+        state.conditionConfig = null;
+        state.conditionError = error.message || String(error);
+      }
       render();
       refreshTickers();
       connectBridge();

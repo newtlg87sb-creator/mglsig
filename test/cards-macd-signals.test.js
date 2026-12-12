@@ -3,11 +3,15 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 
-test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicates', () => {
+test('cards restores condition-rule history and refreshes the latest 100 signals', () => {
   const html = readFileSync(new URL('../cards.html', import.meta.url), 'utf8');
   const appScript = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .find((match) => !/application\/ld\+json/i.test(match[1]) && match[2].trim())?.[2];
   assert.ok(appScript, 'cards app script exists');
+  const engineScript = readFileSync(
+    new URL('../static/js/signal-conditions.js', import.meta.url),
+    'utf8',
+  );
 
   class Element {
     constructor(dataset = {}) {
@@ -41,6 +45,14 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   const filters = ['ALL', 'OPEN', 'CLOSED'].map((filter) => new Element({ filter }));
   const directions = ['ALL', 'LONG', 'SHORT'].map((dir) => new Element({ dir }));
   const storage = new Map();
+  const storageApi = {
+    getItem(key) {
+      return storage.has(key) ? storage.get(key) : null;
+    },
+    setItem(key, value) {
+      storage.set(key, value);
+    },
+  };
   class WebSocket {
     static instances = [];
 
@@ -54,9 +66,13 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
     }
   }
 
+  const windowListeners = {};
   const window = {
     location: { hostname: 'mglsignal.com' },
     setInterval() {},
+    addEventListener(name, callback) {
+      windowListeners[name] = callback;
+    },
   };
   const document = {
     getElementById: getElement,
@@ -74,16 +90,7 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
       return [];
     },
   };
-  const localStorage = {
-    getItem(key) {
-      return storage.get(key) || null;
-    },
-    setItem(key, value) {
-      storage.set(key, value);
-    },
-  };
-
-  runInNewContext(appScript, {
+  const appContext = {
     window,
     document,
     URL,
@@ -103,7 +110,7 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
       return 1;
     },
     clearTimeout() {},
-    localStorage,
+    localStorage: storageApi,
     async fetch(url) {
       const symbols = String(url).includes('api.binance.com')
         || String(url).includes('fapi.binance.com')
@@ -111,43 +118,42 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
         : ['GOLD'];
       return { ok: true, json: async () => ({ symbols }) };
     },
-  });
+  };
+  runInNewContext(engineScript, appContext);
+  const config = window.MglSignalConditions.getDefaultConfig();
+  config.rules.LONG.conditions = [{ field: 'close0', operator: '>', value: 99 }];
+  config.rules.SHORT.conditions = [{ field: 'close0', operator: '<', value: 99 }];
+  window.MglSignalConditions.saveConfig(config, storageApi);
+  runInNewContext(appScript, appContext);
 
-  window.cardUi.receive({
+  const candles = [100, 98, 102, 98].map((close, index) => [
+    1_700_000_000_000 + index * 60_000,
+    close,
+    close + 0.5,
+    close - 0.5,
+    close,
+    1,
+  ]);
+  const snapshot = {
     type: 'snapshot',
-    indicators: { macd: { ml1r: '0.3', ml2r: '0.2' }, ohlc: { c0r: '100' } },
-  });
-  assert.equal(
-    getElement('signalsGrid').innerHTML,
-    '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>'
-  );
-
-  window.cardUi.receive({
-    type: 'snapshot',
-    indicators: { macd: { ml1r: '0.3', ml2r: '-0.2' }, ohlc: { c0r: '100' } },
-  });
-  window.cardUi.receive({
-    type: 'snapshot',
-    indicators: { macd: { ml1r: '0.3', ml2r: '-0.2' }, ohlc: { c0r: '100' } },
-  });
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+    candles,
+  };
+  window.cardUi.receive(snapshot);
+  window.cardUi.receive(snapshot);
   let cards = getElement('signalsGrid').innerHTML;
-  assert.equal((cards.match(/class="signal-card/g) || []).length, 1);
+  assert.equal((cards.match(/class="signal-card/g) || []).length, 4);
   assert.match(cards, /LONG/);
-
-  window.cardUi.receive({
-    type: 'snapshot',
-    indicators: { macd: { ml1r: '-0.1', ml2r: '0.2' }, ohlc: { c0r: '98' } },
-  });
-  cards = getElement('signalsGrid').innerHTML;
-  assert.equal((cards.match(/class="signal-card/g) || []).length, 2);
   assert.match(cards, /SHORT/);
   assert.match(cards, /CLOSED/);
 
   const saved = JSON.parse(storage.get('mglsignal.cards.macd-signals.v1'));
   assert.equal(saved.signals[0].direction, 'SHORT');
-  assert.equal(saved.signals[1].status, 'CLOSED');
+  assert.equal(saved.signals[0].status, 'OPEN');
 
-  const candles = Array.from({ length: 10_000 }, (_, index) => {
+  const historyCandles = Array.from({ length: 10_000 }, (_, index) => {
     const close = 100 + 10 * Math.sin(index * 2 * Math.PI / 150);
     return [
       1_700_000_000_000 + index * 60_000,
@@ -163,8 +169,8 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
     market: 'spot',
     symbol: 'BTCUSDT',
     interval: '1m',
-    count: candles.length,
-    candles,
+    count: historyCandles.length,
+    candles: historyCandles,
   });
   cards = getElement('signalsGrid').innerHTML;
   assert.equal((cards.match(/class="signal-card/g) || []).length, 100);
@@ -172,6 +178,18 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   const firstCard = cards.slice(0, cards.indexOf('</article>'));
   assert.match(firstCard, /badge-open">OPEN/);
   assert.match(firstCard, /Нээгдсэн:<\/span><span class="time-value">20\d{2}-\d{2}-\d{2} \d{2}:\d{2}/);
+
+  const updatedConfig = JSON.parse(JSON.stringify(config));
+  updatedConfig.rules.LONG.enabled = false;
+  updatedConfig.rules.LONG.conditions = [];
+  updatedConfig.rules.SHORT.enabled = false;
+  updatedConfig.rules.SHORT.conditions = [];
+  window.MglSignalConditions.saveConfig(updatedConfig, storageApi);
+  windowListeners.storage({
+    key: window.MglSignalConditions.storageKey,
+    newValue: JSON.stringify(updatedConfig),
+  });
+  assert.equal((getElement('signalsGrid').innerHTML.match(/class="signal-card/g) || []).length, 0);
 
   const market = getElement('market');
   market.value = 'forex';

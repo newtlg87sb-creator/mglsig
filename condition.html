@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Live signal-ийн LONG, SHORT нөхцөлийг browser-оос тохируулна.">
+  <meta name="theme-color" content="#f3f6fb">
+  <title>Signal conditions | MGL Signal</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #17243a;
+      background: #f3f6fb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(180deg, #eef3f9, #f3f6fb 280px);
+    }
+
+    main { width: min(1050px, 100%); margin: 0 auto; padding: 28px; }
+    header, .actions, .rule-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    h1 { margin: 0; font-size: 24px; }
+    h2 { margin: 0; font-size: 16px; }
+    p { color: #64748b; font-size: 13px; line-height: 1.5; }
+    a { color: #087f9d; font-weight: 700; }
+    .panel, .rule-group {
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: 0 3px 12px rgba(28, 48, 77, .035);
+    }
+    .panel { padding: 18px; margin: 16px 0; }
+    .indicator-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    label { display: grid; gap: 6px; color: #64748b; font-size: 12px; font-weight: 700; }
+    input, select, button { font: inherit; }
+    input[type="number"], select {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #17243a;
+      padding: 6px 9px;
+    }
+    .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .rule-group { padding: 16px; }
+    .rule-header { margin-bottom: 12px; }
+    .enabled-control, .close-control { display: flex; align-items: center; gap: 7px; }
+    .rule-options { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .rule-options select { width: auto; min-width: 90px; }
+    .condition-list { display: grid; gap: 8px; }
+    .condition-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 110px 36px; gap: 7px; }
+    .condition-row button { min-height: 36px; }
+    button {
+      min-height: 36px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: #17243a;
+      padding: 6px 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #f6f8fb; }
+    .primary { border-color: #087f9d; background: #087f9d; color: #fff; }
+    .primary:hover { background: #066a83; }
+    .status { min-height: 20px; margin: 0; font-weight: 700; }
+    .status[data-state="error"] { color: #c23e48; }
+    .status[data-state="success"] { color: #14805e; }
+    .local-note { padding: 10px 12px; border-left: 3px solid #087f9d; background: #edf8fb; }
+
+    @media (max-width: 760px) {
+      main { padding: 18px 14px; }
+      .indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rule-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .condition-row { grid-template-columns: minmax(0, 1fr) 68px 90px 34px; gap: 5px; }
+      .condition-row select, .condition-row input { padding-left: 5px; padding-right: 5px; font-size: 11px; }
+      header { align-items: flex-start; }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Signal нөхцөл тохируулах</h1>
+      <a href="/cards.html">Cards руу буцах</a>
+    </header>
+    <p>Нөхцөлүүдийг сонголт, оператор, утгаар тохируулна. Энд код бичих шаардлагагүй.</p>
+    <p class="local-note">Тохиргоо зөвхөн энэ browser болон төхөөрөмжид хадгалагдана.</p>
+
+    <section class="panel" aria-labelledby="indicator-title">
+      <h2 id="indicator-title">Indicator-ийн хугацаа</h2>
+      <div class="indicator-grid" style="margin-top: 12px">
+        <label for="macdFast">MACD Fast
+          <input id="macdFast" type="number" min="1" max="200" step="1">
+        </label>
+        <label for="macdSlow">MACD Slow
+          <input id="macdSlow" type="number" min="2" max="200" step="1">
+        </label>
+        <label for="macdSignal">MACD Signal
+          <input id="macdSignal" type="number" min="1" max="100" step="1">
+        </label>
+        <label for="rsiPeriod">RSI Period
+          <input id="rsiPeriod" type="number" min="2" max="100" step="1">
+        </label>
+      </div>
+    </section>
+
+    <div class="rule-grid">
+      <section class="rule-group" data-rule-group="LONG" aria-labelledby="long-title">
+        <div class="rule-header">
+          <h2 id="long-title">LONG нээх нөхцөл</h2>
+          <label class="enabled-control"><input type="checkbox" data-enabled> Идэвхтэй</label>
+        </div>
+        <label class="rule-options">Холбох хэлбэр
+          <select data-join>
+            <option value="AND">Бүгд үнэн (AND)</option>
+            <option value="OR">Аль нэг үнэн (OR)</option>
+          </select>
+        </label>
+        <div class="condition-list" data-conditions></div>
+        <button type="button" data-add-condition>+ Нөхцөл нэмэх</button>
+      </section>
+
+      <section class="rule-group" data-rule-group="SHORT" aria-labelledby="short-title">
+        <div class="rule-header">
+          <h2 id="short-title">SHORT нээх нөхцөл</h2>
+          <label class="enabled-control"><input type="checkbox" data-enabled> Идэвхтэй</label>
+        </div>
+        <label class="rule-options">Холбох хэлбэр
+          <select data-join>
+            <option value="AND">Бүгд үнэн (AND)</option>
+            <option value="OR">Аль нэг үнэн (OR)</option>
+          </select>
+        </label>
+        <div class="condition-list" data-conditions></div>
+        <button type="button" data-add-condition>+ Нөхцөл нэмэх</button>
+      </section>
+    </div>
+
+    <section class="panel">
+      <label class="close-control">
+        <input id="closeOnOpposite" type="checkbox">
+        Эсрэг чиглэлийн шинэ signal гарвал нээлттэй card-ийг хаах
+      </label>
+    </section>
+
+    <section class="actions" aria-label="Нөхцөл хадгалах">
+      <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
+      <div>
+        <button type="button" id="resetDefaults">Үндсэн нөхцөл</button>
+        <button type="button" class="primary" id="saveConditions">Хадгалах</button>
+      </div>
+    </section>
+  </main>
+  <script src="/static/js/signal-conditions.js"></script>
+  <script src="/static/js/condition-editor.js"></script>
+</body>
+</html>
