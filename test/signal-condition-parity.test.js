@@ -96,3 +96,28 @@ test("evaluates ready server indicator snapshots without candle reconstruction",
   assert.equal(result.row.mtrp, 42100);
   assert.equal(result.row.c0r, 42050);
 });
+
+test("describes each snapshot condition and the exact failing value", () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = {
+    enabled: true,
+    conditions: [
+      { field: "ml1r", operator: ">", value: 0, connector: null },
+      { field: "ml2r", operator: "<", value: 0, connector: "AND" },
+    ],
+  };
+  config.rules.SHORT.open = { enabled: false, conditions: [] };
+
+  const result = engine.describeSnapshotRules(
+    config,
+    { macd: { ml1r: "10.97302043", ml2r: "11.91983941" } },
+    [1_700_000_000_000, 42000, 42150, 41950, 42050, 10],
+    { market: "spot", symbol: "BTCUSDT", interval: "1m" },
+  );
+
+  assert.equal(result.LONG.open.matched, false);
+  assert.equal(result.LONG.open.conditions[0].matched, true);
+  assert.equal(result.LONG.open.conditions[1].matched, false);
+  assert.equal(result.LONG.open.conditions[1].left, "11.91983941");
+  assert.equal(result.LONG.open.conditions[1].right, "0");
+});

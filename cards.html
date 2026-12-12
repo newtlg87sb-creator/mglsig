@@ -309,6 +309,25 @@
       font-size: 11px;
     }
 
+    .rule-diagnostics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 0 0 16px;
+    }
+    .rule-diagnostic {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .75);
+      padding: 10px 12px;
+      font-size: 11px;
+      line-height: 1.55;
+    }
+    .rule-diagnostic strong { display: block; margin-bottom: 5px; }
+    .rule-diagnostic .pass { color: var(--green); font-weight: 800; }
+    .rule-diagnostic .fail { color: var(--red); font-weight: 800; }
+    .rule-diagnostic code { font-family: Consolas, monospace; }
+
     .signals-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -554,6 +573,7 @@
     </section>
 
     <p class="preview-note" id="previewNote">Сонгосон зах зээлийн live signal хүлээж байна.</p>
+    <section class="rule-diagnostics" id="ruleDiagnostics" aria-label="Нөхцөл шалгалтын лог" hidden></section>
     <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
   </main>
   <script src="/static/js/signal-conditions.js"></script>
@@ -584,6 +604,7 @@
         conditionError: "",
         latestIndicators: null,
         previousOpenMatch: { LONG: false, SHORT: false },
+        ruleDiagnostics: null,
         candle: null,
         statusFilter: "ALL",
         directionFilter: "ALL",
@@ -710,6 +731,14 @@
           scope,
         );
         if (!result) return;
+        if (conditionEngine.describeSnapshotRules) {
+          state.ruleDiagnostics = conditionEngine.describeSnapshotRules(
+            state.conditionConfig,
+            snapshot,
+            candle,
+            scope,
+          );
+        }
 
         for (const direction of ["LONG", "SHORT"]) {
           if (result[direction].close) {
@@ -873,6 +902,52 @@
               : "Bridge-ээс үнэ хүлээж байна";
       }
 
+      function renderRuleDiagnostics() {
+        const panel = byId("ruleDiagnostics");
+        const diagnostics = state.ruleDiagnostics;
+        if (!diagnostics) {
+          panel.hidden = true;
+          panel.replaceChildren();
+          return;
+        }
+
+        panel.hidden = false;
+        const cards = [];
+        for (const direction of ["LONG", "SHORT"]) {
+          for (const action of ["open", "close"]) {
+            const rule = diagnostics[direction][action];
+            const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
+            let body = "";
+            if (!rule.enabled) {
+              body = '<span class="fail">ИДЭВХГҮЙ</span>';
+            } else if (!rule.conditions.length) {
+              body = '<span class="fail">Нөхцөл алга</span>';
+            } else {
+              body = rule.conditions.map((condition) => {
+                const prefix = condition.connector ? `${condition.connector} ` : "";
+                const right = condition.rightField
+                  ? `${condition.rightField}=<code>${escapeHtml(condition.right)}</code>`
+                  : `<code>${escapeHtml(condition.right)}</code>`;
+                const status = condition.matched
+                  ? '<span class="pass">ТААРСАН</span>'
+                  : '<span class="fail">ТААРААГҮЙ</span>';
+                return `${prefix}<code>${escapeHtml(condition.field)}=${escapeHtml(condition.left)}</code> ` +
+                  `${escapeHtml(condition.operator)} ${right} · ${status}`;
+              }).join("<br>");
+            }
+            cards.push(
+              `<article class="rule-diagnostic">` +
+              `<strong>${escapeHtml(title)} · ${rule.matched
+                ? '<span class="pass">НИЙЛБЭР ТААРСАН</span>'
+                : '<span class="fail">НИЙЛБЭР ТААРААГҮЙ</span>'}</strong>` +
+              body +
+              `</article>`,
+            );
+          }
+        }
+        panel.innerHTML = cards.join("");
+      }
+
       function render() {
         const selected = state.signals.filter((signal) =>
           signal.symbol.toUpperCase() === state.selectedSymbol
@@ -908,6 +983,7 @@
             : "Market bridge-ээс indicator snapshot хүлээж байна.";
         byId("kpiRealized").textContent = formatPnl(realized);
         byId("kpiFloating").textContent = formatPnl(floating);
+        renderRuleDiagnostics();
         for (const button of document.querySelectorAll("[data-filter]")) {
           const count = button.dataset.filter === "ALL"
             ? selected.length

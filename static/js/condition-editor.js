@@ -47,6 +47,36 @@
     return lines.join("\n");
   }
 
+  function formatLiveDiagnostic(description) {
+    if (!description) return "Live indicator snapshot ирсэнгүй.";
+    const lines = [
+      `Live snapshot | ${description.timestamp ? new Date(description.timestamp).toLocaleString("mn-MN") : "timestamp байхгүй"}`,
+    ];
+    for (const direction of ["LONG", "SHORT"]) {
+      for (const action of ["open", "close"]) {
+        const rule = description[direction][action];
+        const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
+        if (!rule.enabled) {
+          lines.push(`${title}: ИДЭВХГҮЙ`);
+          continue;
+        }
+        if (!rule.conditions.length) {
+          lines.push(`${title}: НӨХЦӨЛ АЛГА`);
+          continue;
+        }
+        lines.push(`${title}: ${rule.matched ? "НИЙЛБЭР ТААРСАН" : "НИЙЛБЭР ТААРААГҮЙ"}`);
+        for (const condition of rule.conditions) {
+          const prefix = condition.connector ? `${condition.connector} ` : "";
+          const right = condition.rightField
+            ? `${condition.rightField}=${condition.right}`
+            : String(condition.right);
+          lines.push(`  ${prefix}${condition.field}=${condition.left} ${condition.operator} ${right} -> ${condition.matched ? "ТААРСАН" : "ТААРААГҮЙ"}`);
+        }
+      }
+    }
+    return lines.join("\n");
+  }
+
   function makeSelect(options, value, label) {
     const select = document.createElement("select");
     select.setAttribute("aria-label", label);
@@ -345,6 +375,64 @@
       preview.focus();
       preview.select();
       setStatus("Текстийг сонголоо. Гарын хуулалтын товчоор хуулна уу.", "success");
+    }
+  });
+
+  document.getElementById("testLiveConditions").addEventListener("click", () => {
+    try {
+      const config = readConfig();
+      const market = document.getElementById("testMarket").value;
+      const symbol = document.getElementById("testSymbol").value.trim().toUpperCase();
+      const interval = document.getElementById("testInterval").value;
+      if (!symbol) throw new Error("Ticker хоосон байна.");
+
+      setStatus("Live indicator snapshot тестэлж байна...", "success");
+      const preview = document.getElementById("savedConfigPreview");
+      preview.value = "";
+
+      const url = new URL("wss://ws.mglsignal.com/ws/indicators");
+      url.searchParams.set("market", market);
+      url.searchParams.set("symbol", symbol);
+      url.searchParams.set("interval", interval);
+      url.searchParams.set("include_candles", "1");
+      const socket = new WebSocket(url.toString());
+      const timeout = window.setTimeout(() => {
+        if (socket.readyState < WebSocket.CLOSING) socket.close();
+        setStatus("Live snapshot timeout — bridge холболтыг шалгана уу.", "error");
+      }, 15000);
+
+      socket.addEventListener("message", (event) => {
+        let payload;
+        try {
+          payload = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (payload?.type !== "snapshot") return;
+        window.clearTimeout(timeout);
+        socket.close();
+
+        const candle = Array.isArray(payload.candles)
+          ? payload.candles[payload.candles.length - 1]
+          : null;
+        const description = engine.describeSnapshotRules(
+          config,
+          payload.indicators,
+          candle,
+          { market, symbol, interval },
+        );
+        preview.value = formatLiveDiagnostic(description);
+        setStatus(description
+          ? "Live snapshot шалгалт дууслаа."
+          : "VPS indicator snapshot ирсэнгүй.", "success");
+      });
+
+      socket.addEventListener("error", () => {
+        window.clearTimeout(timeout);
+        setStatus("Live bridge холбогдож чадсангүй.", "error");
+      });
+    } catch (error) {
+      setStatus(error.message || String(error), "error");
     }
   });
 

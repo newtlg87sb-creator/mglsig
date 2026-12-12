@@ -447,6 +447,69 @@
     };
   }
 
+  function formatDiagnosticValue(value) {
+    if (value === null || value === undefined) return "ӨГӨГДӨЛ БАЙХГҮЙ";
+    if (typeof value === "boolean") return value ? "true" : "false";
+    if (typeof value === "string") return value.trim() ? value : '""';
+    if (typeof value === "number") return Number.isFinite(value)
+      ? String(value) : "ӨГӨГДӨЛ БАЙХГҮЙ";
+    return JSON.stringify(value);
+  }
+
+  function describeSnapshotRules(inputConfig, snapshot, candle, scopeInput) {
+    const config = validateConfig(inputConfig);
+    const scope = {
+      market: String(scopeInput?.market || "").toLowerCase(),
+      symbol: String(scopeInput?.symbol || "").toUpperCase(),
+      interval: String(scopeInput?.interval || ""),
+    };
+    const row = flattenIndicatorSnapshot(snapshot, candle, scope);
+    if (!row) return null;
+
+    const ruleDescription = (rule) => {
+      if (!rule.enabled) {
+        return { enabled: false, matched: false, conditions: [] };
+      }
+      if (rule.conditions.length === 0) {
+        return { enabled: true, matched: false, conditions: [] };
+      }
+      const conditions = rule.conditions.map((condition, index) => {
+        const left = row[condition.field];
+        const right = condition.valueMode === "field"
+          ? row[condition.rightField] : condition.value;
+        return {
+          connector: index === 0 ? null : condition.connector,
+          field: condition.field,
+          operator: condition.operator,
+          rightField: condition.valueMode === "field" ? condition.rightField : null,
+          left: formatDiagnosticValue(left),
+          right: formatDiagnosticValue(right),
+          leftValue: left,
+          rightValue: right,
+          matched: compare(left, condition.operator, right),
+        };
+      });
+      return {
+        enabled: true,
+        matched: matchesRule(rule, row),
+        conditions,
+      };
+    };
+
+    return {
+      row,
+      timestamp: candle?.[0] ?? null,
+      LONG: {
+        open: ruleDescription(config.rules.LONG.open),
+        close: ruleDescription(config.rules.LONG.close),
+      },
+      SHORT: {
+        open: ruleDescription(config.rules.SHORT.open),
+        close: ruleDescription(config.rules.SHORT.close),
+      },
+    };
+  }
+
   global.MglSignalConditions = {
     storageKey: STORAGE_KEY,
     fields: FIELDS,
@@ -458,5 +521,6 @@
     saveConfig,
     flattenIndicatorSnapshot,
     evaluateSnapshotRules,
+    describeSnapshotRules,
   };
 })(typeof window === "undefined" ? globalThis : window);

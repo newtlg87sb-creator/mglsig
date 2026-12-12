@@ -130,6 +130,35 @@
           <input id="rsiPeriod" type="number" min="2" max="100" step="1">
         </label>
       </div>
+      <div class="indicator-grid" style="margin-top: 12px">
+        <label for="testMarket">Live test Market
+          <select id="testMarket">
+            <option value="spot">Spot</option>
+            <option value="futures">Futures</option>
+            <option value="forex">Forex (MT5)</option>
+          </select>
+        </label>
+        <label for="testSymbol">Live test ticker
+          <input id="testSymbol" type="text" value="BTCUSDT" maxlength="30" spellcheck="false">
+        </label>
+        <label for="testInterval">Live test timeframe
+          <select id="testInterval">
+            <option value="1m">1m</option>
+            <option value="3m">3m</option>
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="30m">30m</option>
+            <option value="1h">1h</option>
+            <option value="2h">2h</option>
+            <option value="4h">4h</option>
+            <option value="6h">6h</option>
+            <option value="12h">12h</option>
+            <option value="1d">1d</option>
+            <option value="1w">1w</option>
+            <option value="1M">1M</option>
+          </select>
+        </label>
+      </div>
     </section>
 
     <div class="rule-grid">
@@ -175,6 +204,7 @@
         <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
         <div class="save-preview-row">
           <textarea id="savedConfigPreview" readonly aria-label="Хадгалагдсан нөхцөл" placeholder="Хадгалахад сонгосон нөхцөлүүд энд харагдана."></textarea>
+          <button type="button" id="testLiveConditions">Live тест</button>
           <button type="button" id="copySavedConfig">Хуулах</button>
         </div>
       </div>
