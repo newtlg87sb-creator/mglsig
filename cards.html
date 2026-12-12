@@ -904,8 +904,8 @@
         byId("previewNote").textContent = state.conditionError
           ? `Signal нөхцөлийн алдаа: ${state.conditionError}`
           : state.mode === "live"
-            ? `Түүхэн болон live candle-ийг хадгалсан LONG/SHORT дүрмээр шалгаж байна (${state.market.toUpperCase()} ${state.interval}). Нөхцөлөө Signal нөхцөл хэсгээс өөрчилнө үү. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
-            : "Market bridge-ээс candle түүх хүлээж байна.";
+            ? `VPS-ийн бэлэн indicator snapshot-ийг LONG/SHORT дүрмээр шалгаж байна (${state.market.toUpperCase()} ${state.interval}). Нөхцөлөө Signal нөхцөл хэсгээс өөрчилнө үү. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
+            : "Market bridge-ээс indicator snapshot хүлээж байна.";
         byId("kpiRealized").textContent = formatPnl(realized);
         byId("kpiFloating").textContent = formatPnl(floating);
         for (const button of document.querySelectorAll("[data-filter]")) {
@@ -936,7 +936,7 @@
         grid.innerHTML = ordered.length
           ? displayed.map(renderCard).join("") +
             (ordered.length > MAX_DISPLAYED_CARDS
-              ? `<p class="history-limit-note" role="status">Энэ шүүлтүүрт ${ordered.length} сигнал байна. Хамгийн сүүлийн ${MAX_DISPLAYED_CARDS}-ийг харуулж байна.</p>`
+              ? `              <p class="history-limit-note" role="status">Энэ шүүлтүүрт ${ordered.length} сигнал байна. Хамгийн сүүлийн ${MAX_DISPLAYED_CARDS}-ийг харуулж байна.</p>`
               : "")
           : '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>';
       }
