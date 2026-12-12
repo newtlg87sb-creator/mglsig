@@ -22,16 +22,16 @@
   }
 
   for (let offset = 0; offset < 5; offset += 1) {
-    const suffix = offset === 0 ? "одоогийн" : `${offset} лааны өмнөх`;
-    addField(`macd.ml${offset}r`, `MACD шугам · ${suffix}`, "number", "MACD");
-    addField(`macd.ms${offset}r`, `MACD signal · ${suffix}`, "number", "MACD");
-    addField(`macd.mh${offset}r`, `MACD histogram · ${suffix}`, "number", "MACD");
-    addField(`rsi.r${offset}r`, `RSI · ${suffix}`, "number", "RSI");
-    addField(`ohlc.o${offset}r`, `Open · ${suffix}`, "number", "OHLC");
-    addField(`ohlc.h${offset}r`, `High · ${suffix}`, "number", "OHLC");
-    addField(`ohlc.l${offset}r`, `Low · ${suffix}`, "number", "OHLC");
-    addField(`ohlc.c${offset}r`, `Close · ${suffix}`, "number", "OHLC");
-    addField(`ohlc.volume${offset}`, `Volume · ${suffix}`, "number", "OHLC");
+    const suffix = offset === 0 ? "odogiyi" : `${offset} laani ömnöh`;
+    addField(`ml${offset}r`, `MACD shugam · ${suffix}`, "number", "MACD");
+    addField(`ms${offset}r`, `MACD signal · ${suffix}`, "number", "MACD");
+    addField(`mh${offset}r`, `MACD histogram · ${suffix}`, "number", "MACD");
+    addField(`r${offset}r`, `RSI · ${suffix}`, "number", "RSI");
+    addField(`o${offset}r`, `Open · ${suffix}`, "number", "OHLC");
+    addField(`h${offset}r`, `High · ${suffix}`, "number", "OHLC");
+    addField(`l${offset}r`, `Low · ${suffix}`, "number", "OHLC");
+    addField(`c${offset}r`, `Close · ${suffix}`, "number", "OHLC");
+    addField(`volume${offset}`, `Volume · ${suffix}`, "number", "OHLC");
   }
 
   for (const [field, label] of [
@@ -67,7 +67,7 @@
     ["macdInitialCrosses.mldp", "MACD тэгийг доош огтолсон үнэ"],
     ["macdInitialCrosses.msup", "Signal тэгийг дээш огтолсон үнэ"],
     ["macdInitialCrosses.msdp", "Signal тэгийг доош огтолсон үнэ"],
-    ["rsi.ravs", "RSI-ийн дундаж үнэ"],
+    ["ravs", "RSI-ийн дундаж үнэ"],
   ]) {
     addField(field, label, "number", field.startsWith("rsi.") ? "RSI" : "MACD");
   }
@@ -99,11 +99,11 @@
   ]) {
     addField(field, label, "number", field.startsWith("rsi") ? "RSI" : "OHLC");
   }
-  addField("ohlc.symbol", "OHLC symbol", "string", "OHLC");
+  addField("symbol", "Symbol", "string", "OHLC");
 
   for (const [field, label] of [
-    ["ohlc.o_u", "Open өссөн"],
-    ["ohlc.o_d", "Open буурсан"],
+    ["o_u", "Open өссөн"],
+    ["o_d", "Open буурсан"],
   ]) addField(field, label, "boolean", "OHLC төлөв");
 
   addField("symbol", "Symbol", "string", "Ерөнхий");
@@ -125,8 +125,8 @@
         open: {
           enabled: true,
           conditions: [
-            { field: "macd.ml1r", operator: ">", value: 0, connector: null },
-            { field: "macd.ml2r", operator: "<", value: 0, connector: "AND" },
+            { field: "ml1r", operator: ">", value: 0, connector: null },
+            { field: "ml2r", operator: "<", value: 0, connector: "AND" },
           ],
         },
         close: { enabled: false, conditions: [] },
@@ -135,8 +135,8 @@
         open: {
           enabled: true,
           conditions: [
-            { field: "macd.ml1r", operator: "<", value: 0, connector: null },
-            { field: "macd.ml2r", operator: ">", value: 0, connector: "AND" },
+            { field: "ml1r", operator: "<", value: 0, connector: null },
+            { field: "ml2r", operator: ">", value: 0, connector: "AND" },
           ],
         },
         close: { enabled: false, conditions: [] },
@@ -158,15 +158,15 @@
 
   function migrateField(field) {
     const aliases = {
-      macdLine: "macd.ml",
-      macdSignal: "macd.ms",
-      macdHistogram: "macd.mh",
-      rsi: "rsi.r",
-      open: "ohlc.o",
-      high: "ohlc.h",
-      low: "ohlc.l",
-      close: "ohlc.c",
-      volume: "ohlc.volume",
+      macdLine: "ml",
+      macdSignal: "ms",
+      macdHistogram: "mh",
+      rsi: "r",
+      open: "o",
+      high: "h",
+      low: "l",
+      close: "c",
+      volume: "volume",
     };
     for (const [oldName, newName] of Object.entries(aliases)) {
       if (field.startsWith(oldName)) {
@@ -500,24 +500,24 @@
       row.symbol = scope.symbol;
       row.market = scope.market;
       row.interval = scope.interval;
-      row["ohlc.symbol"] = scope.symbol;
+      row["symbol"] = scope.symbol;
       row.timestamp = candle[0];
       row.klineCount = index + 1;
 
       for (let offset = 0; offset < 5; offset += 1) {
         const sourceIndex = index - offset;
         if (sourceIndex < 0) continue;
-        set(row, `macd.ml${offset}r`, macdLine[sourceIndex], 8);
-        set(row, `macd.ms${offset}r`, macdSignal[sourceIndex], 8);
-        set(row, `macd.mh${offset}r`, macdHistogram[sourceIndex], 8);
+        set(row, `ml${offset}r`, macdLine[sourceIndex], 8);
+        set(row, `ms${offset}r`, macdSignal[sourceIndex], 8);
+        set(row, `mh${offset}r`, macdHistogram[sourceIndex], 8);
         if (rsiCount >= 5 && rsi[sourceIndex] !== null) {
-          set(row, `rsi.r${offset}r`, rsi[sourceIndex], 2);
+          set(row, `r${offset}r`, rsi[sourceIndex], 2);
         }
         const sourceCandle = candles[sourceIndex];
         for (const [suffix, candleSlot] of [
           ["o", 1], ["h", 2], ["l", 3], ["c", 4], ["volume", 5],
         ]) {
-          set(row, `ohlc.${suffix}${offset}${suffix === "volume" ? "" : "r"}`,
+          set(row, `${suffix}${offset}${suffix === "volume" ? "" : "r"}`,
             sourceCandle[candleSlot]);
         }
       }
@@ -525,17 +525,17 @@
       const previousClosed = index >= 2 ? index - 1 : -1;
       const twoClosed = index >= 2 ? index - 2 : -1;
       if (previousClosed >= 0 && twoClosed >= 0) {
-        row["macd.mlu"] = macdLine[previousClosed] > macdLine[twoClosed];
-        row["macd.mld"] = macdLine[previousClosed] < macdLine[twoClosed];
-        row["macd.ml0u"] = macdLine[previousClosed] > 0;
-        row["macd.ml0d"] = macdLine[previousClosed] < 0;
-        row["macd.mlsu"] = macdLine[previousClosed] > macdSignal[previousClosed];
-        row["macd.mlsd"] = macdLine[previousClosed] < macdSignal[previousClosed];
+        row["mlu"] = macdLine[previousClosed] > macdLine[twoClosed];
+        row["mld"] = macdLine[previousClosed] < macdLine[twoClosed];
+        row["ml0u"] = macdLine[previousClosed] > 0;
+        row["ml0d"] = macdLine[previousClosed] < 0;
+        row["mlsu"] = macdLine[previousClosed] > macdSignal[previousClosed];
+        row["mlsd"] = macdLine[previousClosed] < macdSignal[previousClosed];
       }
       if (index >= 1) {
-        row["macd.mlsuc"] = macdLine[index - 1] <= macdSignal[index - 1]
+        row["mlsuc"] = macdLine[index - 1] <= macdSignal[index - 1]
           && macdLine[index] > macdSignal[index];
-        row["macd.mlsdc"] = macdLine[index - 1] >= macdSignal[index - 1]
+        row["mlsdc"] = macdLine[index - 1] >= macdSignal[index - 1]
           && macdLine[index] < macdSignal[index];
       }
 
@@ -566,20 +566,20 @@
 
       if (rsiCount >= 5) {
         for (let offset = 0; offset < 5; offset += 1) {
-          set(row, `rsi.r${offset}r`, rsi[index - offset], 2);
+          set(row, `r${offset}r`, rsi[index - offset], 2);
         }
-        const r0 = row["rsi.r0r"];
-        const r1 = row["rsi.r1r"];
-        const r2 = row["rsi.r2r"];
-        row["rsi.c3u"] = r2 <= 30 && r1 > 30 ? "UP" : "--";
-        row["rsi.c7u"] = r2 <= 70 && r1 > 70 ? "UP" : "--";
-        row["rsi.c3d"] = r2 >= 30 && r1 < 30 ? "DOWN" : "--";
-        row["rsi.c7d"] = r2 >= 70 && r1 < 70 ? "DOWN" : "--";
-        row["rsi.r0r"] = r0;
+        const r0 = row["r0r"];
+        const r1 = row["r1r"];
+        const r2 = row["r2r"];
+        row["c3u"] = r2 <= 30 && r1 > 30 ? "UP" : "--";
+        row["c7u"] = r2 <= 70 && r1 > 70 ? "UP" : "--";
+        row["c3d"] = r2 >= 30 && r1 < 30 ? "DOWN" : "--";
+        row["c7d"] = r2 >= 70 && r1 < 70 ? "DOWN" : "--";
+        row["r0r"] = r0;
       }
 
-      row["rsi.rls"] = rsiCount >= 4 ? latestRsiStatus : "None";
-      row["rsi.rtr"] = rsiCount >= 4 ? calculateRsiTrend(rsiTrendEvents) : "None";
+      row["rls"] = rsiCount >= 4 ? latestRsiStatus : "None";
+      row["rtr"] = rsiCount >= 4 ? calculateRsiTrend(rsiTrendEvents) : "None";
       for (const [event, keys] of Object.entries({
         "30U": ["s30u0", "s30u1"],
         "30D": ["s30d0", "s30d1"],
@@ -592,7 +592,7 @@
       }
       const s30u = rsiStateEvents["30U"][0];
       const s70d = rsiStateEvents["70D"][0];
-      set(row, "rsi.ravs", s30u && s70d ? (s30u + s70d) / 2 : null, 2);
+      set(row, "ravs", s30u && s70d ? (s30u + s70d) / 2 : null, 2);
 
       const lastFour = candles.slice(Math.max(0, index - 3), index + 1);
       if (lastFour.length === 4) {
@@ -600,14 +600,14 @@
         const highs = lastFour.map((item) => item[2]);
         const lows = lastFour.map((item) => item[3]);
         const closesInWindow = lastFour.map((item) => item[4]);
-        set(row, "ohlc.mino", Math.min(...opens));
-        set(row, "ohlc.maxo", Math.max(...opens));
-        set(row, "ohlc.minc", Math.min(...closesInWindow));
-        set(row, "ohlc.maxc", Math.max(...closesInWindow));
-        set(row, "ohlc.maxh", Math.max(...highs));
-        set(row, "ohlc.minl", Math.min(...lows));
-        row["ohlc.o_u"] = opens[3] > opens[2];
-        row["ohlc.o_d"] = opens[3] < opens[2];
+        set(row, "mino", Math.min(...opens));
+        set(row, "maxo", Math.max(...opens));
+        set(row, "minc", Math.min(...closesInWindow));
+        set(row, "maxc", Math.max(...closesInWindow));
+        set(row, "maxh", Math.max(...highs));
+        set(row, "minl", Math.min(...lows));
+        row["o_u"] = opens[3] > opens[2];
+        row["o_d"] = opens[3] < opens[2];
       }
     }
 
