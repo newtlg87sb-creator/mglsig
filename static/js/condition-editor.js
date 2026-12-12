@@ -40,7 +40,8 @@
       }
       const option = document.createElement("option");
       option.value = field.value;
-      option.textContent = field.label;
+      option.textContent = field.value;
+      option.title = field.label;
       categories.get(field.category).append(option);
     }
     select.value = value;
