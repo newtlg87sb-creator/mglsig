@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MGL Signal-ийн бодит цагийн картуудаас крипто зах зээлийн үнэ, лаа болон арилжааны урсгалыг ажиглаж, Bitcoin хосын хөдөлгөөнийг нэг дор хянаарай.">
+  <meta name="description" content="MT5 live MACD тэг огтлолын LONG болон SHORT сигналын картууд.">
   <meta name="theme-color" content="#f3f6fb">
-  <meta name="signal-bridge-url" content="wss://ws.mglsignal.com/ws/candles">
-  <title>MGL Signal Cards</title>
+  <meta name="signal-bridge-url" content="wss://ws.mglsignal.com/ws/indicators">
+  <title>MACD Signal Cards | MGL Signal</title>
   <style>
     :root {
       color-scheme: light;
@@ -279,33 +279,6 @@
       font-size: 11px;
     }
 
-    .backtest-details {
-      margin: 0 0 16px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 11px;
-    }
-
-    .backtest-details summary {
-      padding: 9px 12px;
-      color: var(--text);
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .backtest-details pre {
-      max-height: 340px;
-      overflow: auto;
-      margin: 0;
-      padding: 10px 12px;
-      border-top: 1px solid var(--border);
-      font: 10px/1.5 Consolas, monospace;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
     .signals-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -450,15 +423,15 @@
 <body>
   <main class="page">
     <header class="page-header">
-      <h1 class="brand">MGL SIGNAL<small>Арилжааны сигналын картын загвар</small></h1>
-      <span class="preview-tag" id="modeTag">STATIC UI · DEMO</span>
+      <h1 class="brand">MGL SIGNAL<small>MT5 live MACD сигнал</small></h1>
+      <span class="preview-tag" id="modeTag">MACD · LIVE</span>
     </header>
 
-    <section class="kpi-grid" aria-label="Signal summary preview">
+    <section class="kpi-grid" aria-label="Signal summary">
       <article class="kpi-card">
         <div class="kpi-label">Сүүлийн сигналууд <span>OPEN · CLOSED</span></div>
         <div class="kpi-value" id="kpiTotal">0</div>
-        <div class="kpi-sub" id="kpiSelectedTicker">GOLD · DEMO</div>
+        <div class="kpi-sub" id="kpiSelectedTicker">GOLD · CONNECTING</div>
       </article>
       <article class="kpi-card">
         <div class="kpi-label">Нээлттэй <span class="amber">●</span></div>
@@ -482,7 +455,7 @@
       </article>
     </section>
 
-    <section class="toolbar" aria-label="Signal controls preview">
+    <section class="toolbar" aria-label="Signal controls">
       <div class="filters">
         <div class="segmented" aria-label="Төлөв">
           <button class="active" type="button" data-filter="ALL">Бүгд (0)</button>
@@ -503,90 +476,46 @@
       </div>
 
       <div class="actions">
-        <div class="quote" aria-label="Live quote preview">
-          <div class="quote-heading"><span class="live-dot"></span><span id="livePriceSymbol">GOLD</span><span id="livePriceSource">DEMO</span></div>
+        <div class="quote" aria-label="Live quote">
+          <div class="quote-heading"><span class="live-dot"></span><span id="livePriceSymbol">GOLD</span><span id="livePriceSource">WAIT</span></div>
           <strong class="quote-price" id="livePrice">--</strong>
-          <div class="quote-sides"><span>BID <b id="liveBid">--</b></span><span>ASK <b id="liveAsk">--</b></span></div>
+          <div class="quote-sides"><span>CLOSE <b id="liveClose">--</b></span></div>
           <span class="quote-time" id="livePriceTime">Үнэ хүлээж байна</span>
         </div>
-        <span class="stream-status" id="signalStreamStatus" aria-live="polite">DEMO · bridge холбогдоогүй</span>
+        <span class="stream-status" id="signalStreamStatus" aria-live="polite">MT5 bridge холбогдоогүй</span>
         <button class="control-button live-button" id="refreshTickersBtn" type="button">Ticker шинэчлэх</button>
       </div>
     </section>
 
-    <p class="preview-note" id="previewNote">Backtest илгээгдээгүй байна.</p>
-    <details class="backtest-details" id="backtestDetails" hidden>
-      <summary>Backtest тохиргоо ба үр дүнгийн түүх</summary>
-      <pre id="backtestPayload"></pre>
-    </details>
-
-    <section class="signals-grid" id="signalsGrid" aria-label="Signal cards" aria-live="polite"></section>
+    <p class="preview-note" id="previewNote">MT5-ийн live MACD тэг огтлолын сигнал хүлээж байна.</p>
+    <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
   </main>
   <script>
     (() => {
-      const demoSymbols = [
-        { symbol: "GOLD", description: "Gold · demo" },
-        { symbol: "EURUSD", description: "Euro / US Dollar · demo" },
-        { symbol: "BTCUSDT", description: "Bitcoin · demo" },
-      ];
-      const demoNow = Date.now();
-      const demoSignals = [
-        {
-          id: "DEMO-GOLD-L-1", symbol: "GOLD", direction: "LONG",
-          status: "OPEN", openedAt: demoNow - 25 * 60_000,
-          entryPrice: 2358.4, closePrice: null, closedAt: null, interval: "M1",
-        },
-        {
-          id: "DEMO-GOLD-S-2", symbol: "GOLD", direction: "SHORT",
-          status: "CLOSED", openedAt: demoNow - 95 * 60_000,
-          entryPrice: 2364.2, closePrice: 2361.8,
-          closedAt: demoNow - 42 * 60_000, interval: "M1",
-        },
-        {
-          id: "DEMO-EURUSD-L-3", symbol: "EURUSD", direction: "LONG",
-          status: "OPEN", openedAt: demoNow - 12 * 60_000,
-          entryPrice: 1.0842, closePrice: null, closedAt: null, interval: "M1",
-        },
-        {
-          id: "DEMO-BTCUSDT-S-4", symbol: "BTCUSDT", direction: "SHORT",
-          status: "CLOSED", openedAt: demoNow - 180 * 60_000,
-          entryPrice: 68320, closePrice: 67980,
-          closedAt: demoNow - 130 * 60_000, interval: "M1",
-        },
-      ];
-      const demoQuotes = {
-        GOLD: { bid: 2360.1, ask: 2360.5, close: 2360.3 },
-        EURUSD: { bid: 1.0847, ask: 1.0849, close: 1.0848 },
-        BTCUSDT: { bid: 68120, ask: 68140, close: 68130 },
-      };
       const byId = (id) => document.getElementById(id);
       const search = byId("pairSearch");
       const symbolsList = byId("tickerList");
       const grid = byId("signalsGrid");
       const lotInput = byId("lotSize");
+      const signalStorageKey = "mglsignal.cards.macd-signals.v1";
       const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
         || window.CARD_SIGNAL_BRIDGE_URL
         || "";
-      const demoMode = !configuredUrl.trim();
       const state = {
-        symbols: demoMode ? demoSymbols.slice() : [],
+        symbols: [],
         selectedSymbol: "GOLD",
-        signals: demoMode ? demoSignals.slice() : [],
+        signals: [],
+        lastMacdPairs: {},
+        latestIndicators: null,
         candle: null,
         statusFilter: "ALL",
         directionFilter: "ALL",
         timeZone: "Asia/Ulaanbaatar",
-        mt5ServerOffsetMinutes: null,
-        connection: "DEMO · bridge холбогдоогүй",
-        quoteStatus: "waiting",
+        connection: "MT5 bridge холбогдоогүй",
         socket: null,
         reconnectTimer: null,
         reconnectDelay: 1000,
-        live: false,
-        mode: demoMode ? "demo" : "connecting",
-        backtest: null,
-        backtests: [],
-        hasUserSelectedSymbol: false,
+        mode: "connecting",
       };
 
       function escapeHtml(value) {
@@ -619,10 +548,6 @@
         let timestamp = numberOrNull(value);
         if (timestamp === null) return "--";
         if (Math.abs(timestamp) < 100_000_000_000) timestamp *= 1000;
-        if (state.timeZone === "MT5") {
-          if (state.mt5ServerOffsetMinutes === null) return "--";
-          timestamp += state.mt5ServerOffsetMinutes * 60_000;
-        }
         const date = new Date(timestamp);
         if (!Number.isFinite(date.getTime())) return "--";
         const parts = new Intl.DateTimeFormat("en-GB", {
@@ -645,12 +570,7 @@
         if (state.timeZone === "Asia/Ulaanbaatar") {
           return "Цаг: Улаанбаатар (UTC+8)";
         }
-        if (state.timeZone === "UTC") return "Цаг: UTC";
-        const offset = state.mt5ServerOffsetMinutes;
-        if (offset === null) return "Цаг: MT5 сервер (offset хүлээж байна)";
-        const amount = Math.abs(offset) % 60 === 0
-          ? `${Math.abs(offset) / 60}h` : `${Math.abs(offset)}min`;
-        return `Цаг: MT5 сервер (UTC${offset >= 0 ? "+" : "-"}${amount})`;
+        return "Цаг: UTC";
       }
 
       function currentQuote() {
@@ -658,24 +578,17 @@
           return {
             time: state.candle[0],
             close: numberOrNull(state.candle[4]),
-            ask: numberOrNull(state.candle[6]),
-            bid: numberOrNull(state.candle[7]),
           };
         }
         return {
-          ...(demoMode
-            ? demoQuotes[state.selectedSymbol]
-            : { bid: null, ask: null, close: null }),
           time: null,
+          close: numberOrNull(state.latestIndicators?.ohlc?.c0r),
         };
       }
 
       function exitPrice(signal) {
         if (signal.status === "CLOSED") return numberOrNull(signal.closePrice);
-        const quote = currentQuote();
-        return signal.direction === "LONG"
-          ? quote.bid ?? quote.close ?? quote.ask
-          : quote.ask ?? quote.close ?? quote.bid;
+        return currentQuote().close;
       }
 
       function priceDifference(signal) {
@@ -698,14 +611,14 @@
       function renderCard(signal, index) {
         const long = signal.direction === "LONG";
         const isOpen = signal.status === "OPEN";
-        const isLiveRule = signal.signalType === "live_condition";
+        const isLiveRule = signal.signalType === "macd_zero_cross";
         const delta = priceDifference(signal);
         const storedPnl = numberOrNull(signal.pnl);
         const pnl = isOpen && isLiveRule
           ? delta : storedPnl !== null ? storedPnl : delta;
         const pnlText = formatPnl(pnl);
         const pnlLabel = isLiveRule
-          ? `LIVE RULE ${isOpen ? "floating" : "realized"} · price units`
+          ? `MACD ${isOpen ? "floating" : "realized"} · price units`
           : storedPnl !== null
             ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
             : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
@@ -731,7 +644,7 @@
               <div class="badges">
                 <span class="badge ${long ? "badge-long" : "badge-short"}">${escapeHtml(signal.direction)}</span>
                 <span class="badge ${isOpen ? "badge-open" : "badge-closed"}">${escapeHtml(signal.status)}</span>
-                ${isLiveRule ? '<span class="badge badge-demo">LIVE RULE</span>' : signal.backtestId ? '<span class="badge badge-demo">BACKTEST</span>' : state.mode === "demo" ? '<span class="badge badge-demo">DEMO</span>' : ""}
+                ${isLiveRule ? '<span class="badge badge-demo">MACD LIVE</span>' : ""}
               </div>
             </header>
             <div class="pnl-box"><span class="pnl-label">${escapeHtml(pnlLabel)}</span><span class="pnl-value">${escapeHtml(pnlText)}</span></div>
@@ -761,23 +674,16 @@
 
       function renderQuote() {
         const quote = currentQuote();
-        const hasBidAsk = quote.bid !== null && quote.ask !== null;
-        const quoteAge = quote.time === null
-          ? Infinity : Math.max(0, Date.now() - quote.time);
-        const quoteIsFresh = hasBidAsk && quoteAge <= 60_000;
         byId("livePriceSymbol").textContent = state.selectedSymbol || "--";
-        byId("livePriceSource").textContent = hasBidAsk
-          ? quoteIsFresh ? "MT5 LIVE" : "MT5 STALE"
-          : state.mode === "backtest" ? "BACKTEST"
-            : demoMode ? "DEMO" : "WAIT";
-        byId("livePrice").textContent = formatPrice(quote.bid ?? quote.ask ?? quote.close);
-        byId("liveBid").textContent = formatPrice(quote.bid);
-        byId("liveAsk").textContent = formatPrice(quote.ask);
+        byId("livePriceSource").textContent = quote.close !== null && state.mode === "live"
+          ? "MT5 LIVE" : state.mode === "offline" ? "OFFLINE" : "WAIT";
+        byId("livePrice").textContent = formatPrice(quote.close);
+        byId("liveClose").textContent = formatPrice(quote.close);
         byId("livePriceTime").textContent = quote.time
           ? formatTime(quote.time)
-          : state.mode === "backtest" ? "Backtest-ийн сүүлийн candle"
+          : quote.close !== null ? "Одоогийн candle-ийн close"
             : state.mode === "live" ? "Live candle хүлээж байна"
-              : demoMode ? "Demo үнэ" : "Bridge-ээс үнэ хүлээж байна";
+              : "Bridge-ээс үнэ хүлээж байна";
       }
 
       function render() {
@@ -802,24 +708,14 @@
         byId("timeZoneToggle").textContent = timeZoneLabel();
         byId("kpiSelectedTicker").textContent = `${state.selectedSymbol} · ${state.mode.toUpperCase()}`;
         byId("signalStreamStatus").textContent = state.connection;
-        byId("modeTag").textContent = state.mode === "backtest"
-          ? "BACKTEST SIGNALS"
-          : state.mode === "live" ? "BRIDGE LIVE"
-            : state.mode === "offline" ? "BRIDGE OFFLINE"
-              : demoMode ? "STATIC UI · DEMO" : "BRIDGE CONNECTING";
-        byId("previewNote").textContent = state.mode === "backtest"
-          ? `${state.backtests.length} backtest хадгалагдсан · P/L нь арилжааны мөнгөн дүн биш, үнийн нэгжийн зөрүү.`
-          : state.mode === "live"
-            ? "VPS bridge-ээс live өгөгдөл авч байна."
-            : demoMode
-              ? "DEMO харагдац. VPS bridge холбогдсоны дараа backtest signal орж ирнэ."
-              : "VPS bridge холбогдоход backtest signal картууд энд гарна.";
+        byId("modeTag").textContent = state.mode === "live"
+          ? "MACD · LIVE"
+          : state.mode === "offline" ? "BRIDGE OFFLINE" : "BRIDGE CONNECTING";
+        byId("previewNote").textContent = state.mode === "live"
+          ? "MACD zero-cross: ml2r < 0 → ml1r > 0 бол LONG; ml2r > 0 → ml1r < 0 бол SHORT. Эсрэг cross нээлттэй картыг хаана. Энэ нь сигналын карт болохоос MT5 дээр арилжаа нээхгүй."
+          : "MT5 bridge-ээс MACD өгөгдөл хүлээж байна.";
         byId("kpiRealized").textContent = formatPnl(realized);
         byId("kpiFloating").textContent = formatPnl(floating);
-        byId("backtestDetails").hidden = state.backtests.length === 0;
-        byId("backtestPayload").textContent = state.backtests.length
-          ? JSON.stringify(state.backtests, null, 2) : "";
-
         for (const button of document.querySelectorAll("[data-filter]")) {
           const count = button.dataset.filter === "ALL"
             ? selected.length
@@ -861,7 +757,6 @@
       function normalizeSignal(signal) {
         const result = {
           id: String(signal?.id ?? ""),
-          backtestId: String(signal?.backtestId ?? ""),
           signalType: String(signal?.signalType || ""),
           symbol: String(signal?.symbol || state.selectedSymbol).toUpperCase(),
           direction: String(signal?.direction || "").toUpperCase(),
@@ -887,78 +782,128 @@
         return result;
       }
 
+      function restoreSignalState() {
+        try {
+          const stored = localStorage.getItem(signalStorageKey);
+          if (!stored) return;
+          const parsed = JSON.parse(stored);
+          if (!parsed || !Array.isArray(parsed.signals)) {
+            throw new Error("Stored signal history has an invalid format.");
+          }
+          state.signals = parsed.signals.map(normalizeSignal).slice(0, 500);
+          state.lastMacdPairs = parsed.lastMacdPairs &&
+            typeof parsed.lastMacdPairs === "object" &&
+            !Array.isArray(parsed.lastMacdPairs)
+            ? parsed.lastMacdPairs : {};
+        } catch (error) {
+          console.error("Could not restore MACD signal history:", error);
+          state.signals = [];
+          state.lastMacdPairs = {};
+        }
+      }
+
+      function persistSignalState() {
+        try {
+          localStorage.setItem(signalStorageKey, JSON.stringify({
+            signals: state.signals.slice(0, 500),
+            lastMacdPairs: state.lastMacdPairs,
+          }));
+        } catch (error) {
+          console.error("Could not save MACD signal history:", error);
+          state.connection = "Сигналын түүх хадгалж чадсангүй";
+        }
+      }
+
+      function processMacdSignal(macd) {
+        const ml1 = numberOrNull(macd?.ml1r);
+        const ml2 = numberOrNull(macd?.ml2r);
+        if (ml1 === null || ml2 === null) return;
+
+        const pairKey = `${ml1}|${ml2}`;
+        if (state.lastMacdPairs[state.selectedSymbol] === pairKey) return;
+
+        const direction = ml1 > 0 && ml2 < 0
+          ? "LONG"
+          : ml1 < 0 && ml2 > 0 ? "SHORT" : null;
+        if (!direction) {
+          state.lastMacdPairs[state.selectedSymbol] = pairKey;
+          persistSignalState();
+          return;
+        }
+
+        const entryPrice = currentQuote().close;
+        if (!(entryPrice > 0)) {
+          state.connection = `${state.selectedSymbol} · MACD cross илэрсэн, үнэ хүлээж байна`;
+          return;
+        }
+
+        const now = Date.now();
+        const openSignals = state.signals.filter((signal) =>
+          signal.symbol === state.selectedSymbol && signal.status === "OPEN"
+        );
+        if (openSignals.some((signal) => signal.direction === direction)) {
+          state.lastMacdPairs[state.selectedSymbol] = pairKey;
+          persistSignalState();
+          return;
+        }
+
+        for (const signal of openSignals) {
+          signal.status = "CLOSED";
+          signal.closedAt = now;
+          signal.closePrice = entryPrice;
+          signal.pnl = signal.direction === "LONG"
+            ? entryPrice - signal.entryPrice
+            : signal.entryPrice - entryPrice;
+          signal.pnlType = "realized";
+          signal.exitReason = `Эсрэг MACD ${direction} cross`;
+        }
+
+        state.signals.unshift({
+          id: `MACD-${state.selectedSymbol}-${now}`,
+          signalType: "macd_zero_cross",
+          symbol: state.selectedSymbol,
+          direction,
+          status: "OPEN",
+          openedAt: now,
+          closedAt: null,
+          entryPrice,
+          closePrice: null,
+          interval: "M1",
+          pnl: null,
+          pnlType: "unrealized",
+          entryReason: `ml2r ${ml2} → ml1r ${ml1}`,
+          exitReason: "",
+        });
+        state.signals = state.signals.slice(0, 500);
+        state.lastMacdPairs[state.selectedSymbol] = pairKey;
+        persistSignalState();
+      }
+
       function receive(message) {
         if (!message || typeof message !== "object") return;
+        if (message.symbol &&
+          String(message.symbol).toUpperCase() !== state.selectedSymbol) return;
         if (message.type === "error") {
+          state.mode = "offline";
           state.connection = `Bridge алдаа: ${message.error || "unknown"}`;
         } else if (message.type === "snapshot") {
-          if (!Array.isArray(message.signals)) throw new Error("snapshot.signals must be an array");
-          state.signals = message.signals.map(normalizeSignal);
-          state.mt5ServerOffsetMinutes = numberOrNull(
-            message.mt5_server_offset_minutes,
-          );
-          state.candle = Array.isArray(message.candle) ? message.candle : null;
-          state.quoteStatus = state.candle?.length > 7
-            && numberOrNull(state.candle[6]) !== null
-            && numberOrNull(state.candle[7]) !== null
-            ? "live" : "waiting";
-          state.backtests = Array.isArray(message.backtests)
-            ? message.backtests
-            : message.backtest ? [message.backtest] : [];
-          state.backtest = message.backtest || state.backtests.at(-1) || null;
-          if (Array.isArray(message.symbols)) setSymbols(message.symbols);
-          if (state.backtest?.symbol && !state.hasUserSelectedSymbol) {
-            state.selectedSymbol = String(state.backtest.symbol).toUpperCase();
-            search.value = state.selectedSymbol;
+          if (!message.indicators?.macd) {
+            throw new Error("snapshot.indicators.macd must be present");
           }
-          state.live = true;
-          state.mode = message.source === "python_pyqt6_backtest"
-            ? "backtest" : "live";
-          state.connection = `${state.selectedSymbol} · түүх ачааллаа`;
+          state.latestIndicators = message.indicators;
+          state.candle = Array.isArray(message.candle) ? message.candle : null;
+          processMacdSignal(state.latestIndicators.macd);
+          if (Array.isArray(message.symbols)) setSymbols(message.symbols);
+          state.mode = "live";
+          state.connection = `${state.selectedSymbol} · MACD snapshot авлаа`;
         } else if (message.type === "candle") {
           if (Array.isArray(message.candle)) state.candle = message.candle;
-          if ("mt5_server_offset_minutes" in message) {
-            state.mt5ServerOffsetMinutes = numberOrNull(
-              message.mt5_server_offset_minutes,
-            );
+          if (message.indicators?.macd) {
+            state.latestIndicators = message.indicators;
+            processMacdSignal(state.latestIndicators.macd);
           }
-          if (message.source === "mt5_live_quote") state.quoteStatus = "live";
-          const event = message.signal_event;
-          if (event) {
-            if (!Array.isArray(event.entries) || !Array.isArray(event.exits)) {
-              throw new Error("signal_event.entries/exits must be arrays");
-            }
-            for (const exit of event.exits) {
-              const signal = state.signals.find((item) => item.id === String(exit.id));
-              if (!signal || signal.status !== "OPEN") continue;
-              signal.status = "CLOSED";
-              signal.closedAt = numberOrNull(exit.closedAt);
-              signal.closePrice = numberOrNull(exit.closePrice);
-              signal.pnl = numberOrNull(exit.pnl) ?? (
-                signal.direction === "LONG"
-                  ? signal.closePrice - signal.entryPrice
-                  : signal.entryPrice - signal.closePrice
-              );
-              signal.pnlType = "realized";
-              signal.exitReason = String(exit.exitReason || "");
-            }
-            for (const entry of event.entries) {
-              const signal = normalizeSignal(entry);
-              if (!state.signals.some((item) => item.id === signal.id)) {
-                state.signals.push(signal);
-              }
-            }
-          }
-          state.live = true;
           state.mode = "live";
-          state.connection = `${state.selectedSymbol} · LIVE`;
-        } else if (message.type === "quote_status") {
-          state.quoteStatus = String(message.state || "offline");
-          state.connection = message.state === "offline"
-            ? `${message.symbol || state.selectedSymbol} · MT5 quote offline`
-            : message.state === "stale"
-              ? `${message.symbol || state.selectedSymbol} · MT5 quote stale`
-              : `${message.symbol || state.selectedSymbol} · MT5 LIVE`;
+          state.connection = `${state.selectedSymbol} · MT5 LIVE · M1`;
         }
         render();
       }
@@ -975,13 +920,13 @@
 
       function connectBridge() {
         closeBridge();
-        state.live = false;
-        if (state.backtests.length) state.mode = "backtest";
-        else state.mode = demoMode ? "demo" : "connecting";
+        state.mode = "connecting";
         state.candle = null;
+        state.latestIndicators = null;
         const bridgeUrl = configuredUrl.trim();
         if (!bridgeUrl) {
-          state.connection = "DEMO · bridge холбогдоогүй";
+          state.mode = "offline";
+          state.connection = "Indicator bridge URL тохируулаагүй";
           render();
           return;
         }
@@ -989,8 +934,7 @@
           const url = new URL(bridgeUrl);
           url.searchParams.set("market", "forex");
           url.searchParams.set("symbol", state.selectedSymbol);
-          url.searchParams.set("interval", "M1");
-          url.searchParams.set("mode", "signals");
+          url.searchParams.set("interval", "1m");
           const socket = new WebSocket(url.toString());
           state.socket = socket;
           state.connection = `${state.selectedSymbol} · холбогдож байна...`;
@@ -1000,6 +944,7 @@
             render();
           };
           socket.onmessage = (event) => {
+            if (state.socket !== socket) return;
             try {
               receive(JSON.parse(event.data));
             } catch (error) {
@@ -1016,7 +961,7 @@
             state.socket = null;
             const delay = state.reconnectDelay;
             state.reconnectDelay = Math.min(delay * 2, 30000);
-            if (!state.backtests.length && !demoMode) state.mode = "offline";
+            state.mode = "offline";
             state.connection = `Холболт тасарлаа · ${Math.ceil(delay / 1000)} сек дараа дахин оролдоно`;
             render();
             state.reconnectTimer = setTimeout(connectBridge, delay);
@@ -1031,15 +976,10 @@
       function chooseSymbol(rawSymbol) {
         const symbol = String(rawSymbol || "").trim().toUpperCase();
         if (!symbol || symbol === state.selectedSymbol) return;
-        state.hasUserSelectedSymbol = true;
         state.selectedSymbol = symbol;
         search.value = symbol;
-        if (state.symbols.some((item) => item.symbol.toUpperCase() === symbol)) {
-          state.signals = state.signals.filter((item) => item.symbol.toUpperCase() === symbol);
-          if (demoMode) state.signals = demoSignals.filter((item) => item.symbol === symbol);
-        } else if (demoMode) {
-          state.signals = [];
-        }
+        state.statusFilter = "ALL";
+        state.directionFilter = "ALL";
         connectBridge();
       }
 
@@ -1104,18 +1044,14 @@
       lotInput.addEventListener("input", render);
       byId("timeZoneToggle").addEventListener("click", (event) => {
          state.timeZone = state.timeZone === "Asia/Ulaanbaatar"
-           ? "MT5" : state.timeZone === "MT5" ? "UTC" : "Asia/Ulaanbaatar";
+           ? "UTC" : "Asia/Ulaanbaatar";
          render();
       });
       byId("refreshTickersBtn").addEventListener("click", () => {
         if (typeof window.CARD_SIGNAL_REFRESH_SYMBOLS === "function") {
           window.CARD_SIGNAL_REFRESH_SYMBOLS(window.cardUi);
-        } else if (!demoMode) {
-          refreshTickers();
         } else {
-          setSymbols(demoSymbols);
-          state.connection = "DEMO ticker жагсаалт шинэчлэгдлээ";
-          render();
+          refreshTickers();
         }
       });
 
@@ -1133,8 +1069,9 @@
       };
 
       renderSymbols();
+      restoreSignalState();
       render();
-      if (!demoMode) refreshTickers();
+      refreshTickers();
       connectBridge();
       window.setInterval(renderQuote, 1000);
     })();
