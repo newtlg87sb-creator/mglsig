@@ -147,6 +147,24 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   assert.equal(saved.signals[0].direction, 'SHORT');
   assert.equal(saved.signals[1].status, 'CLOSED');
 
+  for (let index = 0; index < 101; index += 1) {
+    const long = index % 2 === 0;
+    const magnitude = index + 1;
+    window.cardUi.receive({
+      type: 'snapshot',
+      indicators: {
+        macd: {
+          ml1r: String(long ? magnitude + 0.3 : -magnitude - 0.1),
+          ml2r: String(long ? -magnitude - 0.2 : magnitude + 0.2),
+        },
+        ohlc: { c0r: '100' },
+      },
+    });
+  }
+  cards = getElement('signalsGrid').innerHTML;
+  assert.equal((cards.match(/class="signal-card/g) || []).length, 100);
+  assert.match(cards, /Хамгийн сүүлийн 100-ийг харуулж байна/);
+
   const market = getElement('market');
   market.value = 'forex';
   market.listeners.change();

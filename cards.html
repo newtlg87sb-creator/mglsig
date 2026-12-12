@@ -328,6 +328,14 @@
       font-size: 13px;
     }
 
+    .history-limit-note {
+      grid-column: 1 / -1;
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+
     .signal-card.long { border-top: 2px solid #a9dfc5; }
     .signal-card.short { border-top: 2px solid #edb5bb; }
 
@@ -549,6 +557,7 @@
       const grid = byId("signalsGrid");
       const lotInput = byId("lotSize");
       const signalStorageKey = "mglsignal.cards.macd-signals.v1";
+      const MAX_DISPLAYED_CARDS = 100;
       const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
         || window.CARD_SIGNAL_BRIDGE_URL
         || "";
@@ -797,8 +806,12 @@
           return (rightTime ?? 0) - (leftTime ?? 0)
             || right.id.localeCompare(left.id);
         });
+        const displayed = ordered.slice(0, MAX_DISPLAYED_CARDS);
         grid.innerHTML = ordered.length
-          ? ordered.map(renderCard).join("")
+          ? displayed.map(renderCard).join("") +
+            (ordered.length > MAX_DISPLAYED_CARDS
+              ? `<p class="history-limit-note" role="status">Энэ шүүлтүүрт ${ordered.length} сигнал байна. Хамгийн сүүлийн ${MAX_DISPLAYED_CARDS}-ийг харуулж байна.</p>`
+              : "")
           : '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>';
       }
 
