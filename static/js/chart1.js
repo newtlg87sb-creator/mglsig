@@ -3,6 +3,7 @@
 
     const HISTORY_LIMIT = 10_000;    const REST_POLL_MS = 1000;
     const REST_RETRY_MS = 5000;
+    const FOREX_REST_POLL_MS = 5000;
     const INDICATOR_RECALC_MS = 1000;
     const REST_PAGE_LIMIT = 1000;
     const MIN_VISIBLE = 20;
@@ -275,6 +276,10 @@
     }
 
     function endpoint(market, symbol, interval, limit, endTime) {
+        if (market === "forex") {
+            const params = new URLSearchParams({ market, symbol, interval });
+            return `/api/candles?${params}`;
+        }
         const base = market === "futures"
             ? "https://fapi.binance.com/fapi/v1/klines"
             : "https://api.binance.com/api/v3/klines";
@@ -289,22 +294,32 @@
         return `${base}?${params}`;
     }
 
+    async function fetchRestCandles(market, symbol, interval, limit, endTime, signal) {
+        const response = await fetch(
+            endpoint(market, symbol, interval, limit, endTime),
+            { cache: "no-store", signal }
+        );
+        const payload = await response.json();
+        if (!response.ok) {
+            throw new Error(payload?.error || payload?.msg ||
+                `Өгөгдлийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
+        }
+        return parseCandles(market === "forex" ? payload?.candles : payload);
+    }
+
     async function fetchRestHistory(market, symbol, interval, signal) {
+        if (market === "forex") {
+            const candles = await fetchRestCandles(market, symbol, interval, null, null, signal);
+            return candles.slice(-HISTORY_LIMIT);
+        }
+
         const pages = [];
         let endTime = null;
         let fetched = 0;
 
         while (fetched < HISTORY_LIMIT) {
             const limit = Math.min(REST_PAGE_LIMIT, HISTORY_LIMIT - fetched);
-            const response = await fetch(
-                endpoint(market, symbol, interval, limit, endTime),
-                { cache: "no-store", signal }
-            );
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
-            }
-            const rows = parseCandles(payload);
+            const rows = await fetchRestCandles(market, symbol, interval, limit, endTime, signal);
             if (!rows.length) break;
 
             pages.push(rows);
@@ -425,16 +440,13 @@
         restController = controller;
 
         try {
-            const response = await fetch(
-                endpoint(state.market, state.symbol, state.interval, 2, null),
-                { cache: "no-store", signal: controller.signal }
+            const candles = await fetchRestCandles(
+                state.market, state.symbol, state.interval, 2, null, controller.signal
             );
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
-            }
             if (requestId !== state.requestId || restController !== controller) return;
-            const changed = applyLiveCandles(parseCandles(payload));
+            const changed = applyLiveCandles(
+                state.market === "forex" ? candles.slice(-2) : candles
+            );
             if (!changed && activeSource === "rest") {
                 setStatus(
                     `${state.symbol} · ${state.market} · ${state.interval} · REST live`,
@@ -452,6 +464,10 @@
         }
     }
 
+    function restPollInterval() {
+        return state.market === "forex" ? FOREX_REST_POLL_MS : REST_POLL_MS;
+    }
+
     function scheduleRestPoll(requestId, delay) {
         if (restTimer !== null) window.clearTimeout(restTimer);
         restTimer = window.setTimeout(async () => {
@@ -460,7 +476,7 @@
             if (state.candles.length) {
                 await pollRestLatest(requestId);
                 if (requestId === state.requestId && activeSource === "rest") {
-                    scheduleRestPoll(requestId, REST_POLL_MS);
+                    scheduleRestPoll(requestId, restPollInterval());
                 }
             } else {
                 await startRestFeed(requestId, "REST түүхийг дахин ачаалж байна...");
@@ -512,7 +528,7 @@
                 "live"
             );
         }
-        scheduleRestPoll(requestId, state.candles.length ? REST_POLL_MS : REST_RETRY_MS);
+        scheduleRestPoll(requestId, state.candles.length ? restPollInterval() : REST_RETRY_MS);
     }
 
     function scheduleWebSocketReconnect(requestId) {
@@ -633,7 +649,7 @@
 
     function loadHistory(resetView = true) {
         const symbol = symbolInput.value.trim().toUpperCase();
-        if (!/^[A-Z0-9]{2,20}$/.test(symbol)) {
+        if (!/^[A-Z0-9._-]{2,30}$/.test(symbol)) {
             setStatus("Арилжааны хослолын нэр буруу байна.", "error");
             symbolInput?.focus?.();
             return;

@@ -9,6 +9,7 @@
     const cache = new Map();
     let requestId = 0;
     let controller = null;
+    let selectedMarket = window.ChartControls?.market?.value || "spot";
 
     function normalize() {
         return input.value.trim().toUpperCase();
@@ -40,23 +41,37 @@
         controller = new AbortController();
         if (status) status.textContent = "Хослолын жагсаалт...";
 
-        const url = selectedMarket === "futures"
-            ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
-            : "https://api.binance.com/api/v3/exchangeInfo";
+        const isForex = selectedMarket === "forex";
+        const localPreview = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+        const url = isForex
+            ? localPreview
+                ? "http://52.65.20.207:5601/api/symbols"
+                : "/mt5-api/api/symbols"
+            : selectedMarket === "futures"
+                ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
+                : "https://api.binance.com/api/v3/exchangeInfo";
 
         try {
-            const response = await fetch(url, { cache: "force-cache", signal: controller.signal });
+            const response = await fetch(url, {
+                cache: isForex ? "no-store" : "force-cache",
+                signal: controller.signal
+            });
             const data = await response.json();
             if (!response.ok) {
-                throw new Error(data?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
+                throw new Error(data?.detail || data?.msg ||
+                    `Ticker хүсэлт амжилтгүй (HTTP ${response.status}).`);
             }
             if (!Array.isArray(data.symbols)) throw new Error("Биржийн хослолын жагсаалт буруу байна.");
 
-            const symbols = data.symbols
-                .filter(item => item.status === "TRADING" && item.quoteAsset === "USDT" &&
-                    (selectedMarket !== "futures" || item.contractType === "PERPETUAL"))
-                .map(item => item.symbol)
-                .sort();
+            const symbols = isForex
+                ? data.symbols.map(item => typeof item === "string" ? item : item.symbol)
+                    .filter(symbol => typeof symbol === "string" && symbol.length > 0)
+                    .sort()
+                : data.symbols
+                    .filter(item => item.status === "TRADING" && item.quoteAsset === "USDT" &&
+                        (selectedMarket !== "futures" || item.contractType === "PERPETUAL"))
+                    .map(item => item.symbol)
+                    .sort();
             if (!symbols.length) throw new Error("Арилжааны хослолын жагсаалт хоосон байна.");
             if (currentRequest !== requestId) return;
 
@@ -101,6 +116,15 @@
     });
 
     window.addEventListener("chart:market-change", event => {
-        load(event.detail.market);
+        const market = event.detail.market;
+        if (market !== selectedMarket) {
+            if (market === "forex") {
+                input.value = "GOLD";
+            } else if (selectedMarket === "forex") {
+                input.value = "BTCUSDT";
+            }
+            selectedMarket = market;
+        }
+        load(market);
     });
 })();
