@@ -16,9 +16,12 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
       this.value = '';
       this.textContent = '';
       this.innerHTML = '';
+      this.listeners = {};
     }
 
-    addEventListener() {}
+    addEventListener(name, callback) {
+      this.listeners[name] = callback;
+    }
     replaceChildren() {}
     append() {}
     blur() {}
@@ -30,16 +33,21 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
   };
-  getElement('pairSearch').value = 'GOLD';
+  getElement('market').value = 'spot';
+  getElement('pairSearch').value = 'BTCUSDT';
+  getElement('interval').value = '1m';
   getElement('lotSize').value = '0.01';
 
   const filters = ['ALL', 'OPEN', 'CLOSED'].map((filter) => new Element({ filter }));
   const directions = ['ALL', 'LONG', 'SHORT'].map((dir) => new Element({ dir }));
   const storage = new Map();
   class WebSocket {
+    static instances = [];
+
     constructor(url) {
       this.url = url;
       this.readyState = 0;
+      WebSocket.instances.push(this);
     }
     close() {
       this.readyState = 3;
@@ -52,6 +60,9 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   };
   const document = {
     getElementById: getElement,
+    createElement() {
+      return new Element();
+    },
     querySelector(selector) {
       return selector === 'meta[name="signal-bridge-url"]'
         ? { content: 'wss://ws.mglsignal.com/ws/indicators' }
@@ -93,8 +104,12 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
     },
     clearTimeout() {},
     localStorage,
-    async fetch() {
-      return { ok: true, json: async () => ({ symbols: ['GOLD'] }) };
+    async fetch(url) {
+      const symbols = String(url).includes('api.binance.com')
+        || String(url).includes('fapi.binance.com')
+        ? [{ status: 'TRADING', quoteAsset: 'USDT', contractType: 'PERPETUAL', symbol: 'BTCUSDT' }]
+        : ['GOLD'];
+      return { ok: true, json: async () => ({ symbols }) };
     },
   });
 
@@ -131,4 +146,20 @@ test('cards opens on MACD zero crosses, closes on reversal, and avoids duplicate
   const saved = JSON.parse(storage.get('mglsignal.cards.macd-signals.v1'));
   assert.equal(saved.signals[0].direction, 'SHORT');
   assert.equal(saved.signals[1].status, 'CLOSED');
+
+  const market = getElement('market');
+  market.value = 'forex';
+  market.listeners.change();
+  let streamUrl = new URL(WebSocket.instances.at(-1).url);
+  assert.equal(streamUrl.searchParams.get('market'), 'forex');
+  assert.equal(streamUrl.searchParams.get('symbol'), 'GOLD');
+  assert.equal(streamUrl.searchParams.get('interval'), '1m');
+
+  const interval = getElement('interval');
+  interval.value = '15m';
+  interval.listeners.change();
+  streamUrl = new URL(WebSocket.instances.at(-1).url);
+  assert.equal(streamUrl.searchParams.get('market'), 'forex');
+  assert.equal(streamUrl.searchParams.get('symbol'), 'GOLD');
+  assert.equal(streamUrl.searchParams.get('interval'), '15m');
 });

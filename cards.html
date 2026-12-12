@@ -192,6 +192,30 @@
       font: 12px Consolas, monospace;
     }
 
+    .market-control {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 0 8px 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .market-control select {
+      max-width: 130px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: 12px Consolas, monospace;
+    }
+
     .lot-control {
       display: flex;
       align-items: center;
@@ -431,7 +455,7 @@
       <article class="kpi-card">
         <div class="kpi-label">Сүүлийн сигналууд <span>OPEN · CLOSED</span></div>
         <div class="kpi-value" id="kpiTotal">0</div>
-        <div class="kpi-sub" id="kpiSelectedTicker">GOLD · CONNECTING</div>
+        <div class="kpi-sub" id="kpiSelectedTicker">BTCUSDT · CONNECTING</div>
       </article>
       <article class="kpi-card">
         <div class="kpi-label">Нээлттэй <span class="amber">●</span></div>
@@ -457,6 +481,13 @@
 
     <section class="toolbar" aria-label="Signal controls">
       <div class="filters">
+        <label class="market-control" for="market">Market
+          <select id="market" aria-label="Зах зээл">
+            <option value="spot" selected>Spot</option>
+            <option value="futures">Futures</option>
+            <option value="forex">Forex (MT5)</option>
+          </select>
+        </label>
         <div class="segmented" aria-label="Төлөв">
           <button class="active" type="button" data-filter="ALL">Бүгд (0)</button>
           <button type="button" data-filter="OPEN">OPEN</button>
@@ -467,8 +498,26 @@
           <button type="button" data-dir="LONG">LONG</button>
           <button type="button" data-dir="SHORT">SHORT</button>
         </div>
-        <input class="search" id="pairSearch" type="search" value="GOLD" list="tickerList" aria-label="Ticker сонгох">
+        <input class="search" id="pairSearch" type="search" value="BTCUSDT" maxlength="30" autocomplete="off" spellcheck="false" list="tickerList" aria-label="Ticker сонгох">
         <datalist id="tickerList"></datalist>
+        <label class="market-control" for="interval">Timeframe
+          <select id="interval" aria-label="Хугацаа">
+            <option value="1m" selected>1m</option>
+            <option value="3m">3m</option>
+            <option value="5m">5m</option>
+            <option value="15m">15m</option>
+            <option value="30m">30m</option>
+            <option value="1h">1h</option>
+            <option value="2h">2h</option>
+            <option value="4h">4h</option>
+            <option value="6h">6h</option>
+            <option value="12h">12h</option>
+            <option value="1d">1d</option>
+            <option value="1w">1w</option>
+            <option value="1M">1M</option>
+          </select>
+        </label>
+        <span class="stream-status" id="symbols-status" aria-live="polite"></span>
         <label class="lot-control" for="lotSize">Lot
           <input id="lotSize" type="number" min="0.01" step="0.01" value="0.01" aria-label="Lot хэмжээ">
         </label>
@@ -477,7 +526,7 @@
 
       <div class="actions">
         <div class="quote" aria-label="Live quote">
-          <div class="quote-heading"><span class="live-dot"></span><span id="livePriceSymbol">GOLD</span><span id="livePriceSource">WAIT</span></div>
+          <div class="quote-heading"><span class="live-dot"></span><span id="livePriceSymbol">BTCUSDT</span><span id="livePriceSource">WAIT</span></div>
           <strong class="quote-price" id="livePrice">--</strong>
           <div class="quote-sides"><span>CLOSE <b id="liveClose">--</b></span></div>
           <span class="quote-time" id="livePriceTime">Үнэ хүлээж байна</span>
@@ -487,13 +536,15 @@
       </div>
     </section>
 
-    <p class="preview-note" id="previewNote">MT5-ийн live MACD тэг огтлолын сигнал хүлээж байна.</p>
+    <p class="preview-note" id="previewNote">Сонгосон зах зээлийн live MACD тэг огтлолын сигнал хүлээж байна.</p>
     <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
   </main>
   <script>
     (() => {
       const byId = (id) => document.getElementById(id);
+      const marketInput = byId("market");
       const search = byId("pairSearch");
+      const intervalInput = byId("interval");
       const symbolsList = byId("tickerList");
       const grid = byId("signalsGrid");
       const lotInput = byId("lotSize");
@@ -503,7 +554,9 @@
         || "";
       const state = {
         symbols: [],
-        selectedSymbol: "GOLD",
+        market: marketInput.value,
+        selectedSymbol: search.value,
+        interval: intervalInput.value,
         signals: [],
         lastMacdPairs: {},
         latestIndicators: null,
@@ -511,7 +564,7 @@
         statusFilter: "ALL",
         directionFilter: "ALL",
         timeZone: "Asia/Ulaanbaatar",
-        connection: "MT5 bridge холбогдоогүй",
+        connection: "Market bridge холбогдоогүй",
         socket: null,
         reconnectTimer: null,
         reconnectDelay: 1000,
@@ -676,7 +729,8 @@
         const quote = currentQuote();
         byId("livePriceSymbol").textContent = state.selectedSymbol || "--";
         byId("livePriceSource").textContent = quote.close !== null && state.mode === "live"
-          ? "MT5 LIVE" : state.mode === "offline" ? "OFFLINE" : "WAIT";
+          ? `${state.market.toUpperCase()} LIVE`
+          : state.mode === "offline" ? "OFFLINE" : "WAIT";
         byId("livePrice").textContent = formatPrice(quote.close);
         byId("liveClose").textContent = formatPrice(quote.close);
         byId("livePriceTime").textContent = quote.time
@@ -689,6 +743,8 @@
       function render() {
         const selected = state.signals.filter((signal) =>
           signal.symbol.toUpperCase() === state.selectedSymbol
+          && signal.market === state.market
+          && signal.interval === state.interval
         );
         const open = selected.filter((signal) => signal.status === "OPEN");
         const closed = selected.filter((signal) => signal.status === "CLOSED");
@@ -706,14 +762,15 @@
         byId("kpiOpen").textContent = String(open.length);
         byId("kpiClosed").textContent = String(closed.length);
         byId("timeZoneToggle").textContent = timeZoneLabel();
-        byId("kpiSelectedTicker").textContent = `${state.selectedSymbol} · ${state.mode.toUpperCase()}`;
+        byId("kpiSelectedTicker").textContent =
+          `${state.selectedSymbol} · ${state.market.toUpperCase()} ${state.interval} · ${state.mode.toUpperCase()}`;
         byId("signalStreamStatus").textContent = state.connection;
         byId("modeTag").textContent = state.mode === "live"
           ? "MACD · LIVE"
           : state.mode === "offline" ? "BRIDGE OFFLINE" : "BRIDGE CONNECTING";
         byId("previewNote").textContent = state.mode === "live"
-          ? "MACD zero-cross: ml2r < 0 → ml1r > 0 бол LONG; ml2r > 0 → ml1r < 0 бол SHORT. Эсрэг cross нээлттэй картыг хаана. Энэ нь сигналын карт болохоос MT5 дээр арилжаа нээхгүй."
-          : "MT5 bridge-ээс MACD өгөгдөл хүлээж байна.";
+          ? `MACD ${state.market.toUpperCase()} ${state.interval}: ml2r < 0 → ml1r > 0 бол LONG; ml2r > 0 → ml1r < 0 бол SHORT. Эсрэг cross нээлттэй картыг хаана. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
+          : "Market bridge-ээс MACD өгөгдөл хүлээж байна.";
         byId("kpiRealized").textContent = formatPnl(realized);
         byId("kpiFloating").textContent = formatPnl(floating);
         for (const button of document.querySelectorAll("[data-filter]")) {
@@ -755,9 +812,11 @@
       }
 
       function normalizeSignal(signal) {
+        const storedInterval = String(signal?.interval || "1m");
         const result = {
           id: String(signal?.id ?? ""),
           signalType: String(signal?.signalType || ""),
+          market: String(signal?.market || "forex").toLowerCase(),
           symbol: String(signal?.symbol || state.selectedSymbol).toUpperCase(),
           direction: String(signal?.direction || "").toUpperCase(),
           status: String(signal?.status || "").toUpperCase(),
@@ -765,14 +824,15 @@
           closedAt: numberOrNull(signal?.closedAt),
           entryPrice: numberOrNull(signal?.entryPrice),
           closePrice: numberOrNull(signal?.closePrice),
-          interval: String(signal?.interval || "M1").toUpperCase(),
+          interval: storedInterval.toUpperCase() === "M1" ? "1m" : storedInterval,
           pnl: numberOrNull(signal?.pnl),
           pnlType: String(signal?.pnlType || ""),
           returnPercent: numberOrNull(signal?.returnPercent),
           entryReason: String(signal?.entryReason || ""),
           exitReason: String(signal?.exitReason || ""),
         };
-        if (!result.id || !["LONG", "SHORT"].includes(result.direction)
+        if (!result.id || !["spot", "futures", "forex"].includes(result.market)
+          || !["LONG", "SHORT"].includes(result.direction)
           || !["OPEN", "CLOSED"].includes(result.status)
           || result.openedAt === null || result.entryPrice === null
           || (result.status === "CLOSED"
@@ -819,14 +879,15 @@
         const ml2 = numberOrNull(macd?.ml2r);
         if (ml1 === null || ml2 === null) return;
 
+        const signalKey = `${state.market}|${state.selectedSymbol}|${state.interval}`;
         const pairKey = `${ml1}|${ml2}`;
-        if (state.lastMacdPairs[state.selectedSymbol] === pairKey) return;
+        if (state.lastMacdPairs[signalKey] === pairKey) return;
 
         const direction = ml1 > 0 && ml2 < 0
           ? "LONG"
           : ml1 < 0 && ml2 > 0 ? "SHORT" : null;
         if (!direction) {
-          state.lastMacdPairs[state.selectedSymbol] = pairKey;
+          state.lastMacdPairs[signalKey] = pairKey;
           persistSignalState();
           return;
         }
@@ -839,10 +900,11 @@
 
         const now = Date.now();
         const openSignals = state.signals.filter((signal) =>
-          signal.symbol === state.selectedSymbol && signal.status === "OPEN"
+          signal.symbol === state.selectedSymbol && signal.market === state.market
+          && signal.interval === state.interval && signal.status === "OPEN"
         );
         if (openSignals.some((signal) => signal.direction === direction)) {
-          state.lastMacdPairs[state.selectedSymbol] = pairKey;
+          state.lastMacdPairs[signalKey] = pairKey;
           persistSignalState();
           return;
         }
@@ -859,8 +921,9 @@
         }
 
         state.signals.unshift({
-          id: `MACD-${state.selectedSymbol}-${now}`,
+          id: `MACD-${state.market}-${state.selectedSymbol}-${state.interval}-${now}`,
           signalType: "macd_zero_cross",
+          market: state.market,
           symbol: state.selectedSymbol,
           direction,
           status: "OPEN",
@@ -868,14 +931,14 @@
           closedAt: null,
           entryPrice,
           closePrice: null,
-          interval: "M1",
+          interval: state.interval,
           pnl: null,
           pnlType: "unrealized",
           entryReason: `ml2r ${ml2} → ml1r ${ml1}`,
           exitReason: "",
         });
         state.signals = state.signals.slice(0, 500);
-        state.lastMacdPairs[state.selectedSymbol] = pairKey;
+        state.lastMacdPairs[signalKey] = pairKey;
         persistSignalState();
       }
 
@@ -883,6 +946,8 @@
         if (!message || typeof message !== "object") return;
         if (message.symbol &&
           String(message.symbol).toUpperCase() !== state.selectedSymbol) return;
+        if (message.market && message.market !== state.market) return;
+        if (message.interval && message.interval !== state.interval) return;
         if (message.type === "error") {
           state.mode = "offline";
           state.connection = `Bridge алдаа: ${message.error || "unknown"}`;
@@ -895,7 +960,7 @@
           processMacdSignal(state.latestIndicators.macd);
           if (Array.isArray(message.symbols)) setSymbols(message.symbols);
           state.mode = "live";
-          state.connection = `${state.selectedSymbol} · MACD snapshot авлаа`;
+          state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} · ${state.interval} snapshot авлаа`;
         } else if (message.type === "candle") {
           if (Array.isArray(message.candle)) state.candle = message.candle;
           if (message.indicators?.macd) {
@@ -903,7 +968,7 @@
             processMacdSignal(state.latestIndicators.macd);
           }
           state.mode = "live";
-          state.connection = `${state.selectedSymbol} · MT5 LIVE · M1`;
+          state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} LIVE · ${state.interval}`;
         }
         render();
       }
@@ -932,9 +997,9 @@
         }
         try {
           const url = new URL(bridgeUrl);
-          url.searchParams.set("market", "forex");
+          url.searchParams.set("market", state.market);
           url.searchParams.set("symbol", state.selectedSymbol);
-          url.searchParams.set("interval", "1m");
+          url.searchParams.set("interval", state.interval);
           const socket = new WebSocket(url.toString());
           state.socket = socket;
           state.connection = `${state.selectedSymbol} · холбогдож байна...`;
@@ -983,44 +1048,93 @@
         connectBridge();
       }
 
+      let tickerRequestId = 0;
+      let tickerController = null;
+
       async function refreshTickers() {
         const button = byId("refreshTickersBtn");
+        const status = byId("symbols-status");
+        const requestId = ++tickerRequestId;
+        const market = state.market;
+        tickerController?.abort();
+        tickerController = new AbortController();
+        const controller = tickerController;
         button.disabled = true;
-        state.connection = "MT5 ticker жагсаалт татаж байна...";
-        render();
-        const controller = new AbortController();
+        status.textContent = "Ticker жагсаалт татаж байна...";
         const timeout = setTimeout(() => controller.abort(), 45000);
         try {
           const localPreview = ["localhost", "127.0.0.1"].includes(
             window.location.hostname
           );
-          const apiUrl = localPreview
-            ? "http://52.65.20.207:5601/api/symbols"
-            : "/mt5-api/api/symbols";
+          let apiUrl;
+          if (market === "forex") {
+            apiUrl = localPreview
+              ? "http://52.65.20.207:5601/api/symbols"
+              : "/mt5-api/api/symbols";
+          } else {
+            apiUrl = market === "futures"
+              ? "https://fapi.binance.com/fapi/v1/exchangeInfo"
+              : "https://api.binance.com/api/v3/exchangeInfo";
+          }
           const response = await fetch(apiUrl, {
-            cache: "no-store",
+            cache: market === "forex" ? "no-store" : "force-cache",
             signal: controller.signal,
           });
           const payload = await response.json();
           if (!response.ok) {
             throw new Error(
-              payload.detail || `Ticker API HTTP ${response.status}.`
+              payload.detail || payload.msg || `Ticker API HTTP ${response.status}.`
             );
           }
           if (!Array.isArray(payload.symbols)) {
-            throw new Error("MT5 ticker API буруу форматтай хариу өглөө.");
+            throw new Error("Ticker API буруу форматтай хариу өглөө.");
           }
-          setSymbols(payload.symbols);
-          state.connection = `MT5 ticker жагсаалт шинэчлэгдлээ · ${state.symbols.length}`;
+          if (requestId !== tickerRequestId) return;
+          const symbols = market === "forex"
+            ? payload.symbols
+            : payload.symbols
+              .filter((item) => item.status === "TRADING"
+                && item.quoteAsset === "USDT"
+                && (market !== "futures" || item.contractType === "PERPETUAL"))
+              .map((item) => item.symbol)
+              .sort();
+          setSymbols(symbols);
+          status.textContent = `${state.symbols.length.toLocaleString()} хослол`;
         } catch (error) {
-          state.connection = `Ticker татах алдаа: ${error.message || error}`;
+          if (error.name !== "AbortError" && requestId === tickerRequestId) {
+            status.textContent = "Ticker жагсаалт ачаалж чадсангүй";
+            console.error("Could not load market symbols:", error);
+          }
         } finally {
           clearTimeout(timeout);
-          button.disabled = false;
-          render();
+          if (requestId === tickerRequestId) {
+            tickerController = null;
+            button.disabled = false;
+          }
         }
       }
 
+      marketInput.addEventListener("change", () => {
+        const previousMarket = state.market;
+        state.market = marketInput.value;
+        if (state.market === "forex" && previousMarket !== "forex") {
+          state.selectedSymbol = "GOLD";
+        } else if (previousMarket === "forex" && state.market !== "forex") {
+          state.selectedSymbol = "BTCUSDT";
+        }
+        search.value = state.selectedSymbol;
+        state.statusFilter = "ALL";
+        state.directionFilter = "ALL";
+        setSymbols([]);
+        refreshTickers();
+        connectBridge();
+      });
+      intervalInput.addEventListener("change", () => {
+        state.interval = intervalInput.value;
+        state.statusFilter = "ALL";
+        state.directionFilter = "ALL";
+        connectBridge();
+      });
       document.querySelectorAll("[data-filter]").forEach((button) => {
         button.addEventListener("click", () => {
           state.statusFilter = button.dataset.filter;
