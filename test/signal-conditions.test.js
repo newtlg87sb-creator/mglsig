@@ -11,19 +11,31 @@ const context = {};
 runInNewContext(source, context);
 const engine = context.MglSignalConditions;
 
-function rule(conditions, enabled = true, join = 'AND') {
-  return { enabled, join, conditions };
+function rule(conditions, enabled = true) {
+  return {
+    enabled,
+    conditions: conditions.map((condition, index) => ({
+      ...condition,
+      connector: index === 0 ? null : condition.connector || 'AND',
+    })),
+  };
 }
 
 function createConfig() {
   const config = engine.getDefaultConfig();
   config.indicators.rsiPeriod = 2;
-  config.rules.LONG = rule([
-    { field: 'close0', operator: '>', value: 11 },
-    { field: 'volume0', operator: '>=', value: 1 },
+  config.rules.LONG.open = rule([
+    { field: 'ohlc.c0r', operator: '>', value: 11 },
+    { field: 'ohlc.volume0', operator: '>=', value: 1 },
   ]);
-  config.rules.SHORT = rule([
-    { field: 'close0', operator: '<', value: 11 },
+  config.rules.LONG.close = rule([
+    { field: 'ohlc.c0r', operator: '<', value: 11 },
+  ]);
+  config.rules.SHORT.open = rule([
+    { field: 'ohlc.c0r', operator: '<', value: 11 },
+  ]);
+  config.rules.SHORT.close = rule([
+    { field: 'ohlc.c0r', operator: '>', value: 11 },
   ]);
   return config;
 }
@@ -58,17 +70,56 @@ test('validates, saves, and loads the browser signal configuration', () => {
   );
 
   const invalid = createConfig();
-  invalid.rules.LONG.conditions[0].value = '';
+  invalid.rules.LONG.open.conditions[0].value = '';
   assert.throws(() => engine.validateConfig(invalid), /утга тоо байх ёстой/);
+});
+
+test('migrates existing saved rules without restoring opposite-direction auto-close', () => {
+  const legacy = {
+    version: 1,
+    indicators: { macdFast: 12, macdSlow: 26, macdSignal: 9, rsiPeriod: 14 },
+    closeOnOpposite: true,
+    rules: {
+      LONG: {
+        enabled: true,
+        join: 'AND',
+        conditions: [
+          { field: 'macdLine1', operator: '>', value: 0 },
+          { field: 'macdLine2', operator: '<', value: 0 },
+        ],
+      },
+      SHORT: {
+        enabled: true,
+        join: 'AND',
+        conditions: [
+          { field: 'macdLine1', operator: '<', value: 0 },
+          { field: 'macdLine2', operator: '>', value: 0 },
+        ],
+      },
+    },
+  };
+  const values = new Map([[engine.storageKey, JSON.stringify(legacy)]]);
+  const storage = {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+
+  const config = engine.loadConfig(storage);
+  assert.equal(config.version, 2);
+  assert.equal(config.rules.LONG.open.conditions[0].field, 'macd.ml1r');
+  assert.equal(config.rules.LONG.close.enabled, false);
+  assert.equal(JSON.parse(values.get(engine.storageKey)).version, 2);
 });
 
 test('builds and closes signals from AND/OR rule conditions using candle times', () => {
   const config = createConfig();
-  config.rules.LONG.join = 'OR';
-  config.rules.LONG.conditions[1] = {
-    field: 'rsi0',
+  config.rules.LONG.open.conditions[0].operator = '==';
+  config.rules.LONG.open.conditions[0].value = 12;
+  config.rules.LONG.open.conditions[1] = {
+    field: 'rsi.r0r',
     operator: '>=',
     value: 50,
+    connector: 'OR',
   };
   const candles = candlesFromCloses([12, 13, 10, 12, 10]);
   const signals = engine.buildSignals(candles, config, {
@@ -86,14 +137,60 @@ test('builds and closes signals from AND/OR rule conditions using candle times',
   assert.equal(latestOpen.direction, 'SHORT');
 });
 
+test('keeps an open signal when the opposite direction triggers without a close rule', () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = rule([
+    { field: 'ohlc.c0r', operator: '>', value: 99 },
+  ]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([
+    { field: 'ohlc.c0r', operator: '<', value: 99 },
+  ]);
+  config.rules.SHORT.close = rule([], false);
+
+  const signals = engine.buildSignals(candlesFromCloses([100, 98]), config, {
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+  });
+
+  assert.equal(signals.length, 2);
+  assert.ok(signals.every((signal) => signal.status === 'OPEN'));
+});
+
+test('evaluates MACD, RSI, OHLC, boolean, and text data fields', () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = rule([
+    { field: 'symbol', operator: '==', value: 'BTCUSDT' },
+    { field: 'ohlc.o_u', operator: '==', value: true, connector: 'AND' },
+    { field: 'macdPeaks.mpk', operator: '==', value: 0, connector: 'AND' },
+    { field: 'rsi.rls', operator: '==', value: 'None', connector: 'AND' },
+  ]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([], false);
+  config.rules.SHORT.close = rule([], false);
+
+  const candles = candlesFromCloses([10, 11, 12, 13]);
+  const signals = engine.buildSignals(candles, config, {
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+  });
+
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].openedAt, candles[3][0]);
+});
+
 test('calculates RSI with the backend exponential smoothing and warmup', () => {
   const config = engine.getDefaultConfig();
   config.indicators.rsiPeriod = 2;
-  config.rules.LONG = rule([
-    { field: 'rsi0', operator: '<', value: 40 },
+  config.rules.LONG.open = rule([
+    { field: 'rsi.r0r', operator: '<', value: 40 },
   ]);
-  config.rules.SHORT = rule([], false);
-  const candles = candlesFromCloses([10, 11, 10, 12]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([], false);
+  config.rules.SHORT.close = rule([], false);
+  const candles = candlesFromCloses([10, 11, 10, 12, 10, 11, 9]);
   const signals = engine.buildSignals(candles, config, {
     market: 'spot',
     symbol: 'BTCUSDT',
@@ -102,7 +199,29 @@ test('calculates RSI with the backend exponential smoothing and warmup', () => {
 
   assert.equal(signals.length, 1);
   assert.equal(signals[0].direction, 'LONG');
-  assert.equal(signals[0].openedAt, candles[2][0]);
+  assert.equal(signals[0].openedAt, candles[6][0]);
+});
+
+test('makes computed MACD crossover booleans available to rule conditions', () => {
+  const config = engine.getDefaultConfig();
+  config.indicators.macdFast = 1;
+  config.indicators.macdSlow = 2;
+  config.indicators.macdSignal = 2;
+  config.rules.LONG.open = rule([
+    { field: 'macd.mlsuc', operator: '==', value: true },
+  ]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([], false);
+  config.rules.SHORT.close = rule([], false);
+  const candles = candlesFromCloses([10, 11, 10, 12]);
+  const signals = engine.buildSignals(candles, config, {
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+  });
+
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].openedAt, candles[1][0]);
 });
 
 test('restores only the latest 100 signals from long candle history', () => {

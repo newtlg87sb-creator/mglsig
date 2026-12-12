@@ -121,8 +121,24 @@ test('cards restores condition-rule history and refreshes the latest 100 signals
   };
   runInNewContext(engineScript, appContext);
   const config = window.MglSignalConditions.getDefaultConfig();
-  config.rules.LONG.conditions = [{ field: 'close0', operator: '>', value: 99 }];
-  config.rules.SHORT.conditions = [{ field: 'close0', operator: '<', value: 99 }];
+  config.rules.LONG.open.conditions = [
+    { field: 'ohlc.c0r', operator: '>', value: 99, connector: null },
+  ];
+  config.rules.LONG.close = {
+    enabled: true,
+    conditions: [
+      { field: 'ohlc.c0r', operator: '<', value: 99, connector: null },
+    ],
+  };
+  config.rules.SHORT.open.conditions = [
+    { field: 'ohlc.c0r', operator: '<', value: 99, connector: null },
+  ];
+  config.rules.SHORT.close = {
+    enabled: true,
+    conditions: [
+      { field: 'ohlc.c0r', operator: '>', value: 99, connector: null },
+    ],
+  };
   window.MglSignalConditions.saveConfig(config, storageApi);
   runInNewContext(appScript, appContext);
 
@@ -180,10 +196,14 @@ test('cards restores condition-rule history and refreshes the latest 100 signals
   assert.match(firstCard, /Нээгдсэн:<\/span><span class="time-value">20\d{2}-\d{2}-\d{2} \d{2}:\d{2}/);
 
   const updatedConfig = JSON.parse(JSON.stringify(config));
-  updatedConfig.rules.LONG.enabled = false;
-  updatedConfig.rules.LONG.conditions = [];
-  updatedConfig.rules.SHORT.enabled = false;
-  updatedConfig.rules.SHORT.conditions = [];
+  updatedConfig.rules.LONG.open.enabled = false;
+  updatedConfig.rules.LONG.open.conditions = [];
+  updatedConfig.rules.LONG.close.enabled = false;
+  updatedConfig.rules.LONG.close.conditions = [];
+  updatedConfig.rules.SHORT.open.enabled = false;
+  updatedConfig.rules.SHORT.open.conditions = [];
+  updatedConfig.rules.SHORT.close.enabled = false;
+  updatedConfig.rules.SHORT.close.conditions = [];
   window.MglSignalConditions.saveConfig(updatedConfig, storageApi);
   windowListeners.storage({
     key: window.MglSignalConditions.storageKey,
