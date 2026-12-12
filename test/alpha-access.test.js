@@ -48,9 +48,14 @@ test('denies non-Alpha, expired, and missing memberships', async () => {
   assert.deepEqual(await checkAlphaMembership('valid-access-token'), { status: 'denied' });
 });
 
-test('rejects expired Supabase sessions', async () => {
+test('rejects unauthorized Supabase sessions', async () => {
   authStatus = 401;
   assert.deepEqual(await checkAlphaMembership('expired-access-token'), {
+    status: 'unauthenticated'
+  });
+
+  authStatus = 403;
+  assert.deepEqual(await checkAlphaMembership('forbidden-access-token'), {
     status: 'unauthenticated'
   });
 });
