@@ -27,12 +27,11 @@
     return select;
   }
 
-  function makeFieldSelect(value) {
+  function makeFieldSelect(value, type) {
     const select = document.createElement("select");
-    select.dataset.conditionField = "";
     select.setAttribute("aria-label", "Өгөгдлийн талбар");
     const categories = new Map();
-    for (const field of engine.fields) {
+    for (const field of engine.fields.filter((item) => !type || item.type === type)) {
       if (!categories.has(field.category)) {
         const group = document.createElement("optgroup");
         group.label = field.category;
@@ -50,10 +49,12 @@
 
   function makeValueControl(field, value) {
     if (field.type === "boolean") {
-      return makeSelect([
+      const select = makeSelect([
         { value: "true", label: "true" },
         { value: "false", label: "false" },
       ], value, "Харьцуулах утга");
+      select.dataset.conditionValue = "";
+      return select;
     }
     const input = document.createElement("input");
     input.type = field.type === "number" ? "number" : "text";
@@ -62,6 +63,32 @@
     input.setAttribute("aria-label", "Харьцуулах утга");
     input.dataset.conditionValue = "";
     return input;
+  }
+
+  function defaultRightField(field) {
+    const compatible = engine.fields.filter((item) => item.type === field.type);
+    return compatible.find((item) =>
+      item.category === field.category && item.value !== field.value
+    )?.value || compatible.find((item) => item.value !== field.value)?.value
+      || compatible[0].value;
+  }
+
+  function renderOperand(container, mode, field, condition) {
+    container.replaceChildren();
+    if (mode === "field") {
+      const rightField = engine.fields.some((item) =>
+        item.value === condition.rightField && item.type === field.type
+      ) ? condition.rightField : defaultRightField(field);
+      const select = makeFieldSelect(rightField, field.type);
+      select.dataset.conditionRightField = "";
+      container.append(select);
+      return;
+    }
+
+    const defaultValue = condition.value ?? (
+      field.type === "number" ? 0 : field.type === "boolean" ? false : ""
+    );
+    container.append(makeValueControl(field, defaultValue));
   }
 
   function makeConditionRow(condition, index) {
@@ -93,16 +120,24 @@
     row.append(connector);
 
     const fieldSelect = makeFieldSelect(condition.field);
+    fieldSelect.dataset.conditionField = "";
+    const field = engine.fields.find((item) => item.value === condition.field);
     const operatorSelect = makeSelect(
       engine.operatorsForField(condition.field),
       condition.operator,
       "Харьцуулах оператор",
     );
     operatorSelect.dataset.conditionOperator = "";
-    const valueControl = makeValueControl(
-      engine.fields.find((field) => field.value === condition.field),
-      condition.value,
-    );
+    const modeSelect = makeSelect([
+      { value: "value", label: "Тогтмол утга" },
+      { value: "field", label: "Өөр талбар" },
+    ], condition.valueMode ?? "value", "Баруун талын төрөл");
+    modeSelect.dataset.conditionValueMode = "";
+    const operand = document.createElement("div");
+    operand.className = "condition-operand";
+    operand.dataset.conditionOperand = "";
+    renderOperand(operand, modeSelect.value, field, condition);
+
     fieldSelect.addEventListener("change", () => {
       const selectedField = engine.fields.find((field) => field.value === fieldSelect.value);
       operatorSelect.replaceChildren();
@@ -113,9 +148,13 @@
         operatorSelect.append(option);
       }
       operatorSelect.value = engine.operatorsForField(fieldSelect.value)[0].value;
-      row.replaceChild(makeValueControl(selectedField, ""), row.children[3]);
+      renderOperand(operand, modeSelect.value, selectedField, {});
     });
-    row.append(fieldSelect, operatorSelect, valueControl);
+    modeSelect.addEventListener("change", () => {
+      const selectedField = engine.fields.find((field) => field.value === fieldSelect.value);
+      renderOperand(operand, modeSelect.value, selectedField, {});
+    });
+    row.append(fieldSelect, operatorSelect, modeSelect, operand);
 
     const remove = document.createElement("button");
     remove.type = "button";
@@ -184,17 +223,22 @@
       ).map((row, index) => {
         const field = row.querySelector("[data-condition-field]").value;
         const fieldType = engine.fields.find((item) => item.value === field).type;
-        const rawValue = row.children[3].value;
-        let value = rawValue;
-        if (fieldType === "number") value = rawValue;
-        if (fieldType === "boolean") value = rawValue === "true";
-        return {
+        const valueMode = row.querySelector("[data-condition-value-mode]").value;
+        const condition = {
           field,
           operator: row.querySelector("[data-condition-operator]").value,
-          value,
+          valueMode,
           connector: index === 0
             ? null : row.querySelector("[data-condition-connector]").value,
         };
+        if (valueMode === "field") {
+          condition.rightField = row.querySelector("[data-condition-right-field]").value;
+        } else {
+          const rawValue = row.querySelector("[data-condition-value]").value;
+          condition.value = fieldType === "boolean"
+            ? rawValue === "true" : rawValue;
+        }
+        return condition;
       });
       rules[group.dataset.ruleDirection][group.dataset.ruleAction] = {
         enabled: group.querySelector("[data-enabled]").checked,
@@ -221,6 +265,7 @@
       list.append(makeConditionRow({
         field: "ohlc.c0r",
         operator: ">",
+        valueMode: "value",
         value: 0,
         connector: list.children.length ? "AND" : null,
       }, list.children.length));

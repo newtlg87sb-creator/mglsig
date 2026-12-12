@@ -63,11 +63,12 @@ test('validates, saves, and loads the browser signal configuration', () => {
     },
   };
 
-  engine.saveConfig(config, storage);
+  const savedConfig = engine.saveConfig(config, storage);
   assert.equal(
     JSON.stringify(engine.loadConfig(storage)),
-    JSON.stringify(config),
+    JSON.stringify(savedConfig),
   );
+  assert.equal(savedConfig.rules.LONG.open.conditions[0].valueMode, 'value');
 
   const invalid = createConfig();
   invalid.rules.LONG.open.conditions[0].value = '';
@@ -179,6 +180,40 @@ test('evaluates MACD, RSI, OHLC, boolean, and text data fields', () => {
 
   assert.equal(signals.length, 1);
   assert.equal(signals[0].openedAt, candles[3][0]);
+});
+
+test('compares one numeric data field with another and rejects incompatible field types', () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = rule([
+    {
+      field: 'macd.ml0r',
+      operator: '>',
+      valueMode: 'field',
+      rightField: 'macd.ml1r',
+    },
+  ]);
+  config.rules.LONG.close = rule([], false);
+  config.rules.SHORT.open = rule([], false);
+  config.rules.SHORT.close = rule([], false);
+  const candles = candlesFromCloses([10, 11]);
+  const signals = engine.buildSignals(candles, config, {
+    market: 'spot',
+    symbol: 'BTCUSDT',
+    interval: '1m',
+  });
+
+  assert.equal(signals.length, 1);
+  assert.equal(signals[0].openedAt, candles[1][0]);
+
+  const invalid = createConfig();
+  invalid.rules.LONG.open.conditions[0] = {
+    field: 'macd.ml0r',
+    operator: '>',
+    valueMode: 'field',
+    rightField: 'macd.mlsu',
+    connector: null,
+  };
+  assert.throws(() => engine.validateConfig(invalid), /дэмжигдэхгүй нөхцөл/);
 });
 
 test('calculates RSI with the backend exponential smoothing and warmup', () => {

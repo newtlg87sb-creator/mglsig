@@ -236,13 +236,29 @@
         }
         const conditions = rule.conditions.map((condition, index) => {
           const definition = condition && FIELD_MAP[condition.field];
+          const valueMode = condition?.valueMode ?? "value";
+          const rightDefinition = valueMode === "field"
+            ? FIELD_MAP[condition?.rightField] : null;
           const validOperators = operatorsForField(condition?.field);
           if (!condition || typeof condition !== "object" || !definition ||
+            !["value", "field"].includes(valueMode) ||
+            (valueMode === "field" &&
+              (!rightDefinition || rightDefinition.type !== definition.type)) ||
             !validOperators.some((operator) => operator.value === condition.operator) ||
             (index === 0 && condition.connector !== null &&
               condition.connector !== undefined) ||
             (index > 0 && !["AND", "OR"].includes(condition.connector))) {
             throw new Error(`${direction} ${action} дүрэмд дэмжигдэхгүй нөхцөл байна.`);
+          }
+
+          if (valueMode === "field") {
+            return {
+              field: condition.field,
+              operator: condition.operator,
+              valueMode,
+              rightField: condition.rightField,
+              connector: index === 0 ? null : condition.connector,
+            };
           }
 
           let value;
@@ -270,6 +286,7 @@
           return {
             field: condition.field,
             operator: condition.operator,
+            valueMode,
             value,
             connector: index === 0 ? null : condition.connector,
           };
@@ -598,7 +615,8 @@
   }
 
   function compare(left, operator, right) {
-    if (left === null || left === undefined) return false;
+    if (left === null || left === undefined ||
+      right === null || right === undefined) return false;
     switch (operator) {
       case ">": return left > right;
       case ">=": return left >= right;
@@ -612,9 +630,11 @@
 
   function matchesRule(rule, row) {
     if (!rule.enabled || rule.conditions.length === 0) return false;
-    const results = rule.conditions.map((condition) =>
-      compare(row[condition.field], condition.operator, condition.value)
-    );
+    const results = rule.conditions.map((condition) => {
+      const right = condition.valueMode === "field"
+        ? row[condition.rightField] : condition.value;
+      return compare(row[condition.field], condition.operator, right);
+    });
     let anyGroupMatches = false;
     let currentAndGroup = results[0];
     for (let index = 1; index < results.length; index += 1) {

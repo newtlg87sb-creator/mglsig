@@ -53,7 +53,10 @@
     .rule-header { margin-bottom: 12px; }
     .enabled-control { display: flex; align-items: center; gap: 7px; }
     .condition-list { display: grid; gap: 8px; }
-    .condition-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) 68px minmax(80px, .7fr) 36px; gap: 7px; }
+    .condition-row { display: grid; grid-template-columns: 48px minmax(86px, 1.3fr) 50px 80px minmax(68px, 1fr) 32px; gap: 4px; }
+    .condition-row select, .condition-row input { min-width: 0; }
+    .condition-row input[type="text"] { width: 100%; min-height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 9px; color: #17243a; }
+    .condition-operand { min-width: 0; }
     .condition-row button { min-height: 36px; }
     button {
       min-height: 36px;
@@ -79,8 +82,9 @@
       .rule-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
-      .condition-row { grid-template-columns: 52px minmax(0, 1fr) 52px 72px 32px; gap: 4px; }
+      .condition-row { grid-template-columns: 32px minmax(42px, 1fr) 34px 62px minmax(45px, .9fr) 26px; gap: 2px; }
       .condition-row select, .condition-row input { padding-left: 4px; padding-right: 4px; font-size: 10px; }
+      .condition-row button { padding: 4px; }
       header { align-items: flex-start; }
       h1 { font-size: 20px; }
     }
@@ -94,6 +98,7 @@
     </header>
     <p>LONG болон SHORT нээх, хаах дүрмээ тус тусад нь тохируулна. Нөхцөл бүрийн өмнөх AND/OR холбогчийг сонгоно; AND нь OR-оос түрүүлж тооцогдоно.</p>
     <p>MACD, RSI, peak/limit/cross, RSI төлөв/trend болон OHLC-ийн одоогийн ба өмнөх 4 лааны өгөгдлөөс сонгоно. Эсрэг signal дангаараа нээлттэй card-ийг хаахгүй.</p>
+    <p>Нөхцөл бүрт <strong>Тогтмол утга</strong> оруулах эсвэл <strong>Өөр талбар</strong> сонгон харьцуулж болно. Жишээ: MACD шугам · одоогийн &gt; MACD шугам · 1 лааны өмнөх.</p>
     <p class="local-note">Тохиргоо зөвхөн энэ browser болон төхөөрөмжид хадгалагдана.</p>
 
     <section class="panel" aria-labelledby="indicator-title">
