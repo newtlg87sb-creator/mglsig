@@ -327,6 +327,25 @@
     .rule-diagnostic .pass { color: var(--green); font-weight: 800; }
     .rule-diagnostic .fail { color: var(--red); font-weight: 800; }
     .rule-diagnostic code { font-family: Consolas, monospace; }
+    .rule-diagnostics-header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .rule-diagnostics-header button {
+      min-height: 30px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      padding: 5px 9px;
+      font: 700 11px Manrope, "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
 
     .signals-grid {
       display: grid;
@@ -997,6 +1016,42 @@
               : "Bridge-ээс үнэ хүлээж байна";
       }
 
+      function formatRuleDiagnosticsText(diagnostics) {
+        if (!diagnostics) return "";
+        const lines = [
+          `Live snapshot | ${diagnostics.timestamp
+            ? formatTime(diagnostics.timestamp)
+            : "timestamp байхгүй"}`,
+        ];
+        for (const direction of ["LONG", "SHORT"]) {
+          for (const action of ["open", "close"]) {
+            const rule = diagnostics[direction][action];
+            const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
+            if (!rule.enabled) {
+              lines.push(`${title}: ИДЭВХГҮЙ`);
+              continue;
+            }
+            if (!rule.conditions.length) {
+              lines.push(`${title}: НӨХЦӨЛ АЛГА`);
+              continue;
+            }
+            lines.push(`${title}: ${rule.matched
+              ? "НИЙЛБЭР ТААРСАН"
+              : "НИЙЛБЭР ТААРААГҮЙ"}`);
+            for (const condition of rule.conditions) {
+              const prefix = condition.connector ? `${condition.connector} ` : "";
+              const right = condition.rightField
+                ? `${condition.rightField}=${condition.right}`
+                : String(condition.right);
+              lines.push(`  ${prefix}${condition.field}=${condition.left} ` +
+                `${condition.operator} ${right} -> ` +
+                `${condition.matched ? "ТААРСАН" : "ТААРААГҮЙ"}`);
+            }
+          }
+        }
+        return lines.join("\n");
+      }
+
       function renderRuleDiagnostics() {
         const panel = byId("ruleDiagnostics");
         const diagnostics = state.ruleDiagnostics;
@@ -1007,7 +1062,12 @@
         }
 
         panel.hidden = false;
-        const cards = [];
+        const cards = [
+          `<div class="rule-diagnostics-header">` +
+          `<span>LONG / SHORT нөхцөл шалгалт</span>` +
+          `<button type="button" id="copyRuleDiagnostics">Бүх логи хуулах</button>` +
+          `</div>`,
+        ];
         for (const direction of ["LONG", "SHORT"]) {
           for (const action of ["open", "close"]) {
             const rule = diagnostics[direction][action];
@@ -1041,6 +1101,26 @@
           }
         }
         panel.innerHTML = cards.join("");
+        const copyButton = byId("copyRuleDiagnostics");
+        copyButton?.addEventListener("click", async () => {
+          const text = formatRuleDiagnosticsText(state.ruleDiagnostics);
+          try {
+            await navigator.clipboard.writeText(text);
+            state.connection = "Нөхцөлийн 4 дүрмийн лог clipboard руу хуулагдлаа";
+            render();
+          } catch {
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.append(textarea);
+            textarea.select();
+            document.execCommand("copy");
+            textarea.remove();
+            state.connection = "Нөхцөлийн 4 дүрмийн лог хуулагдлаа";
+            render();
+          }
+        });
       }
 
       function render() {
