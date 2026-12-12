@@ -74,6 +74,19 @@
     .status { min-height: 20px; margin: 0; font-weight: 700; }
     .status[data-state="error"] { color: #c23e48; }
     .status[data-state="success"] { color: #14805e; }
+    .save-preview { width: min(720px, 100%); margin-top: 8px; }
+    .save-preview textarea {
+      width: 100%;
+      min-height: 132px;
+      resize: vertical;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #17243a;
+      padding: 10px;
+      font: 12px/1.55 Consolas, "Courier New", monospace;
+    }
+    .save-preview-row { display: flex; align-items: flex-start; gap: 8px; }
     .local-note { padding: 10px 12px; border-left: 3px solid #087f9d; background: #edf8fb; }
 
     @media (max-width: 760px) {
@@ -158,7 +171,13 @@
     </section>
 
     <section class="actions" aria-label="Нөхцөл хадгалах">
-      <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
+      <div class="save-preview">
+        <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
+        <div class="save-preview-row">
+          <textarea id="savedConfigPreview" readonly aria-label="Хадгалагдсан нөхцөл" placeholder="Хадгалахад сонгосон нөхцөлүүд энд харагдана."></textarea>
+          <button type="button" id="copySavedConfig">Хуулах</button>
+        </div>
+      </div>
       <div>
         <button type="button" id="resetDefaults">Үндсэн нөхцөл</button>
         <button type="button" class="primary" id="saveConditions">Хадгалах</button>

@@ -14,6 +14,39 @@
     status.dataset.state = state;
   }
 
+  function formatSavedConfig(config, savedAt = new Date()) {
+    const savedDate = savedAt instanceof Date ? savedAt : new Date(savedAt);
+    const dateText = Number.isNaN(savedDate.getTime())
+      ? String(savedAt)
+      : savedDate.toLocaleString("mn-MN", {
+          year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit",
+          hour12: false,
+        });
+    const lines = [
+      `Хадгалагдсан огноо: ${dateText}`,
+      `MACD Fast=${config.indicators.macdFast}; MACD Slow=${config.indicators.macdSlow}; MACD Signal=${config.indicators.macdSignal}; RSI Period=${config.indicators.rsiPeriod}`,
+    ];
+    for (const direction of ["LONG", "SHORT"]) {
+      for (const action of ["open", "close"]) {
+        const rule = config.rules[direction][action];
+        const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
+        if (!rule.enabled) {
+          lines.push(`${title}: ИДЭВХГҮЙ`);
+          continue;
+        }
+        const conditions = rule.conditions.map((condition, index) => {
+          const connector = index === 0 ? "" : `${condition.connector} `;
+          const right = condition.valueMode === "field"
+            ? condition.rightField : String(condition.value);
+          return `${connector}${condition.field} ${condition.operator} ${right}`;
+        });
+        lines.push(`${title}: ${conditions.join(" ") || "Нөхцөл алга"}`);
+      }
+    }
+    return lines.join("\n");
+  }
+
   function makeSelect(options, value, label) {
     const select = document.createElement("select");
     select.setAttribute("aria-label", label);
@@ -271,7 +304,7 @@
       const list = group.querySelector("[data-conditions]");
       if (list.children.length >= 8) return;
       list.append(makeConditionRow({
-        field: "ohlc.c0r",
+        field: "c0r",
         operator: ">",
         valueMode: "value",
         value: 0,
@@ -285,6 +318,9 @@
     try {
       const config = readConfig();
       engine.saveConfig(config, localStorage);
+      const savedAt = new Date();
+      localStorage.setItem("mglsignal.signal-conditions.saved-at.v1", savedAt.toISOString());
+      document.getElementById("savedConfigPreview").value = formatSavedConfig(config, savedAt);
       setStatus("Дүрмүүд энэ browser-т хадгалагдлаа. Cards шинэ нөхцөлийг авна.", "success");
     } catch (error) {
       setStatus(error.message || String(error), "error");
@@ -296,8 +332,27 @@
     setStatus("Үндсэн дүрэм ачааллаа. Хадгалах товч дарж хадгална уу.", "success");
   });
 
+  document.getElementById("copySavedConfig").addEventListener("click", async () => {
+    const preview = document.getElementById("savedConfigPreview");
+    if (!preview.value) {
+      setStatus("Хуулах үүднээс эхлээд Хадгалах товч дарна уу.", "error");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(preview.value);
+      setStatus("Хадгалагдсан нөхцөл clipboard руу хуулагдлаа.", "success");
+    } catch {
+      preview.focus();
+      preview.select();
+      setStatus("Текстийг сонголоо. Гарын хуулалтын товчоор хуулна уу.", "success");
+    }
+  });
+
   try {
-    renderConfig(engine.loadConfig(localStorage));
+    const config = engine.loadConfig(localStorage);
+    renderConfig(config);
+    const savedAt = localStorage.getItem("mglsignal.signal-conditions.saved-at.v1") || new Date();
+    document.getElementById("savedConfigPreview").value = formatSavedConfig(config, savedAt);
   } catch (error) {
     renderConfig(engine.getDefaultConfig());
     setStatus(`Тохиргоог уншиж чадсангүй: ${error.message || error}`, "error");
