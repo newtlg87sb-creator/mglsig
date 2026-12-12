@@ -11,30 +11,26 @@ const context = {};
 runInNewContext(source, context);
 const engine = context.MglSignalConditions;
 
-test("uses flat original-data field names in indicator rows", () => {
-  const candles = Array.from({ length: 100 }, (_, index) => [
-    1_700_000_000_000 + index * 60_000,
-    100 + (index % 10),
-    102 + (index % 10),
-    98 + (index % 10),
-    100 + (index % 10),
-    10,
-  ]);
-  const rows = engine.calculateIndicators(candles, {
-    macdFast: 12,
-    macdSlow: 26,
-    macdSignal: 9,
-    rsiPeriod: 7,
-  }, { market: "spot", symbol: "BTCUSDT", interval: "1m" });
-  const latest = rows.at(-1);
+test("uses flat original-data field names only from server snapshots", () => {
+  const result = engine.flattenIndicatorSnapshot({
+    symbol: "BTCUSDT",
+    macd: { ml1r: "0.25", ml2r: "-0.10" },
+    macdPeaks: { mtrp: "42100.00", pmtrp: "41900.00" },
+  }, [1_700_000_000_000, 42000, 42150, 41950, 42050, 10], {
+    market: "spot",
+    symbol: "BTCUSDT",
+    interval: "1m",
+  });
 
-  assert.equal(Object.hasOwn(latest, "ml1r"), true);
-  assert.equal(Object.hasOwn(latest, "mtrp"), true);
-  assert.equal(Object.hasOwn(latest, "pmtrp"), true);
-  assert.equal(Object.hasOwn(latest, "o0r"), true);
-  assert.equal(Object.hasOwn(latest, "macdPeaks.mtrp"), false);
+  assert.equal(result.ml1r, 0.25);
+  assert.equal(result.mtrp, 42100);
+  assert.equal(result.pmtrp, 41900);
+  assert.equal(result.o0r, 42000);
+  assert.equal(Object.hasOwn(result, "macdPeaks.mtrp"), false);
   assert.equal(engine.fields.some((field) => field.value === "mtrp"), true);
   assert.equal(engine.fields.some((field) => field.value === "pmtrp"), true);
+  assert.equal(engine.buildSignals, undefined);
+  assert.equal(engine.calculateIndicators, undefined);
 });
 
 test("migrates prefixed v2 field names to original flat names", () => {

@@ -357,301 +357,6 @@
     return config;
   }
 
-  function exponentialMovingAverage(values, period) {
-    const alpha = 2 / (period + 1);
-    return values.map((value, index) => index === 0
-      ? value : alpha * value + (1 - alpha) * values[index - 1]);
-  }
-
-  function calculateRsi(closes, period) {
-    const result = Array(closes.length).fill(null);
-    const alpha = 1 / period;
-    let averageGain = 0;
-    let averageLoss = 0;
-    for (let index = 0; index < closes.length; index += 1) {
-      const change = index === 0 ? 0 : closes[index] - closes[index - 1];
-      averageGain = alpha * Math.max(change, 0) + (1 - alpha) * averageGain;
-      averageLoss = alpha * Math.max(-change, 0) + (1 - alpha) * averageLoss;
-      if (index >= period - 1) {
-        result[index] = averageLoss === 0
-          ? 100
-          : 100 - 100 / (1 + averageGain / averageLoss);
-      }
-    }
-    return result;
-  }
-
-  function rounded(value, digits) {
-    return value === null || value === undefined
-      ? null : Number(value.toFixed(digits));
-  }
-
-  function set(row, key, value, digits) {
-    row[key] = typeof value === "number" && Number.isFinite(value)
-      ? rounded(value, digits) : value ?? null;
-  }
-
-  function rsiCross(previous, current) {
-    if (previous === null || current === null) return null;
-    if (previous <= 30 && current > 30) return "30U";
-    if (previous >= 30 && current < 30) return "30D";
-    if (previous <= 50 && current > 50) return "50U";
-    if (previous >= 50 && current < 50) return "50D";
-    if (previous <= 70 && current > 70) return "70U";
-    if (previous >= 70 && current < 70) return "70D";
-    return null;
-  }
-
-  function calculateRsiTrend(events) {
-    const history = events.slice(0, 10);
-    for (let index = history.length - 1; index > 0; index -= 1) {
-      const current = history[index];
-      const previous = history[index - 1];
-      if (previous === "30U" && current === "50U") return "uptrand1";
-      if (previous === "50U" && current === "70U") return "uptrand2";
-      if (previous === "70D" && current === "50D") return "downtrand1";
-      if (previous === "50D" && current === "30D") return "downtrand2";
-    }
-    return "None";
-  }
-
-  function calculateIndicators(candles, parameters, scope) {
-    const closes = candles.map((candle) => candle[4]);
-    const fast = exponentialMovingAverage(closes, parameters.macdFast);
-    const slow = exponentialMovingAverage(closes, parameters.macdSlow);
-    const macdLine = fast.map((value, index) => value - slow[index]);
-    const macdSignal = exponentialMovingAverage(macdLine, parameters.macdSignal);
-    const macdHistogram = macdLine.map((value, index) => value - macdSignal[index]);
-    const rsi = calculateRsi(closes, parameters.rsiPeriod);
-    const rows = Array.from({ length: candles.length }, () => ({}));
-
-    let activePeak = null;
-    let activeTrough = null;
-    let macdPeak = null;
-    let macdTrough = null;
-    let previousMacdPeak = null;
-    let previousMacdTrough = null;
-    let upLimit = null;
-    let downLimit = null;
-    let upCrossLine = null;
-    let downCrossLine = null;
-    const initialCrosses = { mlup: null, mldp: null, msup: null, msdp: null };
-    const rsiStateEvents = { "30U": [], "30D": [], "70U": [], "70D": [] };
-    const rsiTrendEvents = [];
-    let latestRsiStatus = "None";
-
-    for (let index = 0; index < candles.length; index += 1) {
-      const candle = candles[index];
-      const row = rows[index];
-      const closedIndex = index - 1;
-      const crossIndex = index - 2;
-      const rsiCount = index - parameters.rsiPeriod + 2;
-
-      if (closedIndex >= 0) {
-        const value = macdLine[closedIndex];
-        const previous = closedIndex ? macdLine[closedIndex - 1] : 0;
-        const point = { value, price: candles[closedIndex][1] };
-        if (previous >= 0 && value < 0) {
-          if (activePeak) {
-            previousMacdPeak = macdPeak;
-            macdPeak = activePeak;
-          }
-          activePeak = null;
-          activeTrough = point;
-        } else if (previous <= 0 && value > 0) {
-          if (activeTrough) {
-            previousMacdTrough = macdTrough;
-            macdTrough = activeTrough;
-          }
-          activeTrough = null;
-          activePeak = point;
-        } else if (value > 0) {
-          if (!activePeak || value > activePeak.value) activePeak = point;
-        } else if (value < 0) {
-          if (!activeTrough || value < activeTrough.value) activeTrough = point;
-        }
-
-        const relativeRsiIndex = closedIndex - (parameters.rsiPeriod - 1);
-        const event = rsiCross(rsi[closedIndex - 1] ?? null, rsi[closedIndex]);
-        if (relativeRsiIndex >= 2 && event) {
-          if (["30U", "30D", "70U", "70D"].includes(event)) {
-            latestRsiStatus = event;
-          }
-          if (rsiTrendEvents[rsiTrendEvents.length - 1] !== event) {
-            rsiTrendEvents.push(event);
-          }
-        }
-        if (relativeRsiIndex > 2 && event && rsiStateEvents[event]) {
-          const opens = candles.slice(closedIndex - 3, closedIndex + 1)
-            .map((item) => item[1]);
-          if (opens.length === 4) {
-            const price = event.endsWith("U") ? Math.min(...opens) : Math.max(...opens);
-            rsiStateEvents[event].unshift(price);
-            rsiStateEvents[event] = rsiStateEvents[event].slice(0, 2);
-          }
-        }
-      }
-
-      if (crossIndex > 2) {
-        for (let crossScan = crossIndex; crossScan > 2; crossScan -= 1) {
-          const currentLine = macdLine[crossScan];
-          const previousLine = macdLine[crossScan - 1];
-          const currentSignal = macdSignal[crossScan];
-          const previousSignal = macdSignal[crossScan - 1];
-          if (upLimit === null && currentLine > currentSignal &&
-            previousLine < previousSignal) {
-            upLimit = Math.min(...macdLine.slice(crossScan - 3, crossScan + 1));
-            upCrossLine = currentLine;
-          }
-          if (downLimit === null && currentLine < currentSignal &&
-            previousLine > previousSignal) {
-            downLimit = Math.max(...macdLine.slice(crossScan - 3, crossScan + 1));
-            downCrossLine = currentLine;
-          }
-          if (upLimit !== null && downLimit !== null) break;
-        }
-      }
-
-      if (crossIndex > 0) {
-        for (let crossScan = crossIndex; crossScan > 0; crossScan -= 1) {
-          const previousLine = macdLine[crossScan - 1];
-          const currentLine = macdLine[crossScan];
-          const previousSignal = macdSignal[crossScan - 1];
-          const currentSignal = macdSignal[crossScan];
-          const price = candles[crossScan][1];
-          if (initialCrosses.mlup === null && previousLine < 0 && currentLine > 0) {
-            initialCrosses.mlup = price;
-          }
-          if (initialCrosses.mldp === null && previousLine > 0 && currentLine < 0) {
-            initialCrosses.mldp = price;
-          }
-          if (initialCrosses.msup === null && previousSignal < 0 && currentSignal > 0) {
-            initialCrosses.msup = price;
-          }
-          if (initialCrosses.msdp === null && previousSignal > 0 && currentSignal < 0) {
-            initialCrosses.msdp = price;
-          }
-          if (Object.values(initialCrosses).every((value) => value !== null)) break;
-        }
-      }
-
-      row.symbol = scope.symbol;
-      row.market = scope.market;
-      row.interval = scope.interval;
-      row["symbol"] = scope.symbol;
-      row.timestamp = candle[0];
-      row.klineCount = index + 1;
-
-      for (let offset = 0; offset < 5; offset += 1) {
-        const sourceIndex = index - offset;
-        if (sourceIndex < 0) continue;
-        set(row, `ml${offset}r`, macdLine[sourceIndex], 8);
-        set(row, `ms${offset}r`, macdSignal[sourceIndex], 8);
-        set(row, `mh${offset}r`, macdHistogram[sourceIndex], 8);
-        if (rsiCount >= 5 && rsi[sourceIndex] !== null) {
-          set(row, `r${offset}r`, rsi[sourceIndex], 2);
-        }
-        const sourceCandle = candles[sourceIndex];
-        for (const [suffix, candleSlot] of [
-          ["o", 1], ["h", 2], ["l", 3], ["c", 4], ["volume", 5],
-        ]) {
-          set(row, `${suffix}${offset}${suffix === "volume" ? "" : "r"}`,
-            sourceCandle[candleSlot]);
-        }
-      }
-
-      const previousClosed = index >= 2 ? index - 1 : -1;
-      const twoClosed = index >= 2 ? index - 2 : -1;
-      if (previousClosed >= 0 && twoClosed >= 0) {
-        row["mlu"] = macdLine[previousClosed] > macdLine[twoClosed];
-        row["mld"] = macdLine[previousClosed] < macdLine[twoClosed];
-        row["ml0u"] = macdLine[previousClosed] > 0;
-        row["ml0d"] = macdLine[previousClosed] < 0;
-        row["mlsu"] = macdLine[previousClosed] > macdSignal[previousClosed];
-        row["mlsd"] = macdLine[previousClosed] < macdSignal[previousClosed];
-      }
-      if (index >= 1) {
-        row["mlsuc"] = macdLine[index - 1] <= macdSignal[index - 1]
-          && macdLine[index] > macdSignal[index];
-        row["mlsdc"] = macdLine[index - 1] >= macdSignal[index - 1]
-          && macdLine[index] < macdSignal[index];
-      }
-
-      const latestClosedMacd = closedIndex >= 0 ? macdLine[closedIndex] : null;
-      const latestPeak = latestClosedMacd > 0 ? activePeak : null;
-      const latestTrough = latestClosedMacd < 0 ? activeTrough : null;
-      set(row, "mpk", macdPeak?.value ?? 0, 8);
-      set(row, "mpkp", macdPeak?.price ?? 0, 2);
-      set(row, "pmpk", previousMacdPeak?.value ?? null, 8);
-      set(row, "pmpkp", previousMacdPeak?.price ?? null, 2);
-      set(row, "mtr", macdTrough?.value ?? 0, 8);
-      set(row, "mtrp", macdTrough?.price ?? 0, 2);
-      set(row, "pmtr", previousMacdTrough?.value ?? null, 8);
-      set(row, "pmtrp", previousMacdTrough?.price ?? null, 2);
-      set(row, "mlpk", latestPeak?.value ?? null, 8);
-      set(row, "mlpkp", latestPeak?.price ?? null, 2);
-      set(row, "mltr", latestTrough?.value ?? null, 8);
-      set(row, "mltrp", latestTrough?.price ?? null, 2);
-      set(row, "mav", ((macdPeak?.value ?? 0) + (macdTrough?.value ?? 0)) / 2, 8);
-
-      set(row, "mul", upLimit, 8);
-      set(row, "mdl", downLimit, 8);
-      set(row, "mulcl", upCrossLine, 8);
-      set(row, "mdlcl", downCrossLine, 8);
-      for (const [key, value] of Object.entries(initialCrosses)) {
-        set(row, key, value, 2);
-      }
-
-      if (rsiCount >= 5) {
-        for (let offset = 0; offset < 5; offset += 1) {
-          set(row, `r${offset}r`, rsi[index - offset], 2);
-        }
-        const r0 = row["r0r"];
-        const r1 = row["r1r"];
-        const r2 = row["r2r"];
-        row["c3u"] = r2 <= 30 && r1 > 30 ? "UP" : "--";
-        row["c7u"] = r2 <= 70 && r1 > 70 ? "UP" : "--";
-        row["c3d"] = r2 >= 30 && r1 < 30 ? "DOWN" : "--";
-        row["c7d"] = r2 >= 70 && r1 < 70 ? "DOWN" : "--";
-        row["r0r"] = r0;
-      }
-
-      row["rls"] = rsiCount >= 4 ? latestRsiStatus : "None";
-      row["rtr"] = rsiCount >= 4 ? calculateRsiTrend(rsiTrendEvents) : "None";
-      for (const [event, keys] of Object.entries({
-        "30U": ["s30u0", "s30u1"],
-        "30D": ["s30d0", "s30d1"],
-        "70U": ["s70u0", "s70u1"],
-        "70D": ["s70d0", "s70d1"],
-      })) {
-        const prices = rsiStateEvents[event];
-        set(row, `${keys[0]}`, prices[0] ?? null);
-        set(row, `${keys[1]}`, prices[1] ?? null);
-      }
-      const s30u = rsiStateEvents["30U"][0];
-      const s70d = rsiStateEvents["70D"][0];
-      set(row, "ravs", s30u && s70d ? (s30u + s70d) / 2 : null, 2);
-
-      const lastFour = candles.slice(Math.max(0, index - 3), index + 1);
-      if (lastFour.length === 4) {
-        const opens = lastFour.map((item) => item[1]);
-        const highs = lastFour.map((item) => item[2]);
-        const lows = lastFour.map((item) => item[3]);
-        const closesInWindow = lastFour.map((item) => item[4]);
-        set(row, "mino", Math.min(...opens));
-        set(row, "maxo", Math.max(...opens));
-        set(row, "minc", Math.min(...closesInWindow));
-        set(row, "maxc", Math.max(...closesInWindow));
-        set(row, "maxh", Math.max(...highs));
-        set(row, "minl", Math.min(...lows));
-        row["o_u"] = opens[3] > opens[2];
-        row["o_d"] = opens[3] < opens[2];
-      }
-    }
-
-    return rows;
-  }
-
   function compare(left, operator, right) {
     if (left === null || left === undefined ||
       right === null || right === undefined) return false;
@@ -688,6 +393,12 @@
 
   function flattenIndicatorSnapshot(snapshot, candle, scope) {
     if (!snapshot || typeof snapshot !== "object") return null;
+    function normalizeSnapshotValue(key, value) {
+      const definition = FIELD_MAP[key];
+      if (definition?.type !== "number" || value === null || value === "") return value;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
     const row = {
       symbol: scope.symbol,
       market: scope.market,
@@ -698,10 +409,10 @@
     for (const [key, value] of Object.entries(snapshot)) {
       if (value && typeof value === "object" && !Array.isArray(value)) {
         for (const [nestedKey, nestedValue] of Object.entries(value)) {
-          row[nestedKey] = nestedValue;
+          row[nestedKey] = normalizeSnapshotValue(nestedKey, nestedValue);
         }
       } else {
-        row[key] = value;
+        row[key] = normalizeSnapshotValue(key, value);
       }
     }
     if (Array.isArray(candle) && candle.length >= 6) {
@@ -736,103 +447,15 @@
     };
   }
 
-  function makeSignal(direction, candle, scope, rule) {
-    return {
-      id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${candle[0]}`,
-      signalType: "condition_rule",
-      market: scope.market,
-      symbol: scope.symbol,
-      direction,
-      status: "OPEN",
-      openedAt: candle[0],
-      closedAt: null,
-      entryPrice: candle[4],
-      closePrice: null,
-      interval: scope.interval,
-      pnl: null,
-      pnlType: "unrealized",
-      entryReason: `${direction} · ${rule.conditions.length} нөхцөл`,
-      exitReason: "",
-    };
-  }
-
-  function keepLatestSignals(signals) {
-    const open = signals.filter((signal) => signal.status === "OPEN");
-    const closed = signals.filter((signal) => signal.status === "CLOSED");
-    const availableClosed = Math.max(0, MAX_SIGNALS - open.length);
-    return open.concat(availableClosed ? closed.slice(-availableClosed) : []);
-  }
-
-  function buildSignals(rawCandles, inputConfig, scopeInput) {
-    const config = validateConfig(inputConfig);
-    if (!Array.isArray(rawCandles)) throw new Error("Candle history must be an array.");
-    const candles = rawCandles.map((candle) => {
-      if (!Array.isArray(candle) || candle.length < 6) {
-        throw new Error("Candle history contains an invalid candle.");
-      }
-      const values = candle.slice(0, 6).map(Number);
-      if (!values.every(Number.isFinite) || values[0] <= 0 || values[4] <= 0) {
-        throw new Error("Candle history contains invalid values.");
-      }
-      return values;
-    }).slice(-MAX_CANDLES);
-    const scope = {
-      market: String(scopeInput?.market || "").toLowerCase(),
-      symbol: String(scopeInput?.symbol || "").toUpperCase(),
-      interval: String(scopeInput?.interval || ""),
-    };
-    if (!["spot", "futures", "forex"].includes(scope.market) ||
-      !scope.symbol || !scope.interval) {
-      throw new Error("Market, symbol, and interval are required to build signals.");
-    }
-
-    const rows = calculateIndicators(candles, config.indicators, scope);
-    const signals = [];
-    const previousOpenMatch = { LONG: false, SHORT: false };
-    for (let index = 0; index < candles.length; index += 1) {
-      const row = rows[index];
-      for (const direction of ["LONG", "SHORT"]) {
-        const closeRule = config.rules[direction].close;
-        if (!closeRule.enabled || !matchesRule(closeRule, row)) continue;
-        for (const signal of signals) {
-          if (signal.status !== "OPEN" || signal.direction !== direction) continue;
-          signal.status = "CLOSED";
-          signal.closedAt = candles[index][0];
-          signal.closePrice = candles[index][4];
-          signal.pnl = direction === "LONG"
-            ? signal.closePrice - signal.entryPrice
-            : signal.entryPrice - signal.closePrice;
-          signal.pnlType = "realized";
-          signal.exitReason = `${direction} хаах нөхцөл биелсэн`;
-        }
-      }
-
-      for (const direction of ["LONG", "SHORT"]) {
-        const openRule = config.rules[direction].open;
-        const matches = matchesRule(openRule, row);
-        const triggered = matches && !previousOpenMatch[direction];
-        previousOpenMatch[direction] = matches;
-        if (!triggered || signals.some((signal) =>
-          signal.status === "OPEN" && signal.direction === direction
-        )) continue;
-        signals.push(makeSignal(direction, candles[index], scope, openRule));
-      }
-    }
-
-    return keepLatestSignals(signals);
-  }
-
   global.MglSignalConditions = {
     storageKey: STORAGE_KEY,
     fields: FIELDS,
     operators: OPERATORS,
     getDefaultConfig,
     validateConfig,
-    calculateIndicators,
     operatorsForField,
     loadConfig,
     saveConfig,
-    buildSignals,
     flattenIndicatorSnapshot,
     evaluateSnapshotRules,
   };

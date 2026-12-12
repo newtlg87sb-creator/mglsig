@@ -696,30 +696,6 @@
         return values;
       }
 
-      function rebuildConditionSignals() {
-        if (!conditionEngine || !state.conditionConfig) {
-          throw new Error(state.conditionError || "Signal condition config is unavailable.");
-        }
-        const scope = {
-          market: state.market,
-          symbol: state.selectedSymbol,
-          interval: state.interval,
-        };
-        const generated = conditionEngine.buildSignals(
-          state.candles,
-          state.conditionConfig,
-          scope,
-        );
-        state.signals = state.signals.filter((signal) =>
-          signal.market !== scope.market || signal.symbol !== scope.symbol
-          || signal.interval !== scope.interval
-          || !["condition_rule", "macd_zero_cross"].includes(signal.signalType)
-        ).concat(generated)
-          .sort((left, right) => right.openedAt - left.openedAt)
-          .slice(0, 500);
-        persistSignalState();
-      }
-
       function reconcileServerSnapshot(snapshot, candle, initializeOnly = false) {
         if (!conditionEngine || !state.conditionConfig || !snapshot) return;
         const scope = {
@@ -815,9 +791,6 @@
         }
         if (state.candles.length > MAX_CANDLES) {
           state.candles.shift();
-        }
-        if (isNewCandle && !state.latestIndicators) {
-          state.conditionError = "Server indicator data available";
         }
       }
 
@@ -1016,7 +989,11 @@
           if (!parsed || !Array.isArray(parsed.signals)) {
             throw new Error("Stored signal history has an invalid format.");
           }
-          state.signals = parsed.signals.map(normalizeSignal).slice(0, 500);
+          state.signals = parsed.signals
+            .map(normalizeSignal)
+            .filter((signal) => signal.signalType !== "condition_rule"
+              || String(signal.entryReason).startsWith("Server indicator"))
+            .slice(0, 500);
         } catch (error) {
           console.error("Could not restore MACD signal history:", error);
           state.signals = [];
@@ -1281,7 +1258,13 @@
         if (event.key !== conditionEngine?.storageKey) return;
         try {
           loadSignalConfig();
-          if (state.candles.length) rebuildConditionSignals();
+        if (state.latestIndicators) {
+          reconcileServerSnapshot(
+            state.latestIndicators,
+            state.candle,
+            true,
+          );
+        }
         } catch (error) {
           state.conditionConfig = null;
           state.conditionError = error.message || String(error);
