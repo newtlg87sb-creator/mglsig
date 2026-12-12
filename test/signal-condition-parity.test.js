@@ -60,3 +60,43 @@ test("migrates prefixed v2 field names to original flat names", () => {
   assert.equal(normalized.rules.LONG.close.conditions[0].field, "o0r");
   assert.equal(normalized.rules.LONG.close.conditions[0].rightField, "mtrp");
 });
+
+test("evaluates ready server indicator snapshots without candle reconstruction", () => {
+  const config = engine.getDefaultConfig();
+  config.rules.LONG.open = {
+    enabled: true,
+    conditions: [
+      { field: "ml1r", operator: ">=", value: 0, connector: null },
+      { field: "ml2r", operator: "<=", value: 0, connector: "AND" },
+    ],
+  };
+  config.rules.LONG.close = {
+    enabled: true,
+    conditions: [
+      { field: "ml1r", operator: "<=", value: 0, connector: null },
+      { field: "ml2r", operator: ">=", value: 0, connector: "AND" },
+    ],
+  };
+  config.rules.SHORT.open = { enabled: false, conditions: [] };
+  config.rules.SHORT.close = { enabled: false, conditions: [] };
+
+  const snapshot = {
+    symbol: "BTCUSDT",
+    klineCount: 100,
+    macd: { ml1r: 0.25, ml2r: -0.10 },
+    macdPeaks: { mtrp: 42100, pmtrp: 41900 },
+    ohlc: { c0r: 42050 },
+  };
+  const result = engine.evaluateSnapshotRules(
+    config,
+    snapshot,
+    [1_700_000_000_000, 42000, 42150, 41950, 42050, 10],
+    { market: "spot", symbol: "BTCUSDT", interval: "1m" },
+  );
+
+  assert.equal(result.LONG.open, true);
+  assert.equal(result.LONG.close, false);
+  assert.equal(result.row.ml1r, 0.25);
+  assert.equal(result.row.mtrp, 42100);
+  assert.equal(result.row.c0r, 42050);
+});

@@ -686,6 +686,56 @@
     return anyGroupMatches || currentAndGroup;
   }
 
+  function flattenIndicatorSnapshot(snapshot, candle, scope) {
+    if (!snapshot || typeof snapshot !== "object") return null;
+    const row = {
+      symbol: scope.symbol,
+      market: scope.market,
+      interval: scope.interval,
+      timestamp: candle?.[0] ?? null,
+      klineCount: snapshot.klineCount ?? null,
+    };
+    for (const [key, value] of Object.entries(snapshot)) {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        for (const [nestedKey, nestedValue] of Object.entries(value)) {
+          row[nestedKey] = nestedValue;
+        }
+      } else {
+        row[key] = value;
+      }
+    }
+    if (Array.isArray(candle) && candle.length >= 6) {
+      row.o0r = candle[1];
+      row.h0r = candle[2];
+      row.l0r = candle[3];
+      row.c0r = candle[4];
+      row.volume0 = candle[5];
+    }
+    return row;
+  }
+
+  function evaluateSnapshotRules(inputConfig, snapshot, candle, scopeInput) {
+    const config = validateConfig(inputConfig);
+    const scope = {
+      market: String(scopeInput?.market || "").toLowerCase(),
+      symbol: String(scopeInput?.symbol || "").toUpperCase(),
+      interval: String(scopeInput?.interval || ""),
+    };
+    const row = flattenIndicatorSnapshot(snapshot, candle, scope);
+    if (!row) return null;
+    return {
+      row,
+      LONG: {
+        open: matchesRule(config.rules.LONG.open, row),
+        close: matchesRule(config.rules.LONG.close, row),
+      },
+      SHORT: {
+        open: matchesRule(config.rules.SHORT.open, row),
+        close: matchesRule(config.rules.SHORT.close, row),
+      },
+    };
+  }
+
   function makeSignal(direction, candle, scope, rule) {
     return {
       id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${candle[0]}`,
@@ -783,5 +833,7 @@
     loadConfig,
     saveConfig,
     buildSignals,
+    flattenIndicatorSnapshot,
+    evaluateSnapshotRules,
   };
 })(typeof window === "undefined" ? globalThis : window);

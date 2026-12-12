@@ -583,6 +583,7 @@
         conditionConfig: null,
         conditionError: "",
         latestIndicators: null,
+        previousOpenMatch: { LONG: false, SHORT: false },
         candle: null,
         statusFilter: "ALL",
         directionFilter: "ALL",
@@ -719,13 +720,86 @@
         persistSignalState();
       }
 
+      function reconcileServerSnapshot(snapshot, candle, initializeOnly = false) {
+        if (!conditionEngine || !state.conditionConfig || !snapshot) return;
+        const scope = {
+          market: state.market,
+          symbol: state.selectedSymbol,
+          interval: state.interval,
+        };
+        const result = conditionEngine.evaluateSnapshotRules(
+          state.conditionConfig,
+          snapshot,
+          candle,
+          scope,
+        );
+        if (!result) return;
+
+        for (const direction of ["LONG", "SHORT"]) {
+          if (result[direction].close) {
+            for (const signal of state.signals) {
+              if (signal.status !== "OPEN" ||
+                signal.direction !== direction ||
+                signal.market !== scope.market ||
+                signal.symbol !== scope.symbol ||
+                signal.interval !== scope.interval) continue;
+              signal.status = "CLOSED";
+              signal.closedAt = candle?.[0] ?? Date.now();
+              signal.closePrice = candle?.[4] ?? signal.entryPrice;
+              signal.pnl = direction === "LONG"
+                ? signal.closePrice - signal.entryPrice
+                : signal.entryPrice - signal.closePrice;
+              signal.pnlType = "realized";
+              signal.exitReason = "Server indicator close нөхцөл биелсэн";
+            }
+          }
+        }
+
+        for (const direction of ["LONG", "SHORT"]) {
+          const matches = result[direction].open;
+          const triggered = matches && !state.previousOpenMatch[direction];
+          state.previousOpenMatch[direction] = matches;
+          if (initializeOnly || !triggered) continue;
+          if (state.signals.some((signal) =>
+            signal.status === "OPEN" &&
+            signal.direction === direction &&
+            signal.market === scope.market &&
+            signal.symbol === scope.symbol &&
+            signal.interval === scope.interval
+          )) continue;
+          const timestamp = candle?.[0] ?? Date.now();
+          state.signals.push({
+            id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${timestamp}`,
+            signalType: "condition_rule",
+            market: scope.market,
+            symbol: scope.symbol,
+            direction,
+            status: "OPEN",
+            openedAt: timestamp,
+            closedAt: null,
+            entryPrice: candle?.[4] ?? 0,
+            closePrice: null,
+            interval: scope.interval,
+            pnl: null,
+            pnlType: "unrealized",
+            entryReason: "Server indicator · тухайн candle",
+            exitReason: "",
+          });
+        }
+
+        state.signals = state.signals
+          .sort((left, right) => right.openedAt - left.openedAt)
+          .slice(0, 500);
+        persistSignalState();
+        render();
+      }
+
       function restoreSignalsFromCandles(rawCandles) {
         if (!Array.isArray(rawCandles)) {
           throw new Error("Candle history is not an array.");
         }
         state.candles = rawCandles.map(normalizeCandle).slice(-MAX_CANDLES);
         state.candle = state.candles[state.candles.length - 1] || null;
-        rebuildConditionSignals();
       }
 
       function updateCandleHistory(rawCandle) {
@@ -742,7 +816,9 @@
         if (state.candles.length > MAX_CANDLES) {
           state.candles.shift();
         }
-        if (isNewCandle) rebuildConditionSignals();
+        if (isNewCandle && !state.latestIndicators) {
+          state.conditionError = "Server indicator data available";
+        }
       }
 
       function renderCard(signal, index) {
@@ -982,6 +1058,9 @@
             throw new Error("snapshot.candles must be present for signal rules.");
           }
           state.latestIndicators = message.indicators || null;
+          if (state.latestIndicators) {
+            reconcileServerSnapshot(state.latestIndicators, state.candle, true);
+          }
           if (Array.isArray(message.symbols)) setSymbols(message.symbols);
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} · ${state.interval} snapshot авлаа`;
@@ -992,6 +1071,7 @@
           }
           if (message.indicators?.macd) {
             state.latestIndicators = message.indicators;
+            reconcileServerSnapshot(state.latestIndicators, state.candle, false);
           }
           state.mode = "live";
           state.connection = `${state.selectedSymbol} · ${state.market.toUpperCase()} LIVE · ${state.interval}`;
