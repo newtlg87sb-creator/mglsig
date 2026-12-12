@@ -784,13 +784,14 @@
           const triggered = matches && !state.previousOpenMatch[direction];
           state.previousOpenMatch[direction] = matches;
           if (initializeOnly || !triggered) continue;
-          if (state.signals.some((signal) =>
-            signal.status === "OPEN" &&
-            signal.direction === direction &&
-            signal.market === scope.market &&
-            signal.symbol === scope.symbol &&
-            signal.interval === scope.interval
-          )) continue;
+          if (state.conditionConfig.positionMode !== "many" &&
+            state.signals.some((signal) =>
+              signal.status === "OPEN" &&
+              signal.direction === direction &&
+              signal.market === scope.market &&
+              signal.symbol === scope.symbol &&
+              signal.interval === scope.interval
+            )) continue;
           const timestamp = candle?.[0] ?? Date.now();
           state.signals.push({
             id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${timestamp}`,
@@ -811,7 +812,24 @@
           });
         }
 
+        const sameScopeRule = (signal) =>
+          signal.signalType === "condition_rule" &&
+          signal.market === scope.market &&
+          signal.symbol === scope.symbol &&
+          signal.interval === scope.interval;
+        const openSignals = state.signals
+          .filter((signal) => sameScopeRule(signal) && signal.status === "OPEN")
+          .sort((left, right) => right.openedAt - left.openedAt);
+        const closedSignals = state.signals
+          .filter((signal) => sameScopeRule(signal) && signal.status === "CLOSED")
+          .sort((left, right) =>
+            (right.closedAt ?? right.openedAt ?? 0) -
+            (left.closedAt ?? left.openedAt ?? 0)
+          )
+          .slice(0, Math.max(0, 100 - openSignals.length));
         state.signals = state.signals
+          .filter((signal) => !sameScopeRule(signal))
+          .concat(openSignals, closedSignals)
           .sort((left, right) => right.openedAt - left.openedAt)
           .slice(0, 500);
         persistSignalState();
@@ -873,10 +891,11 @@
             const triggered = matches && !previousOpenMatch[direction];
             previousOpenMatch[direction] = matches;
             if (!triggered) continue;
-            if (restored.some((signal) =>
-              signal.status === "OPEN" &&
-              signal.direction === direction
-            )) continue;
+            if (state.conditionConfig.positionMode !== "many" &&
+              restored.some((signal) =>
+                signal.status === "OPEN" &&
+                signal.direction === direction
+              )) continue;
             restored.push({
               id: `RULE-${scope.market}-${scope.symbol}-${scope.interval}-${direction}-${timestamp}`,
               signalType: "condition_rule",
@@ -1022,6 +1041,7 @@
           `Live snapshot | ${diagnostics.timestamp
             ? formatTime(diagnostics.timestamp)
             : "timestamp байхгүй"}`,
+          `Position mode=${diagnostics.positionMode === "many" ? "Many positions" : "Single position"}`,
         ];
         for (const direction of ["LONG", "SHORT"]) {
           for (const action of ["open", "close"]) {

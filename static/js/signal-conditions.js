@@ -117,6 +117,7 @@
 
   const DEFAULT_CONFIG = {
     version: 2,
+    positionMode: "single",
     indicators: {
       macdFast: 12,
       macdSlow: 26,
@@ -235,7 +236,12 @@
         close: { enabled: false, conditions: [] },
       };
     }
-    return { version: 2, indicators: input.indicators, rules };
+    return {
+      version: 2,
+      positionMode: input.positionMode === "many" ? "many" : "single",
+      indicators: input.indicators,
+      rules,
+    };
   }
 
   function operatorsForField(field) {
@@ -248,6 +254,7 @@
   function validateConfig(rawInput) {
     const input = migrateConfig(rawInput);
     const indicators = input.indicators || {};
+    const positionMode = input.positionMode === "many" ? "many" : "single";
     const macdFast = integerInRange(indicators.macdFast, "MACD Fast", 1, 200);
     const macdSlow = integerInRange(indicators.macdSlow, "MACD Slow", 2, 200);
     const macdSignal = integerInRange(indicators.macdSignal, "MACD Signal", 1, 100);
@@ -333,6 +340,7 @@
 
     return {
       version: 2,
+      positionMode,
       indicators: { macdFast, macdSlow, macdSignal, rsiPeriod },
       rules,
     };
@@ -499,6 +507,7 @@
     return {
       row,
       timestamp: candle?.[0] ?? null,
+      positionMode: config.positionMode,
       LONG: {
         open: ruleDescription(config.rules.LONG.open),
         close: ruleDescription(config.rules.LONG.close),

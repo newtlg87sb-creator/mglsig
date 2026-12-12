@@ -121,3 +121,20 @@ test("describes each snapshot condition and the exact failing value", () => {
   assert.equal(result.LONG.open.conditions[1].left, "11.91983941");
   assert.equal(result.LONG.open.conditions[1].right, "0");
 });
+
+test("saves single or many position mode and defaults legacy configs to single", () => {
+  const config = engine.getDefaultConfig();
+  assert.equal(config.positionMode, "single");
+
+  config.positionMode = "many";
+  const storage = {
+    getItem: () => null,
+    setItem: () => {},
+  };
+  const saved = engine.validateConfig(config);
+  assert.equal(saved.positionMode, "many");
+
+  const legacy = engine.getDefaultConfig();
+  delete legacy.positionMode;
+  assert.equal(engine.validateConfig(legacy).positionMode, "single");
+});

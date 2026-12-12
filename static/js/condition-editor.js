@@ -25,6 +25,7 @@
         });
     const lines = [
       `Хадгалагдсан огноо: ${dateText}`,
+      `Position mode=${config.positionMode === "many" ? "Many positions" : "Single position"}`,
       `MACD Fast=${config.indicators.macdFast}; MACD Slow=${config.indicators.macdSlow}; MACD Signal=${config.indicators.macdSignal}; RSI Period=${config.indicators.rsiPeriod}`,
     ];
     for (const direction of ["LONG", "SHORT"]) {
@@ -51,6 +52,7 @@
     if (!description) return "Live indicator snapshot ирсэнгүй.";
     const lines = [
       `Live snapshot | ${description.timestamp ? new Date(description.timestamp).toLocaleString("mn-MN") : "timestamp байхгүй"}`,
+      `Position mode=${description.positionMode === "many" ? "Many positions" : "Single position"}`,
     ];
     for (const direction of ["LONG", "SHORT"]) {
       for (const action of ["open", "close"]) {
@@ -273,6 +275,8 @@
     document.getElementById("macdSlow").value = String(config.indicators.macdSlow);
     document.getElementById("macdSignal").value = String(config.indicators.macdSignal);
     document.getElementById("rsiPeriod").value = String(config.indicators.rsiPeriod);
+    document.getElementById("testPositionMode").value =
+      config.positionMode === "many" ? "many" : "single";
 
     for (const group of document.querySelectorAll("[data-rule-direction]")) {
       const rule = config.rules[group.dataset.ruleDirection][group.dataset.ruleAction];
@@ -319,6 +323,7 @@
 
     return engine.validateConfig({
       version: 2,
+      positionMode: document.getElementById("testPositionMode").value,
       indicators: {
         macdFast: document.getElementById("macdFast").value,
         macdSlow: document.getElementById("macdSlow").value,
