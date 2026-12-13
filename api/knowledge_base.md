@@ -59,7 +59,7 @@ Prices and plan contents are a snapshot and can change. The pricing page is the 
 - [Binance WODL solver](https://mglsignal.com/maintool_binance_wodl.html): filter possible puzzle words using known and excluded letters.
 - [Position Size / Lot Calculator](https://mglsignal.com/maintool_psize_lotcal.html): estimate USDT-linear Futures quantity or Forex/XAUUSD lot size from account risk and stop distance. Inputs are manual; commission and slippage are excluded.
 - [Liquidation Price Calculator](https://mglsignal.com/maintool_liq_price_cal.html): approximate an isolated, linear USDT Futures liquidation level using entry, notional, leverage, maintenance rate, and added margin. Exchange tiers, fees, and cross margin are excluded.
-- [Trading Session Clock](https://mglsignal.com/maintool_trade_session.html): show standard Sydney, Tokyo, London, and New York sessions plus common ICT killzone windows in Ulaanbaatar time, adjusted for DST where applicable.
+- [Trading Session Clock](https://mglsignal.com/maintool_maintool_trade_session.html): show standard Sydney, Tokyo, London, and New York sessions plus common ICT killzone windows in Ulaanbaatar time, adjusted for DST where applicable.
 - [Compound Growth Planner](https://mglsignal.com/maintool_compound.html): compare hypothetical 2%, 3%, 4%, and 5% daily or weekly compounding scenarios for 3, 6, and 12 months. Results assume a fixed return each period and are not a promise or forecast.
 
 ### Learning articles

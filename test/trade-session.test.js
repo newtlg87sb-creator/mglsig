@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 
 const page = readFileSync(
-  new URL("../trade_session.html", import.meta.url),
+  new URL("../maintool_trade_session.html", import.meta.url),
   "utf8",
 );
 const script = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
