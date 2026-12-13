@@ -596,6 +596,7 @@
     <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
   </main>
   <script src="/static/js/signal-conditions.js"></script>
+  <script src="/static/js/signal-pnl.js"></script>
   <script>
     (() => {
       const byId = (id) => document.getElementById(id);
@@ -674,6 +675,26 @@
         return `${number > 0 ? "+" : ""}${number.toFixed(precision)}`;
       }
 
+      function formatMoney(value) {
+        const number = numberOrNull(value);
+        if (number === null) return "--";
+        return `${number > 0 ? "+" : ""}$${number.toFixed(2)}`;
+      }
+
+      function isNotionalMarket(market) {
+        return market === "spot" || market === "futures";
+      }
+
+      function positionSettings(market) {
+        if (!isNotionalMarket(market)) return {};
+        const positionSize = numberOrNull(lotInput.value);
+        return {
+          positionSize: positionSize !== null && positionSize > 0
+            ? positionSize : null,
+          leverage: 1,
+        };
+      }
+
       function formatTime(value) {
         let timestamp = numberOrNull(value);
         if (timestamp === null) return "--";
@@ -721,12 +742,17 @@
         return currentQuote().close;
       }
 
-      function priceDifference(signal) {
+      function calculatePnl(signal) {
         const close = exitPrice(signal);
-        if (!(signal.entryPrice > 0) || !(close > 0)) return null;
-        return signal.direction === "LONG"
-          ? close - signal.entryPrice
-          : signal.entryPrice - close;
+        return window.MglSignalPnl.calculate({
+          market: signal.market,
+          direction: signal.direction,
+          entryPrice: signal.entryPrice,
+          closePrice: close,
+          positionSize: numberOrNull(signal.positionSize)
+            ?? numberOrNull(lotInput.value),
+          leverage: numberOrNull(signal.leverage) ?? 1,
+        });
       }
 
       function sumPnl(signals, valueFor) {
@@ -783,9 +809,7 @@
               signal.status = "CLOSED";
               signal.closedAt = candle?.[0] ?? Date.now();
               signal.closePrice = candle?.[4] ?? signal.entryPrice;
-              signal.pnl = direction === "LONG"
-                ? signal.closePrice - signal.entryPrice
-                : signal.entryPrice - signal.closePrice;
+              signal.pnl = calculatePnl(signal);
               signal.pnlType = "realized";
               signal.exitReason = "Server indicator close нөхцөл биелсэн";
             }
@@ -818,6 +842,7 @@
             entryPrice: candle?.[4] ?? 0,
             closePrice: null,
             interval: scope.interval,
+            ...positionSettings(scope.market),
             pnl: null,
             pnlType: "unrealized",
             entryReason: "Server indicator · тухайн candle",
@@ -891,9 +916,7 @@
               signal.status = "CLOSED";
               signal.closedAt = timestamp;
               signal.closePrice = candle[4];
-              signal.pnl = direction === "LONG"
-                ? candle[4] - signal.entryPrice
-                : signal.entryPrice - candle[4];
+              signal.pnl = calculatePnl(signal);
               signal.pnlType = "realized";
               signal.exitReason = "Server indicator close нөхцөл биелсэн";
             }
@@ -921,6 +944,7 @@
               entryPrice: candle[4],
               closePrice: null,
               interval: scope.interval,
+              ...positionSettings(scope.market),
               pnl: null,
               pnlType: "unrealized",
               entryReason: "Server indicator · тухайн candle",
@@ -974,13 +998,20 @@
         const isOpen = signal.status === "OPEN";
         const isRuleSignal = signal.signalType === "condition_rule";
         const isForex = signal.market === "forex";
-        const delta = priceDifference(signal);
+        const isNotional = isNotionalMarket(signal.market);
+        const calculatedPnl = calculatePnl(signal);
         const storedPnl = numberOrNull(signal.pnl);
-        const pnl = isOpen && isRuleSignal
-          ? delta : storedPnl !== null ? storedPnl : delta;
-        const pnlText = formatPnl(pnl);
-        const pnlLabel = isRuleSignal
-          ? `Rule ${isOpen ? "floating" : "realized"} · price units`
+        const pnl = isNotional ? calculatedPnl
+          : isOpen && isRuleSignal ? calculatedPnl
+            : storedPnl !== null ? storedPnl : calculatedPnl;
+        const pnlText = isNotional ? formatMoney(pnl) : formatPnl(pnl);
+        const positionSize = numberOrNull(signal.positionSize)
+          ?? numberOrNull(lotInput.value);
+        const leverage = numberOrNull(signal.leverage) ?? 1;
+        const pnlLabel = isNotional
+          ? `P/L · ${formatPrice(positionSize)} USDT · ${leverage}x`
+          : isRuleSignal
+            ? `Rule ${isOpen ? "floating" : "realized"} · price units`
           : storedPnl !== null
             ? `Backtest ${signal.pnlType === "unrealized" ? "floating" : "realized"} P/L · price units`
             : isOpen ? "Live үнийн зөрүү" : "Үнэний зөрүү · PnL биш";
@@ -1013,8 +1044,8 @@
             <div class="metrics">
               <div class="metric-item"><span class="metric-label">Орох үнэ</span><span class="metric-value">${escapeHtml(formatPrice(signal.entryPrice))}</span></div>
               <div class="metric-item"><span class="metric-label">${isOpen ? "Одоогийн үнэ" : "Гарах үнэ"}</span><span class="metric-value">${escapeHtml(formatPrice(exitPrice(signal)))}</span></div>
-              <div class="metric-item"><span class="metric-label">${isForex ? "Lot" : "Хэмжээ"}</span><span class="metric-value">${escapeHtml(isForex ? lotInput.value || "--" : `${lotInput.value || "--"} USDT`)}</span></div>
-              ${isForex ? "" : '<div class="metric-item"><span class="metric-label">Хөшүүрэг</span><span class="metric-value">1x</span></div>'}
+              <div class="metric-item"><span class="metric-label">${isForex ? "Lot" : "Хэмжээ"}</span><span class="metric-value">${escapeHtml(isForex ? lotInput.value || "--" : `${formatPrice(positionSize)} USDT`)}</span></div>
+              ${isForex ? "" : `<div class="metric-item"><span class="metric-label">Хөшүүрэг</span><span class="metric-value">${escapeHtml(`${leverage}x`)}</span></div>`}
               <div class="metric-item"><span class="metric-label">Хугацааны нэгж</span><span class="metric-value">${escapeHtml(signal.interval || "M1")}</span></div>
             </div>
             <footer class="card-footer">
@@ -1172,9 +1203,11 @@
         );
         const realized = sumPnl(
           closed,
-          (signal) => numberOrNull(signal.pnl) ?? priceDifference(signal),
+          (signal) => isNotionalMarket(signal.market)
+            ? calculatePnl(signal)
+            : numberOrNull(signal.pnl) ?? calculatePnl(signal),
         );
-        const floating = sumPnl(open, priceDifference);
+        const floating = sumPnl(open, calculatePnl);
 
         byId("kpiTotal").textContent = String(selected.length);
         byId("kpiOpen").textContent = String(open.length);
@@ -1191,8 +1224,10 @@
           : state.mode === "live"
             ? `VPS-ийн бэлэн indicator snapshot-ийг LONG/SHORT дүрмээр шалгаж байна (${state.market.toUpperCase()} ${state.interval}). Нөхцөлөө Signal нөхцөл хэсгээс өөрчилнө үү. Энэ нь сигналын карт болохоос арилжаа нээхгүй.`
             : "Market bridge-ээс indicator snapshot хүлээж байна.";
-        byId("kpiRealized").textContent = formatPnl(realized);
-        byId("kpiFloating").textContent = formatPnl(floating);
+        const formatKpiPnl = isNotionalMarket(state.market)
+          ? formatMoney : formatPnl;
+        byId("kpiRealized").textContent = formatKpiPnl(realized);
+        byId("kpiFloating").textContent = formatKpiPnl(floating);
         renderRuleDiagnostics();
         for (const button of document.querySelectorAll("[data-filter]")) {
           const count = button.dataset.filter === "ALL"
@@ -1250,6 +1285,8 @@
           entryPrice: numberOrNull(signal?.entryPrice),
           closePrice: numberOrNull(signal?.closePrice),
           interval: storedInterval.toUpperCase() === "M1" ? "1m" : storedInterval,
+          positionSize: numberOrNull(signal?.positionSize),
+          leverage: numberOrNull(signal?.leverage),
           pnl: numberOrNull(signal?.pnl),
           pnlType: String(signal?.pnlType || ""),
           returnPercent: numberOrNull(signal?.returnPercent),
