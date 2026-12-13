@@ -23,7 +23,62 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/main_style.css">
-    <link rel="stylesheet" href="/static/calculators.css">
+    <style>
+        :root { --calc-bg:#070a0f; --calc-panel:rgba(15,20,29,.94); --calc-border:rgba(148,163,184,.16); --calc-text:#e8edf5; --calc-muted:#9aa8ba; --calc-gold:#c5a059; }
+        .calc-body { min-height:100vh; margin:0; color:var(--calc-text); background:radial-gradient(900px 500px at 12% -10%,rgba(197,160,89,.1),transparent 62%),radial-gradient(760px 420px at 95% 0%,rgba(74,158,255,.08),transparent 60%),var(--calc-bg); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+        .calc-body *, .calc-body *::before, .calc-body *::after { box-sizing:border-box; }
+        .calc-page { width:min(1120px,100%); margin:0 auto; padding:104px 20px 52px; }
+        .calc-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:26px; }
+        .calc-hero-copy { max-width:760px; }
+        .calc-kicker { margin:0 0 10px; color:var(--calc-gold); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+        .calc-hero h1 { margin:0; color:#fff; font-size:clamp(30px,5vw,46px); font-weight:850; letter-spacing:-.04em; line-height:1.08; }
+        .calc-lead { max-width:690px; margin:15px 0 0; color:var(--calc-muted); font-size:15px; line-height:1.75; }
+        .calc-hero-badge { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; padding:10px 13px; border:1px solid rgba(197,160,89,.3); border-radius:999px; background:rgba(197,160,89,.08); color:#e5ca93; font-size:11px; font-weight:750; white-space:nowrap; }
+        .calc-layout { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(300px,.96fr); gap:18px; align-items:start; }
+        .calc-panel { min-width:0; padding:22px; border:1px solid var(--calc-border); border-radius:18px; background:var(--calc-panel); box-shadow:0 18px 48px rgba(0,0,0,.26); }
+        .calc-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:19px; }
+        .calc-panel-heading h2 { margin:0; color:#fff; font-size:17px; font-weight:780; letter-spacing:-.02em; }
+        .calc-panel-heading p { margin:5px 0 0; color:var(--calc-muted); font-size:12px; line-height:1.55; }
+        .calc-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .calc-field { min-width:0; } .calc-field-wide { grid-column:1/-1; }
+        .calc-field label { display:block; margin:0 0 7px; color:#d7dfeb; font-size:12px; font-weight:700; }
+        .calc-field input,.calc-field select { width:100%; min-height:44px; padding:10px 12px; border:1px solid rgba(148,163,184,.24); border-radius:9px; outline:none; background:#090e15; color:#f3f6fb; font-size:14px; }
+        .calc-field input:focus,.calc-field select:focus { border-color:var(--calc-gold); box-shadow:0 0 0 3px rgba(197,160,89,.13); }
+        .calc-field small { display:block; margin-top:6px; color:#8090a4; font-size:10px; line-height:1.5; }
+        .calc-actions { display:flex; flex-wrap:wrap; gap:10px; grid-column:1/-1; margin-top:3px; }
+        .calc-button { min-height:42px; padding:10px 16px; border:1px solid transparent; border-radius:9px; cursor:pointer; font-size:12px; font-weight:800; }
+        .calc-button-primary { background:var(--calc-gold); color:#111; }
+        .calc-button-secondary { border-color:var(--calc-border); background:transparent; color:#c7d1df; }
+        .calc-status { min-height:20px; margin:13px 0 0; color:var(--calc-muted); font-size:11px; line-height:1.55; }
+        .calc-status.is-error { color:#ff8992; } .calc-status.is-success { color:#78ddb3; }
+        .calc-result-highlight { padding:17px; border:1px solid rgba(197,160,89,.28); border-radius:13px; background:linear-gradient(135deg,rgba(197,160,89,.12),rgba(197,160,89,.035)); }
+        .calc-result-label { display:block; color:var(--calc-muted); font-size:11px; font-weight:700; }
+        .calc-result-value { display:block; margin-top:5px; color:#fff; font-size:clamp(24px,4vw,34px); font-weight:850; letter-spacing:-.035em; overflow-wrap:anywhere; }
+        .calc-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+        .calc-metric { min-width:0; padding:13px; border:1px solid var(--calc-border); border-radius:11px; background:rgba(255,255,255,.025); }
+        .calc-metric span { display:block; color:var(--calc-muted); font-size:10px; line-height:1.4; }
+        .calc-metric strong { display:block; margin-top:6px; color:#eaf0f8; font-size:14px; font-weight:760; overflow-wrap:anywhere; }
+        .calc-note,.calc-disclaimer,.session-note { margin:15px 0 0; padding:12px 13px; border-radius:9px; color:#aab9cc; font-size:11px; line-height:1.65; }
+        .calc-note { border-left:2px solid rgba(113,183,255,.7); background:rgba(74,158,255,.055); }
+        .calc-disclaimer { margin-top:18px; padding:13px 15px; border:1px solid rgba(255,107,120,.16); background:rgba(255,107,120,.035); color:#b7c0ce; }
+        .session-note { padding:13px 0 0; color:var(--calc-muted); }
+        .compound-table-panel { margin-top:18px; }
+        .compound-table-wrap { width:100%; overflow-x:auto; border:1px solid var(--calc-border); border-radius:12px; }
+        .compound-table { width:100%; min-width:650px; border-collapse:collapse; text-align:left; }
+        .compound-table th,.compound-table td { padding:13px 14px; border-bottom:1px solid var(--calc-border); vertical-align:top; }
+        .compound-table thead th { background:rgba(255,255,255,.035); color:#cbd5e1; font-size:11px; font-weight:750; }
+        .compound-table tbody th { color:#e8edf5; font-size:12px; font-weight:750; white-space:nowrap; }
+        .compound-table tbody td { color:#e8edf5; font-size:12px; font-weight:700; white-space:nowrap; }
+        .compound-table tbody td small { display:block; margin-top:5px; color:#8e9db0; font-size:10px; font-weight:500; }
+        .compound-table tbody tr:last-child th,.compound-table tbody tr:last-child td { border-bottom:0; }
+        .compound-table tbody tr.is-selected { background:rgba(197,160,89,.08); }
+        .calc-details { margin-top:16px; border-top:1px solid var(--calc-border); padding-top:13px; color:var(--calc-muted); font-size:11px; line-height:1.65; }
+        .calc-details summary { color:#dce5f1; cursor:pointer; font-weight:700; }
+        .calc-details p { margin:9px 0 0; }
+        .calc-body [hidden] { display:none !important; }
+        @media(max-width:850px) { .calc-layout { grid-template-columns:minmax(0,1fr); } }
+        @media(max-width:560px) { .calc-page { padding:92px 14px 36px; } .calc-hero { flex-direction:column; gap:16px; } .calc-panel { padding:17px; } .calc-fields,.calc-metrics { grid-template-columns:minmax(0,1fr); } .calc-field-wide,.calc-actions { grid-column:auto; } }
+    </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -159,13 +214,111 @@
         </section>
 
         <aside class="calc-disclaimer" data-i18n="compound-disclaimer">Энэ хүснэгт нь тогтмол өдөр тутмын/долоо хоногийн ашиг амласан хэрэг биш, зөвхөн нөхцөлт нийлмэл өсөлтийн жишээ юм. Бодит арилжаанд алдагдал гарч, бүх хөрөнгөө алдах эрсдэлтэй; арилжааны зөвлөгөө биш.</aside>
-        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
-            <a href="/maintool_psize_lotcal.html" data-i18n="link-position">Position size тооцоолуур</a>
-            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
-            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
-        </nav>
     </main>
-    <script src="/static/js/market-calculators.js"></script>
+    <script>
+        (() => {
+            const translations = {
+                mn: {
+                    'common-balance':'Эхлэх дансны үлдэгдэл','common-currency-code':'Валютын код','common-calculate':'Тооцоолох','common-reset-default':'Анхны утга','invalid-number':'{label}-ээ зөв оруулна уу.',
+                    'compound-kicker':'Нийлмэл өсөлт · Хувилбарын төлөвлөгч','compound-title':'Нийлмэл өсөлтийн төлөвлөгч','compound-lead':'Эхлэх дансны үлдэгдэл, өдөр тутмын эсвэл долоо хоногийн өсөлтийн хувийг сонгоод 2–5%-ийн хувилбаруудыг 3, 6, 12 сарын хугацаанд харьцуулна.','compound-badge':'Үнэгүй төлөвлөгч','compound-input-title':'Төлөвлөгөөний оролт','compound-input-desc':'Ашгийг үе бүрд дансандаа нэмж тооцох хувилбараа сонгоно уу.','compound-frequency-label':'Өсөлтийн давтамж','compound-daily-option':'Өдөр бүр · жилд 252 trading day','compound-weekly-option':'Долоо хоног бүр · жилд 52 долоо хоног','compound-rate-label':'Нэг үеийн зорилтот өсөлт','compound-rate-help':'Хүснэгтэд 2%, 3%, 4%, 5%-ийн бүх хувилбар харагдана.','compound-target-heading':'Нэг үеийн зорилт','compound-target-profit-label':'Сонгосон хувийн зорилтот ашиг','compound-next-balance-label':'Нэг үеийн дараах үлдэгдэл','compound-period-basis-label':'Тооцооны хугацааны суурь','compound-note':'Ашгийг үе бүрд бүрэн дахин хөрөнгө оруулсан, өсөлт тогтмол гэсэн математикийн таамаглал.','compound-table-title':'Өсөлтийн хувилбарууд','compound-table-desc':'Нүд бүрт хугацааны эцсийн үлдэгдэл болон эхлэх данснаас нэмэгдэх ашгийг харуулна.','compound-table-aria':'Нийлмэл өсөлтийн үр дүнгийн хүснэгт','compound-column-rate':'Нэг үеийн өсөлт','compound-column-3m':'3 сар','compound-column-6m':'6 сар','compound-column-12m':'12 сар','compound-assumptions':'Өдөр бүрийн тооцоонд сард 21 trading day (жилд 252), долоо хоногийн тооцоонд жилд 52 үе гэж үзнэ. Амралтын өдөр, алдагдал, шимтгэл, татвар болон мөнгө таталтыг тооцоогүй.','compound-disclaimer':'Энэ хүснэгт нь тогтмол өдөр тутмын/долоо хоногийн ашиг амласан хэрэг биш, зөвхөн нөхцөлт нийлмэл өсөлтийн жишээ юм. Бодит арилжаанд алдагдал гарч, бүх хөрөнгөө алдах эрсдэлтэй; арилжааны зөвлөгөө биш.','compound-period-daily':'өдөр','compound-period-weekly':'долоо хоног','compound-period-label':'Сонгосон {period} тутмын өсөлтийн зорилт','compound-basis-daily':'21 өдөр/сар','compound-basis-weekly':'52 долоо хоног/жил','compound-profit-suffix':'ашиг','compound-status-success':'Хүснэгт шинэчлэгдлээ. Энэ нь зөвхөн тогтмол өсөлтийн математик хувилбар.','compound-balance-positive':'Эхлэх үлдэгдэл 0-ээс их байна.','compound-rate-invalid':'Өсөлтийн хувиа зөв сонгоно уу.','compound-currency-invalid':'Валютын кодыг USD зэрэг 3–6 латин үсгээр оруулна уу.','compound-rate-range':'Нэг үеийн өсөлтийг 2–5%-ийн сонголтоос сонгоно уу.','compound-frequency-invalid':'Өсөлтийн давтамжийг өдөр эсвэл долоо хоногоор сонгоно уу.','compound-amount-overflow':'Энэ үлдэгдэлд тооцоолсон дүн хэт их байна.','compound-projection-overflow':'Энэ үлдэгдэлд зарим хугацааны тооцоо хэт их байна.'
+                },
+                en: {
+                    'common-balance':'Starting balance','common-currency-code':'Currency code','common-calculate':'Calculate','common-reset-default':'Restore defaults','invalid-number':'Enter a valid {label}.',
+                    'compound-kicker':'Compound growth · Scenario planner','compound-title':'Compound Growth Planner','compound-lead':'Choose a starting balance and daily or weekly growth rate to compare 2–5% scenarios over 3, 6, and 12 months.','compound-badge':'Free planner','compound-input-title':'Plan inputs','compound-input-desc':'Choose a scenario that reinvests the growth back into the balance each period.','compound-frequency-label':'Compounding frequency','compound-daily-option':'Daily · 252 trading days per year','compound-weekly-option':'Weekly · 52 weeks per year','compound-rate-label':'Target growth per period','compound-rate-help':'The table shows all 2%, 3%, 4%, and 5% scenarios.','compound-target-heading':'One-period target','compound-target-profit-label':'Profit target at selected rate','compound-next-balance-label':'Balance after one period','compound-period-basis-label':'Period assumption','compound-note':'Mathematical scenario assuming the full gain is reinvested and the rate stays constant each period.','compound-table-title':'Growth scenarios','compound-table-desc':'Each cell shows the ending balance and profit added to the starting balance.','compound-table-aria':'Compound growth results table','compound-column-rate':'Growth per period','compound-column-3m':'3 months','compound-column-6m':'6 months','compound-column-12m':'12 months','compound-assumptions':'Daily calculations use 21 trading days per month (252 per year); weekly calculations use 52 periods per year. Weekends, losses, fees, taxes, and withdrawals are excluded.','compound-disclaimer':'This table does not promise a fixed daily or weekly profit; it is only a conditional compound-growth example. Real trading can incur losses, including the loss of all capital. Not financial advice.','compound-period-daily':'day','compound-period-weekly':'week','compound-period-label':'Target growth per {period}','compound-basis-daily':'21 trading days/month','compound-basis-weekly':'52 weeks/year','compound-profit-suffix':'profit','compound-status-success':'Table updated. This is a fixed-growth mathematical scenario only.','compound-balance-positive':'Starting balance must be greater than zero.','compound-rate-invalid':'Select a valid growth rate.','compound-currency-invalid':'Enter a 3–6 letter currency code, such as USD.','compound-rate-range':'Choose a growth rate from 2% to 5%.','compound-frequency-invalid':'Choose daily or weekly compounding.','compound-amount-overflow':'The calculated amount is too large for this balance.','compound-projection-overflow':'Some projections are too large for this balance.'
+                }
+            };
+            window.translations = window.translations || { mn: {}, en: {} };
+            Object.assign(window.translations.mn, translations.mn);
+            Object.assign(window.translations.en, translations.en);
+            const $ = id => document.getElementById(id);
+            const language = () => localStorage.getItem('lang') === 'en' ? 'en' : 'mn';
+            const t = key => translations[language()][key] || key;
+            const form = $('compound-form');
+            const results = $('compound-results');
+            const rates = [2,3,4,5];
+            const months = [3,6,12];
+            const formatAmount = (value, currency) => `${new Intl.NumberFormat('en-US', { maximumFractionDigits:2 }).format(value)} ${currency}`;
+            function calculate() {
+                results.replaceChildren();
+                $('compound-target-profit').textContent = '—';
+                $('compound-next-balance').textContent = '—';
+                $('compound-period-basis').textContent = '—';
+                try {
+                    const balance = $('compound-balance').valueAsNumber;
+                    const selectedRate = Number($('compound-rate').value);
+                    const currency = $('compound-currency').value.trim().toUpperCase();
+                    const frequency = $('compound-frequency').value;
+                    if (!Number.isFinite(balance)) throw new Error(t('invalid-number').replace('{label}', t('common-balance')));
+                    if (balance <= 0) throw new Error(t('compound-balance-positive'));
+                    if (!Number.isFinite(selectedRate)) throw new Error(t('compound-rate-invalid'));
+                    if (!/^[A-Z]{3,6}$/.test(currency)) throw new Error(t('compound-currency-invalid'));
+                    if (!rates.includes(selectedRate)) throw new Error(t('compound-rate-range'));
+                    if (!['daily','weekly'].includes(frequency)) throw new Error(t('compound-frequency-invalid'));
+                    const periodsPerMonth = frequency === 'daily' ? 21 : 52 / 12;
+                    const periodName = t(frequency === 'daily' ? 'compound-period-daily' : 'compound-period-weekly');
+                    const periodBasis = t(frequency === 'daily' ? 'compound-basis-daily' : 'compound-basis-weekly');
+                    const targetProfit = balance * selectedRate / 100;
+                    const nextBalance = balance + targetProfit;
+                    if (!Number.isFinite(targetProfit) || !Number.isFinite(nextBalance)) throw new Error(t('compound-amount-overflow'));
+                    $('compound-period-label').textContent = t('compound-period-label').replace('{period}', periodName);
+                    $('compound-target-profit').textContent = formatAmount(targetProfit, currency);
+                    $('compound-next-balance').textContent = formatAmount(nextBalance, currency);
+                    $('compound-period-basis').textContent = periodBasis;
+                    for (const rate of rates) {
+                        const row = document.createElement('tr');
+                        if (rate === selectedRate) row.className = 'is-selected';
+                        const rateCell = document.createElement('th');
+                        rateCell.scope = 'row';
+                        rateCell.textContent = `${rate}% · ${periodName}`;
+                        row.append(rateCell);
+                        for (const month of months) {
+                            const projectedBalance = balance * Math.pow(1 + rate / 100, month * periodsPerMonth);
+                            const totalProfit = projectedBalance - balance;
+                            if (!Number.isFinite(projectedBalance) || !Number.isFinite(totalProfit)) throw new Error(t('compound-projection-overflow'));
+                            const cell = document.createElement('td');
+                            cell.textContent = formatAmount(projectedBalance, currency);
+                            const profit = document.createElement('small');
+                            profit.textContent = `+${formatAmount(totalProfit, currency)} ${t('compound-profit-suffix')}`;
+                            cell.append(profit);
+                            row.append(cell);
+                        }
+                        results.append(row);
+                    }
+                    $('compound-status').textContent = t('compound-status-success');
+                    $('compound-status').className = 'calc-status is-success';
+                } catch (error) {
+                    results.replaceChildren();
+                    $('compound-status').textContent = error.message;
+                    $('compound-status').className = 'calc-status is-error';
+                }
+            }
+            form.addEventListener('input', calculate);
+            form.addEventListener('change', calculate);
+            form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+            form.addEventListener('reset', () => window.setTimeout(calculate, 0));
+            const originalChangeLang = window.changeLang;
+            window.changeLang = function(lang) {
+                const selected = lang === 'en' ? 'en' : 'mn';
+                if (typeof originalChangeLang === 'function') originalChangeLang(selected);
+                document.title = selected === 'en'
+                    ? 'Compound Growth Planner | Daily Target & Balance Scenarios | MGL Signal'
+                    : 'Нийлмэл өсөлтийн төлөвлөгч | Өдрийн ашиг, дансны өсөлт | MGL Signal';
+                document.documentElement.lang = selected;
+                document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(meta => {
+                    meta.content = selected === 'en'
+                        ? 'Compare hypothetical daily or weekly 2–5% compound growth scenarios and projected balances over 3, 6, and 12 months.'
+                        : 'Өдөр тутмын эсвэл долоо хоногийн 2–5% нийлмэл өсөлтөөр дансны үлдэгдэл, ашгийн зорилгыг 3, 6, 12 сарын хугацаанд тооцоолоорой.';
+                });
+                document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(meta => { meta.content = document.title; });
+                document.querySelectorAll('[data-i18n-aria-label]').forEach(element => {
+                    const key = element.getAttribute('data-i18n-aria-label');
+                    if (translations[selected][key]) element.setAttribute('aria-label', translations[selected][key]);
+                });
+                calculate();
+            };
+            window.changeLang(language());
+        })();
+    </script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
 </body>

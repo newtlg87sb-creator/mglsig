@@ -86,8 +86,10 @@
         layout: null,
         loading: false,
         requestId: 0,
-        controller: null,    };
-    let selectedTradeAction = null;
+        controller: null,
+    };
+    let selectedTradeAction = null;
+
     function bindPanelToggle(button, panel) {
         if (!button || !panel) return;
         button.addEventListener("click", () => {
@@ -1107,4 +1109,25 @@
     window.setInterval(pollLatest, LIVE_POLL_MS);
     updateCountdown();
     window.setInterval(updateCountdown, 1000);
+})();
+
+(function () {
+    "use strict";
+
+    const input = document.getElementById("market");
+    if (!input) return;
+
+    window.ChartControls = window.ChartControls || {};
+    window.ChartControls.market = {
+        input,
+        get value() {
+            return input.value;
+        }
+    };
+
+    input.addEventListener("change", () => {
+        window.dispatchEvent(new CustomEvent("chart:market-change", {
+            detail: { market: input.value }
+        }));
+    });
 })();

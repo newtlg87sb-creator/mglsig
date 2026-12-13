@@ -23,7 +23,53 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/main_style.css">
-    <link rel="stylesheet" href="/static/calculators.css">
+    <style>
+        :root { --calc-bg:#070a0f; --calc-panel:rgba(15,20,29,.94); --calc-border:rgba(148,163,184,.16); --calc-text:#e8edf5; --calc-muted:#9aa8ba; --calc-gold:#c5a059; }
+        .calc-body { min-height:100vh; margin:0; color:var(--calc-text); background:radial-gradient(900px 500px at 12% -10%,rgba(197,160,89,.1),transparent 62%),radial-gradient(760px 420px at 95% 0%,rgba(74,158,255,.08),transparent 60%),var(--calc-bg); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+        .calc-body *, .calc-body *::before, .calc-body *::after { box-sizing:border-box; }
+        .calc-page { width:min(1120px,100%); margin:0 auto; padding:104px 20px 52px; }
+        .calc-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:26px; }
+        .calc-hero-copy { max-width:760px; }
+        .calc-kicker { margin:0 0 10px; color:var(--calc-gold); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+        .calc-hero h1 { margin:0; color:#fff; font-size:clamp(30px,5vw,46px); font-weight:850; letter-spacing:-.04em; line-height:1.08; }
+        .calc-lead { max-width:690px; margin:15px 0 0; color:var(--calc-muted); font-size:15px; line-height:1.75; }
+        .calc-hero-badge { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; padding:10px 13px; border:1px solid rgba(197,160,89,.3); border-radius:999px; background:rgba(197,160,89,.08); color:#e5ca93; font-size:11px; font-weight:750; white-space:nowrap; }
+        .calc-layout { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(300px,.96fr); gap:18px; align-items:start; }
+        .calc-panel { min-width:0; padding:22px; border:1px solid var(--calc-border); border-radius:18px; background:var(--calc-panel); box-shadow:0 18px 48px rgba(0,0,0,.26); }
+        .calc-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:19px; }
+        .calc-panel-heading h2 { margin:0; color:#fff; font-size:17px; font-weight:780; letter-spacing:-.02em; }
+        .calc-panel-heading p { margin:5px 0 0; color:var(--calc-muted); font-size:12px; line-height:1.55; }
+        .calc-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .calc-field { min-width:0; }
+        .calc-field-wide { grid-column:1/-1; }
+        .calc-field label { display:block; margin:0 0 7px; color:#d7dfeb; font-size:12px; font-weight:700; }
+        .calc-field input,.calc-field select { width:100%; min-height:44px; padding:10px 12px; border:1px solid rgba(148,163,184,.24); border-radius:9px; outline:none; background:#090e15; color:#f3f6fb; font-size:14px; }
+        .calc-field input:focus,.calc-field select:focus { border-color:var(--calc-gold); box-shadow:0 0 0 3px rgba(197,160,89,.13); }
+        .calc-field input::placeholder { color:#67768a; }
+        .calc-field small { display:block; margin-top:6px; color:#8090a4; font-size:10px; line-height:1.5; }
+        .calc-actions { display:flex; flex-wrap:wrap; gap:10px; grid-column:1/-1; margin-top:3px; }
+        .calc-button { min-height:42px; padding:10px 16px; border:1px solid transparent; border-radius:9px; cursor:pointer; font-size:12px; font-weight:800; }
+        .calc-button-primary { background:var(--calc-gold); color:#111; }
+        .calc-button-secondary { border-color:var(--calc-border); background:transparent; color:#c7d1df; }
+        .calc-status { min-height:20px; margin:13px 0 0; color:var(--calc-muted); font-size:11px; line-height:1.55; }
+        .calc-status.is-error { color:#ff8992; } .calc-status.is-success { color:#78ddb3; } .calc-status.is-warning { color:#f0c77e; }
+        .calc-result-highlight { padding:17px; border:1px solid rgba(197,160,89,.28); border-radius:13px; background:linear-gradient(135deg,rgba(197,160,89,.12),rgba(197,160,89,.035)); }
+        .calc-result-label { display:block; color:var(--calc-muted); font-size:11px; font-weight:700; }
+        .calc-result-value { display:block; margin-top:5px; color:#fff; font-size:clamp(24px,4vw,34px); font-weight:850; letter-spacing:-.035em; overflow-wrap:anywhere; }
+        .calc-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+        .calc-metric { min-width:0; padding:13px; border:1px solid var(--calc-border); border-radius:11px; background:rgba(255,255,255,.025); }
+        .calc-metric span { display:block; color:var(--calc-muted); font-size:10px; line-height:1.4; }
+        .calc-metric strong { display:block; margin-top:6px; color:#eaf0f8; font-size:14px; font-weight:760; overflow-wrap:anywhere; }
+        .calc-note,.calc-disclaimer { margin:15px 0 0; padding:12px 13px; border-radius:9px; color:#aab9cc; font-size:11px; line-height:1.65; }
+        .calc-note { border-left:2px solid rgba(113,183,255,.7); background:rgba(74,158,255,.055); }
+        .calc-disclaimer { margin-top:18px; padding:13px 15px; border:1px solid rgba(255,107,120,.16); background:rgba(255,107,120,.035); color:#b7c0ce; }
+        .calc-details { margin-top:16px; border-top:1px solid var(--calc-border); padding-top:13px; color:var(--calc-muted); font-size:11px; line-height:1.65; }
+        .calc-details summary { color:#dce5f1; cursor:pointer; font-weight:700; }
+        .calc-details p { margin:9px 0 0; }
+        .calc-body [hidden] { display:none !important; }
+        @media(max-width:850px) { .calc-layout { grid-template-columns:minmax(0,1fr); } }
+        @media(max-width:560px) { .calc-page { padding:92px 14px 36px; } .calc-hero { flex-direction:column; gap:16px; } .calc-panel { padding:17px; } .calc-fields,.calc-metrics { grid-template-columns:minmax(0,1fr); } .calc-field-wide,.calc-actions { grid-column:auto; } }
+    </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -139,13 +185,108 @@
         </div>
 
         <aside class="calc-disclaimer" data-i18n="liq-disclaimer">Энэ бол сургалт, тооцооллын зориулалттай ойролцоо загвар болохоос арилжааны зөвлөгөө биш. Бирж бүрийн liquidation арга, maintenance tier болон шимтгэл өөр байдаг тул бодит position-ийн түвшнийг бирж дээрээс шалгана уу.</aside>
-        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
-            <a href="/maintool_psize_lotcal.html" data-i18n="link-position">Position size / lot тооцоолуур</a>
-            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
-            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
-        </nav>
     </main>
-    <script src="/static/js/market-calculators.js"></script>
+    <script>
+        (() => {
+            const translations = {
+                mn: {
+                    'common-direction':'Чиглэл','common-long':'Long','common-short':'Short','common-reset':'Цэвэрлэх',
+                    'liq-kicker':'USDT linear · Isolated ойролцоо тооцоо','liq-title':'Futures-ийн liquidation үнийн тооцоолуур','liq-lead':'Entry, position notional, хөшүүрэг, maintenance margin болон нэмэлт collateral-д үндэслэн liquidation түвшнийг ойролцоогоор бодно.','liq-badge':'Зөвхөн ойролцоо тооцоо','liq-input-title':'Position-ийн параметр','liq-input-desc':'Isolated, linear USDT Futures-ийн загвараар тооцно.','liq-entry-label':'Entry price (USDT)','liq-entry-placeholder':'Жишээ: 65000','liq-notional-label':'Position notional (USDT)','liq-notional-help':'Position-ийн нийт хэмжээ; margin-ийн хэмжээтэй андуурч болохгүй.','liq-leverage-label':'Хөшүүрэг (x)','liq-mmr-label':'Maintenance margin rate (%)','liq-mmr-help':'Бирж болон position tier-ээс хамаарч өөр; биржийн хүснэгтээс шалгаж өөрчилнө.','liq-extra-label':'Нэмэлт isolated margin (USDT)','liq-extra-help':'Position-д нэмсэн collateral. Cross margin-ийн бусад хөрөнгийг энэ тооцоонд оруулахгүй.','liq-calculate':'Liquidation үнийг бодох','liq-result-heading':'Ойролцоо түвшин','liq-result-desc':'Биржийн бодит liquidation price-ийг баталгаажуулахгүй.','liq-price-label':'Тооцоолсон liquidation price','liq-distance-label':'Entry-ээс эсрэг чиглэлд','liq-quantity-label':'Тооцоолсон quantity','liq-margin-label':'Initial margin + нэмэлт margin','liq-maintenance-label':'Түвшин дээрх maintenance margin','liq-note':'Өндөр хөшүүрэг, нэмэлт margin, maintenance rate болон position notional нь үр дүнд нөлөөлнө. Тооцоолуурт зах зээлийн үнэ татахгүй.','liq-details-title':'Загварын томьёо ба хязгаарлалт','liq-details':'Quantity = notional ÷ entry. Long: (notional − initial margin) ÷ [quantity × (1 − MMR)]. Short: (notional + initial margin) ÷ [quantity × (1 + MMR)]. Биржийн maintenance tier, mark price, fee, funding болон cross-margin тооцоог орхисон.','liq-disclaimer':'Энэ бол сургалт, тооцооллын зориулалттай ойролцоо загвар болохоос арилжааны зөвлөгөө биш. Бирж бүрийн liquidation арга, maintenance tier болон шимтгэл өөр байдаг тул бодит position-ийн түвшнийг бирж дээрээс шалгана уу.',
+                    'invalid-number':'{label}-ээ зөв оруулна уу.','liq-empty':'Entry үнийг оруулж liquidation түвшнээ тооцоолоорой.','liq-prices-positive':'Орох үнэ болон notional 0-ээс их байна.','liq-leverage-range':'Хөшүүрэг 1–1000-ийн хооронд байна.','liq-mmr-range':'Maintenance margin rate 0-ээс их буюу 100%-аас бага байна.','liq-extra-nonnegative':'Нэмэлт margin сөрөг байж болохгүй.','liq-quantity-impossible':'Эдгээр утгаар position-ийн хэмжээ тооцоолох боломжгүй байна.','liq-price-impossible':'Эдгээр утгаар liquidation түвшин тооцоолох боломжгүй байна.','liq-no-positive-price':'Эдгээр оролтоор эерэг liquidation үнэ гарахгүй байна. Нэмэлт margin болон хөшүүргээ шалгана уу.','liq-metrics-impossible':'Эдгээр утгаар liquidation хэмжигдэхүүн тооцоолох боломжгүй байна.','liq-success':'Ойролцоо тооцоолол бэлэн. Биржийн бодит түвшин өөр байж болно.','liq-warning':'Оруулсан MMR болон margin-аар босго entry-ийн эсрэг талд гарлаа. Параметрүүдээ дахин шалгана уу.'
+                },
+                en: {
+                    'common-direction':'Direction','common-long':'Long','common-short':'Short','common-reset':'Reset',
+                    'liq-kicker':'USDT linear · Isolated estimate','liq-title':'Futures Liquidation Price','liq-lead':'Estimate a liquidation level from entry, position notional, leverage, maintenance margin, and additional collateral.','liq-badge':'Estimate only','liq-input-title':'Position parameters','liq-input-desc':'Uses an isolated, linear USDT Futures model.','liq-entry-label':'Entry price (USDT)','liq-entry-placeholder':'Example: 65000','liq-notional-label':'Position notional (USDT)','liq-notional-help':'Total position value; do not confuse it with the margin amount.','liq-leverage-label':'Leverage (x)','liq-mmr-label':'Maintenance margin rate (%)','liq-mmr-help':'Varies by exchange and position tier; check and adjust using the exchange schedule.','liq-extra-label':'Additional isolated margin (USDT)','liq-extra-help':'Collateral added to this position. Other cross-margin assets are not included.','liq-calculate':'Calculate liquidation price','liq-result-heading':'Estimated level','liq-result-desc':'Does not verify the actual liquidation price on an exchange.','liq-price-label':'Estimated liquidation price','liq-distance-label':'Distance from entry in the adverse direction','liq-quantity-label':'Estimated quantity','liq-margin-label':'Initial margin + added margin','liq-maintenance-label':'Maintenance margin at this level','liq-note':'Leverage, added margin, maintenance rate, and position notional affect the result. No market prices are fetched.','liq-details-title':'Model formula and limitations','liq-details':'Quantity = notional ÷ entry. Long: (notional − initial margin) ÷ [quantity × (1 − MMR)]. Short: (notional + initial margin) ÷ [quantity × (1 + MMR)]. Exchange maintenance tiers, mark price, fees, funding, and cross margin are excluded.','liq-disclaimer':'This is an approximate model for educational and calculation purposes, not trading advice. Liquidation methods, maintenance tiers, and fees vary by exchange; verify actual position levels on your exchange.',
+                    'invalid-number':'Enter a valid {label}.','liq-empty':'Enter an entry price to estimate the liquidation level.','liq-prices-positive':'Entry price and notional must be greater than zero.','liq-leverage-range':'Leverage must be between 1 and 1000.','liq-mmr-range':'Maintenance margin rate must be at least 0 and less than 100%.','liq-extra-nonnegative':'Additional margin cannot be negative.','liq-quantity-impossible':'Position quantity could not be calculated from these values.','liq-price-impossible':'Liquidation level could not be calculated from these values.','liq-no-positive-price':'These inputs produce no positive liquidation price. Check the added margin and leverage.','liq-metrics-impossible':'Liquidation metrics could not be calculated from these values.','liq-success':'Approximate estimate ready. The actual exchange level may differ.','liq-warning':'With this MMR and margin, the threshold is on the other side of entry. Recheck the parameters.'
+                }
+            };
+            window.translations = window.translations || { mn: {}, en: {} };
+            Object.assign(window.translations.mn, translations.mn);
+            Object.assign(window.translations.en, translations.en);
+            const $ = id => document.getElementById(id);
+            const language = () => localStorage.getItem('lang') === 'en' ? 'en' : 'mn';
+            const t = key => translations[language()][key] || key;
+            const numberFrom = (id, label) => {
+                const value = $(id).valueAsNumber;
+                if (!Number.isFinite(value)) throw new Error(t('invalid-number').replace('{label}', label));
+                return value;
+            };
+            const formatted = (value, digits = 2) => Number.isFinite(value)
+                ? new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(value)
+                : '—';
+            const setMetric = (id, value) => { $(id).textContent = value; };
+            const setStatus = (message, type = '') => {
+                const status = $('liquidation-status');
+                status.textContent = message;
+                status.className = `calc-status${type ? ` is-${type}` : ''}`;
+            };
+            const form = $('liquidation-form');
+            const resultIds = ['liquidation-price','liquidation-distance','liquidation-quantity','liquidation-initial-margin','liquidation-maintenance'];
+            function calculate() {
+                resultIds.forEach(id => setMetric(id, '—'));
+                if (!$('liquidation-entry').value) {
+                    setStatus(t('liq-empty'));
+                    return;
+                }
+                try {
+                    const entry = numberFrom('liquidation-entry', t('liq-entry-label'));
+                    const notional = numberFrom('liquidation-notional', t('liq-notional-label'));
+                    const leverage = numberFrom('liquidation-leverage', t('liq-leverage-label'));
+                    const maintenanceRate = numberFrom('liquidation-mmr', t('liq-mmr-label')) / 100;
+                    const extraMargin = numberFrom('liquidation-extra-margin', t('liq-extra-label'));
+                    const direction = $('liquidation-side').value;
+                    if (entry <= 0 || notional <= 0) throw new Error(t('liq-prices-positive'));
+                    if (leverage < 1 || leverage > 1000) throw new Error(t('liq-leverage-range'));
+                    if (maintenanceRate < 0 || maintenanceRate >= 1) throw new Error(t('liq-mmr-range'));
+                    if (extraMargin < 0) throw new Error(t('liq-extra-nonnegative'));
+                    const quantity = notional / entry;
+                    const initialMargin = notional / leverage + extraMargin;
+                    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(initialMargin)) throw new Error(t('liq-quantity-impossible'));
+                    const liquidationPrice = direction === 'long'
+                        ? (notional - initialMargin) / (quantity * (1 - maintenanceRate))
+                        : (notional + initialMargin) / (quantity * (1 + maintenanceRate));
+                    setMetric('liquidation-quantity', formatted(quantity, 8));
+                    setMetric('liquidation-initial-margin', `${formatted(initialMargin)} USDT`);
+                    if (!Number.isFinite(liquidationPrice)) throw new Error(t('liq-price-impossible'));
+                    if (liquidationPrice <= 0) {
+                        setStatus(t('liq-no-positive-price'), 'warning');
+                        return;
+                    }
+                    const adverse = direction === 'long' ? liquidationPrice < entry : liquidationPrice > entry;
+                    const distancePercent = Math.abs(liquidationPrice - entry) / entry * 100;
+                    const maintenanceAtPrice = quantity * liquidationPrice * maintenanceRate;
+                    if (!Number.isFinite(distancePercent) || !Number.isFinite(maintenanceAtPrice)) throw new Error(t('liq-metrics-impossible'));
+                    setMetric('liquidation-price', `${formatted(liquidationPrice, 8)} USDT`);
+                    setMetric('liquidation-distance', `${formatted(distancePercent, 3)}%`);
+                    setMetric('liquidation-maintenance', `${formatted(maintenanceAtPrice)} USDT`);
+                    setStatus(adverse ? t('liq-success') : t('liq-warning'), adverse ? 'success' : 'warning');
+                } catch (error) {
+                    setStatus(error.message, 'error');
+                }
+            }
+            form.addEventListener('input', calculate);
+            form.addEventListener('change', calculate);
+            form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+            form.addEventListener('reset', () => window.setTimeout(calculate, 0));
+            const originalChangeLang = window.changeLang;
+            window.changeLang = function(lang) {
+                const selected = lang === 'en' ? 'en' : 'mn';
+                if (typeof originalChangeLang === 'function') originalChangeLang(selected);
+                document.title = selected === 'en'
+                    ? 'Futures Liquidation Price Calculator | MGL Signal'
+                    : 'Futures-ийн liquidation үнийн тооцоолуур | MGL Signal';
+                document.documentElement.lang = selected;
+                document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(meta => {
+                    meta.content = selected === 'en'
+                        ? 'Estimate an isolated USDT Futures liquidation level using entry, position size, leverage, maintenance margin, and added collateral.'
+                        : 'USDT Futures ликвидацийн үнэ тооцоолуурт entry, чиглэл, leverage, maintenance margin болон нэмэлт collateral оруулж ойролцоо түвшнээ гаргаарай.';
+                });
+                document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(meta => { meta.content = document.title; });
+                calculate();
+            };
+            window.changeLang(language());
+        })();
+    </script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
 </body>

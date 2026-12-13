@@ -23,7 +23,57 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/main_style.css">
-    <link rel="stylesheet" href="/static/calculators.css">
+    <style>
+        :root { --calc-bg:#070a0f; --calc-panel:rgba(15,20,29,.94); --calc-border:rgba(148,163,184,.16); --calc-text:#e8edf5; --calc-muted:#9aa8ba; --calc-gold:#c5a059; --calc-green:#37d39a; }
+        .calc-body { min-height:100vh; margin:0; color:var(--calc-text); background:radial-gradient(900px 500px at 12% -10%,rgba(197,160,89,.1),transparent 62%),radial-gradient(760px 420px at 95% 0%,rgba(74,158,255,.08),transparent 60%),var(--calc-bg); font-family:Inter,"Segoe UI",Arial,sans-serif; }
+        .calc-body *, .calc-body *::before, .calc-body *::after { box-sizing:border-box; }
+        .calc-page { width:min(1120px,100%); margin:0 auto; padding:104px 20px 52px; }
+        .calc-hero { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; margin-bottom:26px; }
+        .calc-hero-copy { max-width:760px; }
+        .calc-kicker { margin:0 0 10px; color:var(--calc-gold); font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+        .calc-hero h1 { margin:0; color:#fff; font-size:clamp(30px,5vw,46px); font-weight:850; letter-spacing:-.04em; line-height:1.08; }
+        .calc-lead { max-width:690px; margin:15px 0 0; color:var(--calc-muted); font-size:15px; line-height:1.75; }
+        .calc-hero-badge { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; padding:10px 13px; border:1px solid rgba(197,160,89,.3); border-radius:999px; background:rgba(197,160,89,.08); color:#e5ca93; font-size:11px; font-weight:750; white-space:nowrap; }
+        .calc-layout { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(300px,.96fr); gap:18px; align-items:start; }
+        .calc-panel { min-width:0; padding:22px; border:1px solid var(--calc-border); border-radius:18px; background:var(--calc-panel); box-shadow:0 18px 48px rgba(0,0,0,.26); }
+        .calc-panel-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:19px; }
+        .calc-panel-heading h2 { margin:0; color:#fff; font-size:17px; font-weight:780; letter-spacing:-.02em; }
+        .calc-panel-heading p { margin:5px 0 0; color:var(--calc-muted); font-size:12px; line-height:1.55; }
+        .calc-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+        .calc-field { min-width:0; }
+        .calc-field-wide { grid-column:1/-1; }
+        .calc-field label { display:block; margin:0 0 7px; color:#d7dfeb; font-size:12px; font-weight:700; }
+        .calc-field input, .calc-field select { width:100%; min-height:44px; padding:10px 12px; border:1px solid rgba(148,163,184,.24); border-radius:9px; outline:none; background:#090e15; color:#f3f6fb; font-size:14px; transition:border-color 140ms ease,box-shadow 140ms ease; }
+        .calc-field input:focus, .calc-field select:focus { border-color:var(--calc-gold); box-shadow:0 0 0 3px rgba(197,160,89,.13); }
+        .calc-field input::placeholder { color:#67768a; }
+        .calc-field small { display:block; margin-top:6px; color:#8090a4; font-size:10px; line-height:1.5; }
+        .calc-actions { display:flex; flex-wrap:wrap; gap:10px; grid-column:1/-1; margin-top:3px; }
+        .calc-button { min-height:42px; padding:10px 16px; border:1px solid transparent; border-radius:9px; cursor:pointer; font-size:12px; font-weight:800; transition:transform 140ms ease,background 140ms ease,border-color 140ms ease; }
+        .calc-button:hover { transform:translateY(-1px); }
+        .calc-button-primary { background:var(--calc-gold); color:#111; }
+        .calc-button-primary:hover { background:#e0c48a; }
+        .calc-button-secondary { border-color:var(--calc-border); background:transparent; color:#c7d1df; }
+        .calc-button-secondary:hover { border-color:rgba(197,160,89,.5); color:#fff; }
+        .calc-status { min-height:20px; margin:13px 0 0; color:var(--calc-muted); font-size:11px; line-height:1.55; }
+        .calc-status.is-error { color:#ff8992; }
+        .calc-status.is-success { color:#78ddb3; }
+        .calc-result-highlight { padding:17px; border:1px solid rgba(197,160,89,.28); border-radius:13px; background:linear-gradient(135deg,rgba(197,160,89,.12),rgba(197,160,89,.035)); }
+        .calc-result-label { display:block; color:var(--calc-muted); font-size:11px; font-weight:700; }
+        .calc-result-value { display:block; margin-top:5px; color:#fff; font-size:clamp(24px,4vw,34px); font-weight:850; letter-spacing:-.035em; overflow-wrap:anywhere; }
+        .calc-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+        .calc-metric { min-width:0; padding:13px; border:1px solid var(--calc-border); border-radius:11px; background:rgba(255,255,255,.025); }
+        .calc-metric span { display:block; color:var(--calc-muted); font-size:10px; line-height:1.4; }
+        .calc-metric strong { display:block; margin-top:6px; color:#eaf0f8; font-size:14px; font-weight:760; overflow-wrap:anywhere; }
+        .calc-note, .calc-disclaimer { margin:15px 0 0; padding:12px 13px; border-radius:9px; color:#aab9cc; font-size:11px; line-height:1.65; }
+        .calc-note { border-left:2px solid rgba(113,183,255,.7); background:rgba(74,158,255,.055); }
+        .calc-disclaimer { margin-top:18px; padding:13px 15px; border:1px solid rgba(255,107,120,.16); border-radius:12px; background:rgba(255,107,120,.035); color:#b7c0ce; }
+        .calc-details { margin-top:16px; border-top:1px solid var(--calc-border); padding-top:13px; color:var(--calc-muted); font-size:11px; line-height:1.65; }
+        .calc-details summary { color:#dce5f1; cursor:pointer; font-weight:700; }
+        .calc-details p { margin:9px 0 0; }
+        .calc-body [hidden] { display:none !important; }
+        @media(max-width:850px) { .calc-layout { grid-template-columns:minmax(0,1fr); } }
+        @media(max-width:560px) { .calc-page { padding:92px 14px 36px; } .calc-hero { flex-direction:column; gap:16px; } .calc-panel { padding:17px; } .calc-fields,.calc-metrics { grid-template-columns:minmax(0,1fr); } .calc-field-wide,.calc-actions { grid-column:auto; } }
+    </style>
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -166,13 +216,129 @@
         </div>
 
         <aside class="calc-disclaimer" data-i18n="pos-disclaimer">Тооцоолуур нь зөвхөн арифметик туслах хэрэгсэл бөгөөд арилжааны зөвлөгөө биш. Эрсдэлийн хувь, stop болон contract-ийн утгыг өөрөө нягталж, захиалга өгөхийн өмнө тухайн бирж/брокерын дүрмийг шалгана уу.</aside>
-        <nav class="calc-resource-links" aria-label="Холбоотой хэрэгслүүд" data-i18n-aria-label="common-related">
-            <a href="/maintool_liq_price_cal.html" data-i18n="link-liquidation">Liquidation тооцоолуур</a>
-            <a href="/maintool_trade_session.html" data-i18n="link-session">Session цаг</a>
-            <a href="/main_risk.html" data-i18n="link-risk">Эрсдэлийн анхааруулга</a>
-        </nav>
     </main>
-    <script src="/static/js/market-calculators.js"></script>
+    <script>
+        (() => {
+            const translations = {
+                mn: {
+                    'common-free':'Үнэгүй тооцоолуур','common-direction':'Чиглэл','common-long':'Long','common-short':'Short','common-balance':'Дансны үлдэгдэл','common-entry':'Орох үнэ','common-currency':'Дансны валютын код','common-initial-margin':'Ойролцоо initial margin','common-result-heading':'Тооцооллын үр дүн','common-reset':'Цэвэрлэх',
+                    'pos-kicker':'Эрсдэлийн хэмжээ · Гараар оруулах','pos-title':'Position Size ба Lot Calculator','pos-lead':'Stop-loss хүртэлх зай болон таны сонгосон эрсдэлийн хувиар USDT Futures-ийн quantity эсвэл Forex/XAUUSD-ийн lot хэмжээг тооцно.','pos-input-title':'Оролтын мэдээлэл','pos-input-desc':'Өөрийн данс, entry болон stop-loss утгыг оруулна уу.','pos-mode-label':'Зах зээлийн тооцоолол','pos-mode-linear':'USDT Futures · Linear','pos-mode-lots':'Forex / XAUUSD · Standard lot','pos-symbol-label':'Хос / хөрөнгийн нэр','pos-symbol-help':'Зөвхөн үр дүнгийн тайлбарт ашиглана; үнэ автоматаар татахгүй.','pos-balance-help':'USDT Futures-д USDT, Forex / XAUUSD-д дансны валютаар оруулна.','pos-balance-help-lots':'Forex / XAUUSD-д дансны валютын дүнгээр оруулна.','pos-risk-label':'Эрсдэлийн хувь (%)','pos-entry-placeholder':'Жишээ: 65000','pos-stop-label':'Stop-loss үнэ','pos-stop-placeholder':'Жишээ: 64000','pos-leverage-label':'Хөшүүрэг (margin estimate)','pos-contract-label':'Нэг standard lot-ын хэмжээ','pos-contract-help':'Forex-д түгээмэл жишээ: 100,000 нэгж; XAUUSD-д брокерын нөхцөлийг шалган өөрчилнө үү.','pos-quote-label':'Quote → дансны валютын ханш','pos-quote-help':'Quote валютын 1 нэгж дансны хэдэн валюттай тэнцэхийг оруулна. USD данс, XAUUSD-д ихэвчлэн 1.','pos-calculate':'Хэмжээг тооцоолох','pos-result-desc':'Энэ нь оролтуудаас гаргасан математикийн ойролцоо тооцоо юм.','pos-size-label':'Position size','pos-units':'нэгж','pos-distance-label':'Stop хүртэлх үнийн зай','pos-risk-result-label':'Дансны тооцоолсон эрсдэл','pos-notional-label':'Position notional','pos-stop-percent-label':'Entry-ээс stop хүртэл','pos-note':'USDT Futures-д quantity = эрсдэлийн дүн ÷ entry-stop зай. Lot тооцоонд contract size болон quote валютын ханшийг ашиглана.','pos-details-title':'Тооцооллын хамрах хүрээ','pos-details':'Комисс, funding, slippage, minimum lot/quantity болон бирж, брокерын contract-ийн нарийн нөхцөл ороогүй. Futures-ийн хэмжээ USDT-linear contract-ийн суурь нэгжээр гарна.','pos-disclaimer':'Тооцоолуур нь зөвхөн арифметик туслах хэрэгсэл бөгөөд арилжааны зөвлөгөө биш. Эрсдэлийн хувь, stop болон contract-ийн утгыг өөрөө нягталж, захиалга өгөхийн өмнө тухайн бирж/брокерын дүрмийг шалгана уу.',
+                    'invalid-number':'{label}-ээ зөв оруулна уу.','pos-empty':'Entry болон stop-loss үнээ оруулж тооцоолоорой.','pos-balance-positive':'Дансны үлдэгдэл 0-ээс их байх ёстой.','pos-risk-range':'Эрсдэлийн хувь 0-ээс их, 100-аас ихгүй байна.','pos-prices-positive':'Орох болон stop-loss үнэ 0-ээс их байна.','pos-long-stop':'Long байрлалд stop-loss үнэ орох үнээс доогуур байна.','pos-short-stop':'Short байрлалд stop-loss үнэ орох үнээс дээгүүр байна.','pos-leverage-range':'Хөшүүрэг 1–1000-ийн хооронд байна.','pos-calc-impossible':'Эдгээр утгаар тооцоолол хийх боломжгүй байна.','pos-quantity-impossible':'Эдгээр утгаар бодитой quantity гарсангүй.','pos-currency-invalid':'Дансны валютыг USD зэрэг 3–6 латин үсгээр оруулна уу.','pos-contract-positive':'Contract size болон хөрвүүлэх ханш 0-ээс их байна.','pos-lot-impossible':'Эдгээр утгаар бодитой lot хэмжээ гарсангүй.','pos-notional-impossible':'Эдгээр утгаар position-ийн хэмжээ эсвэл margin тооцоолох боломжгүй.','pos-stop-percent-impossible':'Орох үнэ болон stop-loss зайны харьцааг тооцоолох боломжгүй.','pos-success':'Тооцоолол бэлэн. Комисс, slippage болон бодит contract-ийн алхам ороогүй.'
+                },
+                en: {
+                    'common-free':'Free calculator','common-direction':'Direction','common-long':'Long','common-short':'Short','common-balance':'Account balance','common-entry':'Entry price','common-currency':'Account currency code','common-initial-margin':'Estimated initial margin','common-result-heading':'Calculation results','common-reset':'Reset',
+                    'pos-kicker':'Risk sizing · Manual inputs','pos-title':'Position Size & Lot Calculator','pos-lead':'Calculate a USDT Futures quantity or Forex/XAUUSD lot size from the stop-loss distance and your chosen account risk.','pos-input-title':'Trade inputs','pos-input-desc':'Enter your account, entry, and stop-loss values.','pos-mode-label':'Market calculation','pos-mode-linear':'USDT Futures · Linear','pos-mode-lots':'Forex / XAUUSD · Standard lot','pos-symbol-label':'Pair / asset','pos-symbol-help':'Used only to label the result; no prices are fetched.','pos-balance-help':'Enter USDT for USDT Futures, or your account currency for Forex / XAUUSD.','pos-balance-help-lots':'Enter the amount in your account currency for Forex / XAUUSD.','pos-risk-label':'Risk percentage (%)','pos-entry-placeholder':'Example: 65000','pos-stop-label':'Stop-loss price','pos-stop-placeholder':'Example: 64000','pos-leverage-label':'Leverage (margin estimate)','pos-contract-label':'Units per standard lot','pos-contract-help':'Common Forex example: 100,000 units; check and adjust the broker contract size for XAUUSD.','pos-quote-label':'Quote-to-account currency rate','pos-quote-help':'Enter how much one quote-currency unit is worth in your account currency. Often 1 for a USD account and XAUUSD.','pos-calculate':'Calculate position size','pos-result-desc':'A mathematical estimate based on the values you entered.','pos-size-label':'Position size','pos-units':'units','pos-distance-label':'Price distance to stop','pos-risk-result-label':'Estimated account risk','pos-notional-label':'Position notional','pos-stop-percent-label':'Entry-to-stop distance','pos-note':'For USDT Futures, quantity = risk amount ÷ entry-to-stop distance. Lot sizing uses contract size and the quote-currency conversion rate.','pos-details-title':'Calculation scope','pos-details':'Commission, funding, slippage, minimum lot/quantity, and exact exchange or broker contract rules are excluded. Futures quantity is in the base units of a USDT-linear contract.','pos-disclaimer':'This is an arithmetic aid, not trading advice. Verify your risk, stop, and contract values, and check your exchange or broker rules before placing an order.',
+                    'invalid-number':'Enter a valid {label}.','pos-empty':'Enter an entry price and stop-loss to calculate.','pos-balance-positive':'Account balance must be greater than zero.','pos-risk-range':'Risk percentage must be greater than 0 and no more than 100.','pos-prices-positive':'Entry and stop-loss prices must be greater than zero.','pos-long-stop':'For a long position, the stop-loss must be below entry.','pos-short-stop':'For a short position, the stop-loss must be above entry.','pos-leverage-range':'Leverage must be between 1 and 1000.','pos-calc-impossible':'These values cannot be used for a valid calculation.','pos-quantity-impossible':'These values did not produce a valid quantity.','pos-currency-invalid':'Enter a 3–6 letter currency code, such as USD.','pos-contract-positive':'Contract size and conversion rate must be greater than zero.','pos-lot-impossible':'These values did not produce a valid lot size.','pos-notional-impossible':'Position size or margin could not be calculated from these values.','pos-stop-percent-impossible':'The entry-to-stop ratio could not be calculated.','pos-success':'Calculation ready. Commission, slippage, and actual contract increments are excluded.'
+                }
+            };
+            window.translations = window.translations || { mn: {}, en: {} };
+            Object.assign(window.translations.mn, translations.mn);
+            Object.assign(window.translations.en, translations.en);
+            const $ = id => document.getElementById(id);
+            const language = () => localStorage.getItem('lang') === 'en' ? 'en' : 'mn';
+            const t = key => translations[language()][key] || key;
+            const numberFrom = (id, label) => {
+                const value = $(id).valueAsNumber;
+                if (!Number.isFinite(value)) throw new Error(t('invalid-number').replace('{label}', label));
+                return value;
+            };
+            const formatted = (value, digits = 2) => Number.isFinite(value)
+                ? new Intl.NumberFormat('en-US', { maximumFractionDigits: digits }).format(value)
+                : '—';
+            const setMetric = (id, value) => { $(id).textContent = value; };
+            const setStatus = (message, type = '') => {
+                const status = $('position-status');
+                status.textContent = message;
+                status.className = `calc-status${type ? ` is-${type}` : ''}`;
+            };
+            const resultIds = ['position-risk','position-distance','position-size','position-notional','position-margin','position-stop-percent'];
+            const form = $('position-form');
+            const mode = $('position-mode');
+            function calculate() {
+                $('contract-fields').hidden = mode.value !== 'lots';
+                $('position-balance-help').textContent = t(mode.value === 'lots' ? 'pos-balance-help-lots' : 'pos-balance-help');
+                resultIds.forEach(id => setMetric(id, '—'));
+                if (!$('position-entry').value || !$('position-stop').value) {
+                    setStatus(t('pos-empty'));
+                    return;
+                }
+                try {
+                    const balance = numberFrom('position-balance', t('common-balance'));
+                    const riskPercent = numberFrom('position-risk-percent', t('pos-risk-label'));
+                    const entry = numberFrom('position-entry', t('common-entry'));
+                    const stop = numberFrom('position-stop', t('pos-stop-label'));
+                    const leverage = numberFrom('position-leverage', t('pos-leverage-label'));
+                    const symbol = $('position-symbol').value.trim().toUpperCase() || 'Asset';
+                    const direction = $('position-side').value;
+                    if (balance <= 0) throw new Error(t('pos-balance-positive'));
+                    if (riskPercent <= 0 || riskPercent > 100) throw new Error(t('pos-risk-range'));
+                    if (entry <= 0 || stop <= 0) throw new Error(t('pos-prices-positive'));
+                    if (direction === 'long' ? stop >= entry : stop <= entry) throw new Error(t(direction === 'long' ? 'pos-long-stop' : 'pos-short-stop'));
+                    if (leverage < 1 || leverage > 1000) throw new Error(t('pos-leverage-range'));
+                    const distance = Math.abs(entry - stop);
+                    const riskAmount = balance * riskPercent / 100;
+                    if (!Number.isFinite(distance) || !Number.isFinite(riskAmount) || riskAmount <= 0) throw new Error(t('pos-calc-impossible'));
+                    let sizeText, notional, margin, currency;
+                    if (mode.value === 'linear') {
+                        const quantity = riskAmount / distance;
+                        notional = quantity * entry;
+                        margin = notional / leverage;
+                        currency = 'USDT';
+                        const baseAsset = symbol.replace(/(USDT|USDC|BUSD|FDUSD|USD)$/i, '') || 'base units';
+                        sizeText = `${formatted(quantity, 8)} ${baseAsset}`;
+                        if (!Number.isFinite(quantity) || quantity <= 0) throw new Error(t('pos-quantity-impossible'));
+                    } else {
+                        const contractSize = numberFrom('position-contract-size', t('pos-contract-label'));
+                        const quoteRate = numberFrom('position-quote-rate', t('pos-quote-label'));
+                        const currencyInput = $('position-currency').value.trim().toUpperCase();
+                        if (!/^[A-Z]{3,6}$/.test(currencyInput)) throw new Error(t('pos-currency-invalid'));
+                        if (contractSize <= 0 || quoteRate <= 0) throw new Error(t('pos-contract-positive'));
+                        const lossPerLot = distance * contractSize * quoteRate;
+                        const lots = riskAmount / lossPerLot;
+                        const units = lots * contractSize;
+                        notional = units * entry * quoteRate;
+                        margin = notional / leverage;
+                        currency = currencyInput;
+                        sizeText = `${formatted(lots, 8)} lot · ${formatted(units, 2)} ${t('pos-units')}`;
+                        if (!Number.isFinite(lots) || lots <= 0 || !Number.isFinite(units) || units <= 0) throw new Error(t('pos-lot-impossible'));
+                    }
+                    if (!Number.isFinite(notional) || notional <= 0 || !Number.isFinite(margin)) throw new Error(t('pos-notional-impossible'));
+                    const stopPercent = distance / entry * 100;
+                    if (!Number.isFinite(stopPercent)) throw new Error(t('pos-stop-percent-impossible'));
+                    setMetric('position-risk', `${formatted(riskAmount)} ${currency}`);
+                    setMetric('position-distance', formatted(distance, 8));
+                    setMetric('position-size', sizeText);
+                    setMetric('position-notional', `${formatted(notional)} ${currency}`);
+                    setMetric('position-margin', `${formatted(margin)} ${currency}`);
+                    setMetric('position-stop-percent', `${formatted(stopPercent, 3)}%`);
+                    setStatus(t('pos-success'), 'success');
+                } catch (error) {
+                    setStatus(error.message, 'error');
+                }
+            }
+            form.addEventListener('input', calculate);
+            form.addEventListener('change', calculate);
+            form.addEventListener('submit', event => { event.preventDefault(); calculate(); });
+            form.addEventListener('reset', () => window.setTimeout(calculate, 0));
+            const originalChangeLang = window.changeLang;
+            window.changeLang = function(lang) {
+                const selected = lang === 'en' ? 'en' : 'mn';
+                if (typeof originalChangeLang === 'function') originalChangeLang(selected);
+                document.title = selected === 'en'
+                    ? 'Position Size & Lot Calculator | XAUUSD, USDT Futures | MGL Signal'
+                    : 'Position Size ба Lot Calculator | XAUUSD, USDT Futures | MGL Signal';
+                document.documentElement.lang = selected;
+                document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(meta => {
+                    meta.content = selected === 'en'
+                        ? 'Calculate XAUUSD lot size or USDT Futures quantity from account risk, stop-loss distance, and entry price.'
+                        : 'XAUUSD лот болон USDT Futures-ийн position size тооцоолуураар дансны эрсдэл, stop-loss зай, боломжит хэмжээ, арилжааны margin-аа тооцоолоорой.';
+                });
+                document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"]').forEach(meta => { meta.content = document.title; });
+                calculate();
+            };
+            window.changeLang(language());
+        })();
+    </script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
 </body>
