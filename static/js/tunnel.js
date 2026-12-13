@@ -1111,6 +1111,10 @@
     window.setInterval(updateCountdown, 1000);
 })();
 
+
+
+/// market selection control
+
 (function () {
     "use strict";
 
