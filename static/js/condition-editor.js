@@ -122,6 +122,15 @@
       select.dataset.conditionValue = "";
       return select;
     }
+    if (field.type === "string" && field.enumValues?.length) {
+      const select = makeSelect(
+        field.enumValues.map((item) => ({ value: item, label: item })),
+        value,
+        "Харьцуулах утга",
+      );
+      select.dataset.conditionValue = "";
+      return select;
+    }
     const input = document.createElement("input");
     input.type = field.type === "number" ? "number" : "text";
     if (field.type === "number") input.step = "any";

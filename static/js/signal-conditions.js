@@ -15,11 +15,11 @@
   const FIELDS = [];
   const FIELD_MAP = Object.create(null);
 
-  function addField(value, label, type, category) {
+  function addField(value, label, type, category, enumValues) {
     const displayName = value.includes(".")
       ? value.slice(value.lastIndexOf(".") + 1)
       : value;
-    const field = { value, label, type, category, displayName };
+    const field = { value, label, type, category, displayName, enumValues };
     FIELDS.push(field);
     FIELD_MAP[value] = field;
   }
@@ -79,14 +79,14 @@
     addField(field, label, "number", field.startsWith("rsi.") ? "RSI" : "MACD");
   }
 
-  for (const [field, label] of [
-    ["c3u", "RSI 30-ыг дээш огтолсон эсэх"],
-    ["c7u", "RSI 70-ыг дээш огтолсон эсэх"],
-    ["c3d", "RSI 30-ыг доош огтолсон эсэх"],
-    ["c7d", "RSI 70-ыг доош огтолсон эсэх"],
-    ["rls", "RSI сүүлийн төлөв"],
-    ["rtr", "RSI тренд"],
-  ]) addField(field, label, "string", "RSI төлөв");
+  for (const [field, label, enumValues] of [
+    ["c3u", "RSI 30-ыг дээш огтолсон эсэх", ["UP", "DOWN", "--"]],
+    ["c7u", "RSI 70-ыг дээш огтолсон эсэх", ["UP", "DOWN", "--"]],
+    ["c3d", "RSI 30-ыг доош огтолсон эсэх", ["UP", "DOWN", "--"]],
+    ["c7d", "RSI 70-ыг доош огтолсон эсэх", ["UP", "DOWN", "--"]],
+    ["rls", "RSI сүүлийн төлөв", ["30U", "30D", "70U", "70D", "None"]],
+    ["rtr", "RSI тренд", ["uptrand1", "uptrand2", "downtrand1", "downtrand2", "None"]],
+  ]) addField(field, label, "string", "RSI төлөв", enumValues);
 
   for (const [field, label] of [
     ["s30u0", "RSI 30 дээш · сүүлийн үнэ"],
@@ -325,6 +325,10 @@
               throw new Error(`${direction} ${action} утга текст байх ёстой.`);
             }
             value = condition.value.trim();
+            if (definition.enumValues?.length &&
+              !definition.enumValues.includes(value)) {
+              throw new Error(`${direction} ${action} утга сонгосон жагсаалтад байх ёстой.`);
+            }
           }
 
           return {
