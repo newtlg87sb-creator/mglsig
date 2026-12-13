@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070a0f">
+  <meta name="description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://mglsignal.com/trade_session.html">
+  <title>Арилжааны Session ба Killzone цаг | Улаанбаатар | MGL Signal</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Арилжааны Session ба Killzone цаг | MGL Signal">
+  <meta property="og:description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+  <meta property="og:url" content="https://mglsignal.com/trade_session.html">
+  <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+  <meta property="og:locale" content="mn_MN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Арилжааны Session ба Killzone цаг | MGL Signal">
+  <meta name="twitter:description" content="Forex-ийн Сидней, Токио, Лондон, Нью-Йоркийн session болон ICT killzone цагийг Улаанбаатарын цагаар DST-тэй уялдуулан шууд хараарай.">
+  <meta name="twitter:image" content="https://mglsignal.com/static/images/logogo1.png">
+  <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/main_style.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              dark: "#05070a",
+              "dark-blue": "#0f1217",
+              gold: "#c5a059",
+              border: "#1f242d",
+            },
+          },
+          fontFamily: { inter: ["Inter", "sans-serif"] },
+        },
+      },
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #070a0f;
+      --panel: rgba(15, 20, 29, 0.94);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e8edf5;
+      --muted: #9aa8ba;
+      --gold: #c5a059;
+      --green: #37d39a;
+      --blue: #71b7ff;
+      --red: #ff6b78;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 12% -10%, rgba(197, 160, 89, 0.1), transparent 62%),
+        radial-gradient(760px 420px at 95% 0%, rgba(74, 158, 255, 0.08), transparent 60%),
+        var(--background);
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    .page-main {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 104px 18px 36px;
+      flex: 1 0 auto;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    .hero-copy {
+      max-width: 760px;
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #fff;
+      font-size: clamp(30px, 5vw, 46px);
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+    }
+
+    .lead {
+      max-width: 690px;
+      margin: 15px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    .clock {
+      min-width: 190px;
+      padding: 13px 16px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: rgba(15, 20, 29, 0.9);
+      text-align: right;
+    }
+
+    .clock span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .clock strong {
+      display: block;
+      margin-top: 4px;
+      color: #fff;
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .panel {
+      min-width: 0;
+      margin-top: 22px;
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.26);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 19px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 780;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .session-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .killzone-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .session-card {
+      min-width: 0;
+      padding: 17px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .session-card h3 {
+      margin: 0;
+      color: #f5f7fb;
+      font-size: 14px;
+      font-weight: 780;
+    }
+
+    .region {
+      margin: 5px 0 13px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .local-time {
+      color: #c3cedd;
+      font-size: 11px;
+    }
+
+    .ubt-time {
+      margin-top: 7px;
+      color: #e6ca8b;
+      font-size: 13px;
+      font-weight: 780;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 13px;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: #b6c2d1;
+      font-size: 10px;
+      font-weight: 750;
+    }
+
+    .status.is-open {
+      border-color: rgba(55, 211, 154, 0.3);
+      background: rgba(55, 211, 154, 0.08);
+      color: var(--green);
+    }
+
+    .status.is-active {
+      border-color: rgba(113, 183, 255, 0.3);
+      background: rgba(113, 183, 255, 0.08);
+      color: var(--blue);
+    }
+
+    .status.is-weekend {
+      border-color: rgba(255, 107, 120, 0.25);
+      color: #ff9aa3;
+    }
+
+    .note {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    @media (max-width: 850px) {
+      .session-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 0;
+      }
+
+      .page-main {
+        padding: 92px 14px 36px;
+      }
+
+      .hero {
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .clock {
+        width: 100%;
+        text-align: left;
+      }
+
+      .panel {
+        padding: 17px;
+      }
+
+      .panel-heading {
+        flex-direction: column;
+      }
+
+      .session-grid,
+      .killzone-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+  <script src="/static/js/header.js"></script>
+  <main class="page-main">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="kicker" data-i18n="session-kicker">Forex market hours · DST aware</p>
+        <h1 data-i18n="session-title">Арилжааны Session ба Killzone</h1>
+        <p class="lead" data-i18n="session-lead">Гол Forex session-уудын орон нутгийн цаг болон Улаанбаатарын UTC+8 цагийг харьцуулж, Нью-Йоркийн цагт суурилсан killzone цонхыг дагаарай.</p>
+      </div>
+      <div class="clock" aria-live="polite">
+        <span data-i18n="session-clock-label">Улаанбаатарын одоогийн цаг</span>
+        <strong id="ub-clock">—</strong>
+      </div>
+    </header>
+
+    <section class="panel" aria-labelledby="sessions-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="sessions-heading" data-i18n="session-market-heading">Дэлхийн Forex session-ууд</h2>
+          <p data-i18n="session-market-desc">Стандарт бүсийн цаг. Лондон, Нью-Йоркийн UBT цаг зуны/өвлийн цагийн өөрчлөлтөөр дагаж шинэчлэгдэнэ.</p>
+        </div>
+        <span id="forex-market-status" class="status" aria-live="polite" data-i18n="session-calculating">Цаг тооцоолж байна…</span>
+      </div>
+      <div class="session-grid">
+        <article class="session-card">
+          <h3 data-i18n="session-sydney">Сидней</h3>
+          <p class="region" data-i18n="session-local-time-sydney">Australia/Sydney · орон нутгийн цаг</p>
+          <div class="local-time">07:00–16:00</div>
+          <div id="session-sydney-ubt" class="ubt-time">—</div>
+          <span id="session-sydney-status" class="status" aria-live="polite">—</span>
+        </article>
+        <article class="session-card">
+          <h3 data-i18n="session-tokyo">Токио</h3>
+          <p class="region" data-i18n="session-local-time-tokyo">Asia/Tokyo · орон нутгийн цаг</p>
+          <div class="local-time">09:00–18:00</div>
+          <div id="session-tokyo-ubt" class="ubt-time">—</div>
+          <span id="session-tokyo-status" class="status" aria-live="polite">—</span>
+        </article>
+        <article class="session-card">
+          <h3 data-i18n="session-london">Лондон</h3>
+          <p class="region" data-i18n="session-local-time-london">Europe/London · орон нутгийн цаг</p>
+          <div class="local-time">08:00–17:00</div>
+          <div id="session-london-ubt" class="ubt-time">—</div>
+          <span id="session-london-status" class="status" aria-live="polite">—</span>
+        </article>
+        <article class="session-card">
+          <h3 data-i18n="session-new-york">Нью-Йорк</h3>
+          <p class="region" data-i18n="session-local-time-new-york">America/New_York · орон нутгийн цаг</p>
+          <div class="local-time">08:00–17:00</div>
+          <div id="session-new-york-ubt" class="ubt-time">—</div>
+          <span id="session-new-york-status" class="status" aria-live="polite">—</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="killzones-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="killzones-heading" data-i18n="killzone-heading">ICT Killzone цагийн цонх</h2>
+          <p data-i18n="killzone-desc">Нью-Йоркийн орон нутгийн цагаас Улаанбаатарын цаг руу хөрвүүлэв.</p>
+        </div>
+      </div>
+      <div class="killzone-grid">
+        <article class="session-card">
+          <h3 data-i18n="killzone-asia">Asia Killzone</h3>
+          <p class="region" data-i18n="killzone-asia-time">20:00–00:00 · Нью-Йорк</p>
+          <div id="killzone-asia-ubt" class="ubt-time">—</div>
+          <span id="killzone-asia-status" class="status" aria-live="polite">—</span>
+        </article>
+        <article class="session-card">
+          <h3 data-i18n="killzone-london">London Killzone</h3>
+          <p class="region" data-i18n="killzone-london-time">02:00–05:00 · Нью-Йорк</p>
+          <div id="killzone-london-ubt" class="ubt-time">—</div>
+          <span id="killzone-london-status" class="status" aria-live="polite">—</span>
+        </article>
+        <article class="session-card">
+          <h3 data-i18n="killzone-new-york">New York Killzone</h3>
+          <p class="region" data-i18n="killzone-new-york-time">07:00–10:00 · Нью-Йорк</p>
+          <div id="killzone-new-york-ubt" class="ubt-time">—</div>
+          <span id="killzone-new-york-status" class="status" aria-live="polite">—</span>
+        </article>
+      </div>
+    </section>
+
+    <p class="note" data-i18n="session-note">Цагууд нь нийтлэг Forex session болон ICT killzone жишиг хуваарь; брокер, баярын өдөр болон эх сурвалжаас шалтгаалан зөрж болно. Killzone нь арилжааны сигнал биш. Крипто зах зээл 24/7 ажилладаг.</p>
+  </main>
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+      const sessionTranslations = {
+        mn: {
+          "session-kicker": "Forex market hours · Зуны/өвлийн цагт нийцнэ",
+          "session-title": "Арилжааны Session ба Killzone",
+          "session-lead": "Гол Forex session-уудын орон нутгийн цаг болон Улаанбаатарын UTC+8 цагийг харьцуулж, Нью-Йоркийн цагт суурилсан killzone цонхыг дагаарай.",
+          "session-clock-label": "Улаанбаатарын одоогийн цаг",
+          "session-market-heading": "Дэлхийн Forex session-ууд",
+          "session-market-desc": "Стандарт бүсийн цаг. Лондон, Нью-Йоркийн UBT цаг зуны/өвлийн цагийн өөрчлөлтөөр дагаж шинэчлэгдэнэ.",
+          "session-calculating": "Цаг тооцоолж байна…",
+          "session-sydney": "Сидней",
+          "session-tokyo": "Токио",
+          "session-london": "Лондон",
+          "session-new-york": "Нью-Йорк",
+          "session-local-time-sydney": "Australia/Sydney · орон нутгийн цаг",
+          "session-local-time-tokyo": "Asia/Tokyo · орон нутгийн цаг",
+          "session-local-time-london": "Europe/London · орон нутгийн цаг",
+          "session-local-time-new-york": "America/New_York · орон нутгийн цаг",
+          "killzone-heading": "ICT Killzone цагийн цонх",
+          "killzone-desc": "Нью-Йоркийн орон нутгийн цагаас Улаанбаатарын цаг руу хөрвүүлэв.",
+          "killzone-asia": "Asia Killzone",
+          "killzone-london": "London Killzone",
+          "killzone-new-york": "New York Killzone",
+          "killzone-asia-time": "20:00–00:00 · Нью-Йорк",
+          "killzone-london-time": "02:00–05:00 · Нью-Йорк",
+          "killzone-new-york-time": "07:00–10:00 · Нью-Йорк",
+          "session-note": "Цагууд нь нийтлэг Forex session болон ICT killzone жишиг хуваарь; брокер, баярын өдөр болон эх сурвалжаас шалтгаалан зөрж болно. Killzone нь арилжааны сигнал биш. Крипто зах зээл 24/7 ажилладаг.",
+          "session-open": "Нээлттэй",
+          "session-closed": "Хаалттай",
+          "session-break": "Forex амралтын завсарлага",
+          "session-active": "Идэвхтэй цонх",
+          "session-inactive": "Идэвхгүй",
+          "session-forex-open": "Forex долоо хоногийн арилжаа нээлттэй",
+          "session-forex-closed": "Forex долоо хоногийн амралт · Крипто 24/7",
+          "session-next-day": "(+1 өдөр)",
+        },
+        en: {
+          "session-kicker": "Forex market hours · DST aware",
+          "session-title": "Trading Sessions & Killzones",
+          "session-lead": "Compare major Forex sessions in their local time and Ulaanbaatar UTC+8, and track New York-based killzone windows.",
+          "session-clock-label": "Current Ulaanbaatar time",
+          "session-market-heading": "Global Forex sessions",
+          "session-market-desc": "Standard session hours. Ulaanbaatar conversion for London and New York updates with daylight-saving changes.",
+          "session-calculating": "Calculating times…",
+          "session-sydney": "Sydney",
+          "session-tokyo": "Tokyo",
+          "session-london": "London",
+          "session-new-york": "New York",
+          "session-local-time-sydney": "Australia/Sydney · local time",
+          "session-local-time-tokyo": "Asia/Tokyo · local time",
+          "session-local-time-london": "Europe/London · local time",
+          "session-local-time-new-york": "America/New_York · local time",
+          "killzone-heading": "ICT Killzone windows",
+          "killzone-desc": "Converted from New York local time to Ulaanbaatar time.",
+          "killzone-asia": "Asia Killzone",
+          "killzone-london": "London Killzone",
+          "killzone-new-york": "New York Killzone",
+          "killzone-asia-time": "20:00–00:00 · New York",
+          "killzone-london-time": "02:00–05:00 · New York",
+          "killzone-new-york-time": "07:00–10:00 · New York",
+          "session-note": "These are commonly used Forex session and ICT killzone schedules; they may vary by broker, holiday, or source. Killzones are not trading signals. Crypto markets operate 24/7.",
+          "session-open": "Open",
+          "session-closed": "Closed",
+          "session-break": "Forex weekend break",
+          "session-active": "Active window",
+          "session-inactive": "Inactive",
+          "session-forex-open": "Forex weekly market is open",
+          "session-forex-closed": "Forex weekly market is closed · Crypto 24/7",
+          "session-next-day": "(+1 day)",
+        },
+      };
+      window.translations = window.translations || { mn: {}, en: {} };
+      for (const [language, translations] of Object.entries(sessionTranslations)) {
+        window.translations[language] = {
+          ...(window.translations[language] || {}),
+          ...translations,
+        };
+      }
+
+      function translate(key) {
+        const language = localStorage.getItem("lang") === "en" ? "en" : "mn";
+        return sessionTranslations[language][key] || key;
+      }
+      const zonedFormatters = new Map();
+
+      function getZonedFormatter(timeZone) {
+        if (!zonedFormatters.has(timeZone)) {
+          zonedFormatters.set(timeZone, new Intl.DateTimeFormat("en-US", {
+            timeZone,
+            weekday: "short",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hourCycle: "h23",
+          }));
+        }
+        return zonedFormatters.get(timeZone);
+      }
+
+      function getZonedParts(date, timeZone) {
+        const parts = getZonedFormatter(timeZone).formatToParts(date);
+        const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+        return {
+          weekday: values.weekday,
+          year: Number(values.year),
+          month: Number(values.month),
+          day: Number(values.day),
+          hour: Number(values.hour),
+          minute: Number(values.minute),
+          second: Number(values.second),
+        };
+      }
+
+      function getZoneOffsetMinutes(date, timeZone) {
+        const parts = getZonedParts(date, timeZone);
+        const localAsUtc = Date.UTC(
+          parts.year,
+          parts.month - 1,
+          parts.day,
+          parts.hour,
+          parts.minute,
+          parts.second,
+        );
+        return Math.round((localAsUtc - date.getTime()) / 60000);
+      }
+
+      function formatClock(totalMinutes) {
+        const normalized = ((totalMinutes % 1440) + 1440) % 1440;
+        const hours = Math.floor(normalized / 60).toString().padStart(2, "0");
+        const minutes = (normalized % 60).toString().padStart(2, "0");
+        return `${hours}:${minutes}`;
+      }
+
+      function formatUbtRange(start, end, offsetMinutes) {
+        const duration = end - start;
+        const ubtStart = ((start - offsetMinutes + 480) % 1440 + 1440) % 1440;
+        const rawEnd = ubtStart + duration;
+        const suffix = rawEnd >= 1440 ? ` ${translate("session-next-day")}` : "";
+        return `${formatClock(ubtStart)}–${formatClock(rawEnd)} UBT${suffix}`;
+      }
+
+      function isWithinWindow(minute, start, end) {
+        return end > start
+          ? minute >= start && minute < end
+          : minute >= start || minute < end;
+      }
+
+      function forexMarketIsOpen(newYorkParts) {
+        const minute = newYorkParts.hour * 60 + newYorkParts.minute;
+        if (newYorkParts.weekday === "Sat") return false;
+        if (newYorkParts.weekday === "Sun") return minute >= 17 * 60;
+        if (newYorkParts.weekday === "Fri") return minute < 17 * 60;
+        return true;
+      }
+
+      const ubtClockFormatter = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Ulaanbaatar",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      });
+
+      function update() {
+        const now = new Date();
+        byId("ub-clock").textContent = `${ubtClockFormatter.format(now)} UBT`;
+
+        const sessions = [
+          { id: "sydney", zone: "Australia/Sydney", open: 7, close: 16 },
+          { id: "tokyo", zone: "Asia/Tokyo", open: 9, close: 18 },
+          { id: "london", zone: "Europe/London", open: 8, close: 17 },
+          { id: "new-york", zone: "America/New_York", open: 8, close: 17 },
+        ];
+        for (const session of sessions) {
+          const local = getZonedParts(now, session.zone);
+          const offset = getZoneOffsetMinutes(now, session.zone);
+          const start = session.open * 60;
+          const end = session.close * 60;
+          const localMinute = local.hour * 60 + local.minute;
+          const isWeekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(local.weekday);
+          const isOpen = isWeekday && isWithinWindow(localMinute, start, end);
+          const status = byId(`session-${session.id}-status`);
+          byId(`session-${session.id}-ubt`).textContent =
+            formatUbtRange(start, end, offset);
+          status.textContent = translate(isOpen ? "session-open" : "session-closed");
+          status.className = `status ${isOpen ? "is-open" : ""}`;
+        }
+
+        const killzones = [
+          { id: "asia", start: 20 * 60, end: 24 * 60 },
+          { id: "london", start: 2 * 60, end: 5 * 60 },
+          { id: "new-york", start: 7 * 60, end: 10 * 60 },
+        ];
+        const newYork = getZonedParts(now, "America/New_York");
+        const newYorkOffset = getZoneOffsetMinutes(now, "America/New_York");
+        const marketOpen = forexMarketIsOpen(newYork);
+        const newYorkMinute = newYork.hour * 60 + newYork.minute;
+        for (const zone of killzones) {
+          const active = marketOpen &&
+            isWithinWindow(newYorkMinute, zone.start, zone.end);
+          const status = byId(`killzone-${zone.id}-status`);
+          byId(`killzone-${zone.id}-ubt`).textContent =
+            formatUbtRange(zone.start, zone.end, newYorkOffset);
+          status.textContent = !marketOpen
+            ? translate("session-break")
+            : translate(active ? "session-active" : "session-inactive");
+          status.className = `status ${!marketOpen
+            ? "is-weekend" : active ? "is-active" : ""}`;
+        }
+
+        const marketStatus = byId("forex-market-status");
+        marketStatus.textContent = marketOpen
+          ? translate("session-forex-open") : translate("session-forex-closed");
+        marketStatus.className = `status ${marketOpen ? "is-open" : "is-weekend"}`;
+      }
+
+      const originalChangeLang = window.changeLang;
+      window.changeLang = function (language) {
+        if (typeof originalChangeLang === "function") {
+          originalChangeLang(language);
+        }
+        update();
+      };
+
+      update();
+      window.setInterval(update, 1000);
+    })();
+  </script>
+  <script src="/static/js/footer.js"></script>
+  <script src="/static/js/access_control.js"></script>
+</body>
+</html>
