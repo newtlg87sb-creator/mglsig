@@ -407,6 +407,16 @@
     if (!snapshot || typeof snapshot !== "object") return null;
     function normalizeSnapshotValue(key, value) {
       const definition = FIELD_MAP[key];
+      if (definition?.type === "boolean") {
+        if (value === true || value === false) return value;
+        if (typeof value === "string") {
+          const normalized = value.trim().toLowerCase();
+          if (normalized === "true") return true;
+          if (normalized === "false") return false;
+        }
+        if (value === 1 || value === 0) return value === 1;
+        return value;
+      }
       if (definition?.type !== "number" || value === null || value === "") return value;
       const number = Number(value);
       return Number.isFinite(number) ? number : null;
