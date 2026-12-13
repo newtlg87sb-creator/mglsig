@@ -14,6 +14,11 @@
   ];
   const FIELDS = [];
   const FIELD_MAP = Object.create(null);
+  const PERMISSION_NAMES = {
+    LONG: ["long_permission1", "long_permission2", "long_permission3"],
+    SHORT: ["short_permission1", "short_permission2", "short_permission3"],
+  };
+  const ALL_PERMISSION_NAMES = [...PERMISSION_NAMES.LONG, ...PERMISSION_NAMES.SHORT];
 
   function addField(value, label, type, category, enumValues) {
     const displayName = value.includes(".")
@@ -108,8 +113,10 @@
   }
   addField("symbol", "Symbol", "string", "OHLC");
 
-  for (let index = 1; index <= 3; index += 1) {
-    addField(`permission${index}`, `LONG/SHORT Permission ${index}`, "boolean", "Permission");
+  for (const [direction, names] of Object.entries(PERMISSION_NAMES)) {
+    names.forEach((name, index) => {
+      addField(name, `${direction} Permission ${index + 1}`, "boolean", "Permission");
+    });
   }
 
   for (const [field, label] of [
@@ -124,7 +131,7 @@
   addField("interval", "Timeframe", "string", "Ерөнхий");
 
   const DEFAULT_CONFIG = {
-    version: 3,
+    version: 4,
     positionMode: "single",
     indicators: {
       macdFast: 12,
@@ -158,17 +165,17 @@
       LONG: {
         reset: { enabled: false, conditions: [] },
         groups: [
-          { name: "permission1", enabled: false, conditions: [] },
-          { name: "permission2", enabled: false, conditions: [] },
-          { name: "permission3", enabled: false, conditions: [] },
+          { name: "long_permission1", enabled: false, conditions: [] },
+          { name: "long_permission2", enabled: false, conditions: [] },
+          { name: "long_permission3", enabled: false, conditions: [] },
         ],
       },
       SHORT: {
         reset: { enabled: false, conditions: [] },
         groups: [
-          { name: "permission1", enabled: false, conditions: [] },
-          { name: "permission2", enabled: false, conditions: [] },
-          { name: "permission3", enabled: false, conditions: [] },
+          { name: "short_permission1", enabled: false, conditions: [] },
+          { name: "short_permission2", enabled: false, conditions: [] },
+          { name: "short_permission3", enabled: false, conditions: [] },
         ],
       },
     },
@@ -210,10 +217,14 @@
     if (!input || typeof input !== "object") {
       throw new Error("Нөхцөлийн тохиргооны хувилбар буруу байна.");
     }
-    if (input.version === 2 || input.version === 3) {
+    if (input.version === 2 || input.version === 3 || input.version === 4) {
       const normalized = JSON.parse(JSON.stringify(input));
-      const normalizeField = (field) => {
+      const normalizeField = (field, direction) => {
         if (typeof field !== "string") return field;
+        const legacyPermission = /^permission([1-3])$/.exec(field);
+        if (legacyPermission) {
+          return `${direction.toLowerCase()}_${field}`;
+        }
         for (const prefix of [
           "macd.",
           "macdPeaks.",
@@ -232,9 +243,9 @@
           const rule = normalized.rules?.[direction]?.[action];
           if (!rule || !Array.isArray(rule.conditions)) continue;
           rule.conditions.forEach((condition) => {
-            condition.field = normalizeField(condition.field);
+            condition.field = normalizeField(condition.field, direction);
             if (condition.valueMode === "field") {
-              condition.rightField = normalizeField(condition.rightField);
+              condition.rightField = normalizeField(condition.rightField, direction);
             }
           });
         }
@@ -252,15 +263,39 @@
             if (!permission.reset) {
               permission.reset = { enabled: false, conditions: [] };
             }
+            if (Array.isArray(permission.reset.conditions)) {
+              permission.reset.conditions.forEach((condition) => {
+                condition.field = normalizeField(condition.field, direction);
+                if (condition.valueMode === "field") {
+                  condition.rightField = normalizeField(condition.rightField, direction);
+                }
+              });
+            }
             if (!Array.isArray(permission.groups)) {
               permission.groups = JSON.parse(JSON.stringify(
                 getDefaultConfig().permissions[direction].groups
               ));
+            } else {
+              permission.groups.forEach((group, index) => {
+                const expectedName = PERMISSION_NAMES[direction][index];
+                if (/^permission[1-3]$/.test(group.name)) {
+                  group.name = `${direction.toLowerCase()}_${group.name}`;
+                } else if (expectedName && !PERMISSION_NAMES[direction].includes(group.name)) {
+                  group.name = expectedName;
+                }
+                if (!Array.isArray(group.conditions)) return;
+                group.conditions.forEach((condition) => {
+                  condition.field = normalizeField(condition.field, direction);
+                  if (condition.valueMode === "field") {
+                    condition.rightField = normalizeField(condition.rightField, direction);
+                  }
+                });
+              });
             }
           }
         }
       }
-      normalized.version = 3;
+      normalized.version = 4;
       return normalized;
     }
     if (input.version !== 1) {
@@ -285,7 +320,7 @@
       };
     }
     return {
-      version: 3,
+      version: 4,
       positionMode: input.positionMode === "many" ? "many" : "single",
       indicators: input.indicators,
       rules,
@@ -460,7 +495,7 @@
         || getDefaultConfig().permissions[direction];
       permissions[direction] = {
         reset: validatePermissionRule(permissionInput.reset, direction, "reset"),
-        groups: ["permission1", "permission2", "permission3"].map((name) => {
+        groups: PERMISSION_NAMES[direction].map((name) => {
           const group = permissionInput.groups?.find((item) => item.name === name)
             || { name, enabled: false, conditions: [] };
           return {
@@ -476,7 +511,7 @@
     }
 
     return {
-      version: 3,
+      version: 4,
       positionMode,
       indicators: { macdFast, macdSlow, macdSignal, rsiPeriod },
       rules,
@@ -541,7 +576,7 @@
     const state = {};
     for (const direction of ["LONG", "SHORT"]) {
       state[direction] = {};
-      for (const name of ["permission1", "permission2", "permission3"]) {
+      for (const name of PERMISSION_NAMES[direction]) {
         state[direction][name] = Boolean(previousState?.[direction]?.[name]);
       }
     }
@@ -560,13 +595,14 @@
         };
         continue;
       }
-      const directionRow = () => ({
+      const currentRow = () => ({
         ...row,
-        ...state[direction],
+        ...state.LONG,
+        ...state.SHORT,
       });
       diagnostics[direction] = { reset: null, groups: [] };
       for (const group of permissions.groups || []) {
-        const matched = matchesRule(group, directionRow());
+        const matched = matchesRule(group, currentRow());
         diagnostics[direction].groups.push({
           name: group.name,
           enabled: group.enabled,
@@ -574,13 +610,13 @@
         });
         if (matched) state[direction][group.name] = true;
       }
-      const resetMatched = matchesRule(permissions.reset, directionRow());
+      const resetMatched = matchesRule(permissions.reset, currentRow());
       diagnostics[direction].reset = {
         enabled: permissions.reset.enabled,
         matched: resetMatched,
       };
       if (resetMatched) {
-        for (const name of ["permission1", "permission2", "permission3"]) {
+        for (const name of PERMISSION_NAMES[direction]) {
           state[direction][name] = false;
         }
       }
@@ -646,25 +682,21 @@
     const row = flattenIndicatorSnapshot(snapshot, candle, scope);
     if (!row) return null;
     const nextPermissionState = updatePermissionState(config, row, permissionState);
-    const rowForDirection = (direction) => {
-      const directionRow = { ...row };
-      for (const name of ["permission1", "permission2", "permission3"]) {
-        directionRow[name] = nextPermissionState[direction][name];
-      }
-      return directionRow;
+    const evaluatedRow = {
+      ...row,
+      ...nextPermissionState.LONG,
+      ...nextPermissionState.SHORT,
     };
-    const longRow = rowForDirection("LONG");
-    const shortRow = rowForDirection("SHORT");
     return {
       row,
       permissionState: nextPermissionState,
       LONG: {
-        open: matchesRule(config.rules.LONG.open, longRow),
-        close: matchesRule(config.rules.LONG.close, longRow),
+        open: matchesRule(config.rules.LONG.open, evaluatedRow),
+        close: matchesRule(config.rules.LONG.close, evaluatedRow),
       },
       SHORT: {
-        open: matchesRule(config.rules.SHORT.open, shortRow),
-        close: matchesRule(config.rules.SHORT.close, shortRow),
+        open: matchesRule(config.rules.SHORT.open, evaluatedRow),
+        close: matchesRule(config.rules.SHORT.close, evaluatedRow),
       },
     };
   }
@@ -720,12 +752,11 @@
       };
     };
 
-    const longRow = { ...row };
-    const shortRow = { ...row };
-    for (const name of ["permission1", "permission2", "permission3"]) {
-      longRow[name] = nextPermissionState.LONG[name];
-      shortRow[name] = nextPermissionState.SHORT[name];
-    }
+    const evaluatedRow = {
+      ...row,
+      ...nextPermissionState.LONG,
+      ...nextPermissionState.SHORT,
+    };
 
     return {
       row,
@@ -741,12 +772,12 @@
       timestamp: candle?.[0] ?? null,
       positionMode: config.positionMode,
       LONG: {
-        open: ruleDescription(config.rules.LONG.open, longRow),
-        close: ruleDescription(config.rules.LONG.close, longRow),
+        open: ruleDescription(config.rules.LONG.open, evaluatedRow),
+        close: ruleDescription(config.rules.LONG.close, evaluatedRow),
       },
       SHORT: {
-        open: ruleDescription(config.rules.SHORT.open, shortRow),
-        close: ruleDescription(config.rules.SHORT.close, shortRow),
+        open: ruleDescription(config.rules.SHORT.open, evaluatedRow),
+        close: ruleDescription(config.rules.SHORT.close, evaluatedRow),
       },
     };
   }

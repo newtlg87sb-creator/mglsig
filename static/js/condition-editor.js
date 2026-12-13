@@ -84,7 +84,10 @@
     for (const direction of ["LONG", "SHORT"]) {
       const permissions = description.permissions?.[direction];
       if (permissions) {
-        lines.push(`${direction} permissions: permission1=${permissions.state.permission1}; permission2=${permissions.state.permission2}; permission3=${permissions.state.permission3}`);
+        const values = Object.entries(permissions.state)
+          .map(([name, value]) => `${name}=${value}`)
+          .join("; ");
+        lines.push(`${direction} permissions: ${values}`);
         lines.push(`${direction} permission reset: ${permissions.reset.matched ? "ТААРСАН" : permissions.reset.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
         for (const group of permissions.groups) {
           lines.push(`${direction} ${group.name}: ${group.matched ? "ТААРСАН" : group.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
@@ -464,7 +467,7 @@
     }
 
     return engine.validateConfig({
-      version: 3,
+      version: 4,
       positionMode: document.getElementById("testPositionMode").value,
       indicators: {
         macdFast: document.getElementById("macdFast").value,
