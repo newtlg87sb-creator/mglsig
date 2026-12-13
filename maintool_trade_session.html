@@ -185,7 +185,7 @@
 
     .killzone-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
     }
 
@@ -381,6 +381,12 @@
           <div id="killzone-new-york-ubt" class="ubt-time">—</div>
           <span id="killzone-new-york-status" class="status" aria-live="polite">—</span>
         </article>
+        <article class="session-card">
+          <h3 data-i18n="killzone-london-close">London Close Killzone</h3>
+          <p class="region" data-i18n="killzone-london-close-time">10:00–12:00 · Нью-Йорк</p>
+          <div id="killzone-london-close-ubt" class="ubt-time">—</div>
+          <span id="killzone-london-close-status" class="status" aria-live="polite">—</span>
+        </article>
       </div>
     </section>
 
@@ -414,6 +420,8 @@
           "killzone-asia-time": "20:00–00:00 · Нью-Йорк",
           "killzone-london-time": "02:00–05:00 · Нью-Йорк",
           "killzone-new-york-time": "07:00–10:00 · Нью-Йорк",
+          "killzone-london-close": "London Close Killzone",
+          "killzone-london-close-time": "10:00–12:00 · Нью-Йорк",
           "session-note": "Цагууд нь нийтлэг Forex session болон ICT killzone жишиг хуваарь; брокер, баярын өдөр болон эх сурвалжаас шалтгаалан зөрж болно. Killzone нь арилжааны сигнал биш. Крипто зах зээл 24/7 ажилладаг.",
           "session-open": "Нээлттэй",
           "session-closed": "Хаалттай",
@@ -448,6 +456,8 @@
           "killzone-asia-time": "20:00–00:00 · New York",
           "killzone-london-time": "02:00–05:00 · New York",
           "killzone-new-york-time": "07:00–10:00 · New York",
+          "killzone-london-close": "London Close Killzone",
+          "killzone-london-close-time": "10:00–12:00 · New York",
           "session-note": "These are commonly used Forex session and ICT killzone schedules; they may vary by broker, holiday, or source. Killzones are not trading signals. Crypto markets operate 24/7.",
           "session-open": "Open",
           "session-closed": "Closed",
@@ -558,6 +568,11 @@
         const now = new Date();
         byId("ub-clock").textContent = `${ubtClockFormatter.format(now)} UBT`;
 
+        const newYork = getZonedParts(now, "America/New_York");
+        const newYorkOffset = getZoneOffsetMinutes(now, "America/New_York");
+        const marketOpen = forexMarketIsOpen(newYork);
+        const newYorkMinute = newYork.hour * 60 + newYork.minute;
+
         const sessions = [
           { id: "sydney", zone: "Australia/Sydney", open: 7, close: 16 },
           { id: "tokyo", zone: "Asia/Tokyo", open: 9, close: 18 },
@@ -571,7 +586,7 @@
           const end = session.close * 60;
           const localMinute = local.hour * 60 + local.minute;
           const isWeekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(local.weekday);
-          const isOpen = isWeekday && isWithinWindow(localMinute, start, end);
+          const isOpen = marketOpen && isWeekday && isWithinWindow(localMinute, start, end);
           const status = byId(`session-${session.id}-status`);
           byId(`session-${session.id}-ubt`).textContent =
             formatUbtRange(start, end, offset);
@@ -583,11 +598,9 @@
           { id: "asia", start: 20 * 60, end: 24 * 60 },
           { id: "london", start: 2 * 60, end: 5 * 60 },
           { id: "new-york", start: 7 * 60, end: 10 * 60 },
+          { id: "london-close", start: 10 * 60, end: 12 * 60 },
         ];
-        const newYork = getZonedParts(now, "America/New_York");
-        const newYorkOffset = getZoneOffsetMinutes(now, "America/New_York");
-        const marketOpen = forexMarketIsOpen(newYork);
-        const newYorkMinute = newYork.hour * 60 + newYork.minute;
+
         for (const zone of killzones) {
           const active = marketOpen &&
             isWithinWindow(newYorkMinute, zone.start, zone.end);
