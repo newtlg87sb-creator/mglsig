@@ -573,7 +573,7 @@
           </select>
         </label>
         <span class="stream-status" id="symbols-status" aria-live="polite"></span>
-        <label class="lot-control" for="lotSize">Lot
+        <label class="lot-control" for="lotSize"><span id="positionSizeLabel">Lot</span>
           <input id="lotSize" type="number" min="0.01" step="0.01" value="0.01" aria-label="Lot хэмжээ">
         </label>
         <button class="control-button" id="timeZoneToggle" type="button">Цаг: Улаанбаатар (UTC+8)</button>
@@ -605,6 +605,7 @@
       const symbolsList = byId("tickerList");
       const grid = byId("signalsGrid");
       const lotInput = byId("lotSize");
+      const positionSizeLabel = byId("positionSizeLabel");
       const signalStorageKey = "mglsignal.cards.macd-signals.v1";
       const MAX_CANDLES = 10_000;
       const MAX_DISPLAYED_CARDS = 100;
@@ -645,6 +646,18 @@
         if (value === null || value === undefined || value === "") return null;
         const number = Number(value);
         return Number.isFinite(number) ? number : null;
+      }
+
+      function updatePositionSizing(market) {
+        const isForex = market === "forex";
+        positionSizeLabel.textContent = isForex ? "Lot" : "Дүн (USDT)";
+        lotInput.min = isForex ? "0.01" : "1";
+        lotInput.step = isForex ? "0.01" : "1";
+        lotInput.value = isForex ? "0.01" : "10";
+        lotInput.setAttribute(
+          "aria-label",
+          isForex ? "Forex lot хэмжээ" : "USDT дүн",
+        );
       }
 
       function formatPrice(value) {
@@ -960,6 +973,7 @@
         const long = signal.direction === "LONG";
         const isOpen = signal.status === "OPEN";
         const isRuleSignal = signal.signalType === "condition_rule";
+        const isForex = signal.market === "forex";
         const delta = priceDifference(signal);
         const storedPnl = numberOrNull(signal.pnl);
         const pnl = isOpen && isRuleSignal
@@ -999,7 +1013,8 @@
             <div class="metrics">
               <div class="metric-item"><span class="metric-label">Орох үнэ</span><span class="metric-value">${escapeHtml(formatPrice(signal.entryPrice))}</span></div>
               <div class="metric-item"><span class="metric-label">${isOpen ? "Одоогийн үнэ" : "Гарах үнэ"}</span><span class="metric-value">${escapeHtml(formatPrice(exitPrice(signal)))}</span></div>
-              <div class="metric-item"><span class="metric-label">Lot</span><span class="metric-value">${escapeHtml(lotInput.value || "--")}</span></div>
+              <div class="metric-item"><span class="metric-label">${isForex ? "Lot" : "Хэмжээ"}</span><span class="metric-value">${escapeHtml(isForex ? lotInput.value || "--" : `${lotInput.value || "--"} USDT`)}</span></div>
+              ${isForex ? "" : '<div class="metric-item"><span class="metric-label">Хөшүүрэг</span><span class="metric-value">1x</span></div>'}
               <div class="metric-item"><span class="metric-label">Хугацааны нэгж</span><span class="metric-value">${escapeHtml(signal.interval || "M1")}</span></div>
             </div>
             <footer class="card-footer">
@@ -1476,6 +1491,7 @@
       marketInput.addEventListener("change", () => {
         const previousMarket = state.market;
         state.market = marketInput.value;
+        updatePositionSizing(state.market);
         if (state.market === "forex" && previousMarket !== "forex") {
           state.selectedSymbol = "GOLD";
         } else if (previousMarket === "forex" && state.market !== "forex") {
@@ -1560,6 +1576,7 @@
       };
 
       renderSymbols();
+      updatePositionSizing(state.market);
       restoreSignalState();
       try {
         loadSignalConfig();
