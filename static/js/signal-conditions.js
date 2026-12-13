@@ -108,6 +108,10 @@
   }
   addField("symbol", "Symbol", "string", "OHLC");
 
+  for (let index = 1; index <= 3; index += 1) {
+    addField(`permission${index}`, `LONG/SHORT Permission ${index}`, "boolean", "Permission");
+  }
+
   for (const [field, label] of [
     ["o_u", "Open өссөн"],
     ["o_d", "Open буурсан"],
@@ -120,7 +124,7 @@
   addField("interval", "Timeframe", "string", "Ерөнхий");
 
   const DEFAULT_CONFIG = {
-    version: 2,
+    version: 3,
     positionMode: "single",
     indicators: {
       macdFast: 12,
@@ -148,6 +152,24 @@
           ],
         },
         close: { enabled: false, conditions: [] },
+      },
+    },
+    permissions: {
+      LONG: {
+        reset: { enabled: false, conditions: [] },
+        groups: [
+          { name: "permission1", enabled: false, conditions: [] },
+          { name: "permission2", enabled: false, conditions: [] },
+          { name: "permission3", enabled: false, conditions: [] },
+        ],
+      },
+      SHORT: {
+        reset: { enabled: false, conditions: [] },
+        groups: [
+          { name: "permission1", enabled: false, conditions: [] },
+          { name: "permission2", enabled: false, conditions: [] },
+          { name: "permission3", enabled: false, conditions: [] },
+        ],
       },
     },
   };
@@ -188,7 +210,7 @@
     if (!input || typeof input !== "object") {
       throw new Error("Нөхцөлийн тохиргооны хувилбар буруу байна.");
     }
-    if (input.version === 2) {
+    if (input.version === 2 || input.version === 3) {
       const normalized = JSON.parse(JSON.stringify(input));
       const normalizeField = (field) => {
         if (typeof field !== "string") return field;
@@ -217,6 +239,28 @@
           });
         }
       }
+      if (!normalized.permissions) {
+        normalized.permissions = JSON.parse(JSON.stringify(getDefaultConfig().permissions));
+      } else {
+        for (const direction of ["LONG", "SHORT"]) {
+          const permission = normalized.permissions[direction];
+          if (!permission) {
+            normalized.permissions[direction] = JSON.parse(JSON.stringify(
+              getDefaultConfig().permissions[direction]
+            ));
+          } else {
+            if (!permission.reset) {
+              permission.reset = { enabled: false, conditions: [] };
+            }
+            if (!Array.isArray(permission.groups)) {
+              permission.groups = JSON.parse(JSON.stringify(
+                getDefaultConfig().permissions[direction].groups
+              ));
+            }
+          }
+        }
+      }
+      normalized.version = 3;
       return normalized;
     }
     if (input.version !== 1) {
@@ -241,10 +285,11 @@
       };
     }
     return {
-      version: 2,
+      version: 3,
       positionMode: input.positionMode === "many" ? "many" : "single",
       indicators: input.indicators,
       rules,
+      permissions: JSON.parse(JSON.stringify(getDefaultConfig().permissions)),
     };
   }
 
@@ -253,6 +298,69 @@
     return definition?.type === "number"
       ? OPERATORS
       : OPERATORS.filter((operator) => operator.value === "==" || operator.value === "!=");
+  }
+
+  function validatePermissionRule(rule, direction, name) {
+    if (!rule || typeof rule.enabled !== "boolean" ||
+      !Array.isArray(rule.conditions)) {
+      throw new Error(`${direction} ${name} тохиргоо буруу байна.`);
+    }
+    const conditions = rule.conditions.map((condition, index) => {
+      const definition = condition && FIELD_MAP[condition.field];
+      const valueMode = condition?.valueMode ?? "value";
+      const rightDefinition = valueMode === "field"
+        ? FIELD_MAP[condition?.rightField] : null;
+      const validOperators = operatorsForField(condition?.field);
+      if (!condition || typeof condition !== "object" || !definition ||
+        !["value", "field"].includes(valueMode) ||
+        (valueMode === "field" &&
+          (!rightDefinition || rightDefinition.type !== definition.type)) ||
+        !validOperators.some((operator) => operator.value === condition.operator) ||
+        (index === 0 && condition.connector !== null && condition.connector !== undefined) ||
+        (index > 0 && !["AND", "OR"].includes(condition.connector))) {
+        throw new Error(`${direction} ${name} дэх дэмжигдэхгүй нөхцөл байна.`);
+      }
+      if (valueMode === "field") {
+        return {
+          field: condition.field,
+          operator: condition.operator,
+          valueMode,
+          rightField: condition.rightField,
+          connector: index === 0 ? null : condition.connector,
+        };
+      }
+      let value;
+      if (definition.type === "number") {
+        value = Number(condition.value);
+        if (!Number.isFinite(value)) {
+          throw new Error(`${direction} ${name} утга тоо байх ёстой.`);
+        }
+      } else if (definition.type === "boolean") {
+        if (typeof condition.value !== "boolean") {
+          throw new Error(`${direction} ${name} утга true эсвэл false байх ёстой.`);
+        }
+        value = condition.value;
+      } else {
+        if (typeof condition.value !== "string" || !condition.value.trim()) {
+          throw new Error(`${direction} ${name} утга текст байх ёстой.`);
+        }
+        value = condition.value.trim();
+        if (definition.enumValues?.length && !definition.enumValues.includes(value)) {
+          throw new Error(`${direction} ${name} утга сонгосон жагсаалтад байх ёстой.`);
+        }
+      }
+      return {
+        field: condition.field,
+        operator: condition.operator,
+        valueMode,
+        value,
+        connector: index === 0 ? null : condition.connector,
+      };
+    });
+    if (rule.enabled && conditions.length === 0) {
+      throw new Error(`${direction} ${name} идэвхтэй бол дор хаяж нэг нөхцөл шаардлагатай.`);
+    }
+    return { enabled: rule.enabled, conditions };
   }
 
   function validateConfig(rawInput) {
@@ -346,11 +454,33 @@
       }
     }
 
+    const permissions = {};
+    for (const direction of ["LONG", "SHORT"]) {
+      const permissionInput = input.permissions?.[direction]
+        || getDefaultConfig().permissions[direction];
+      permissions[direction] = {
+        reset: validatePermissionRule(permissionInput.reset, direction, "reset"),
+        groups: ["permission1", "permission2", "permission3"].map((name) => {
+          const group = permissionInput.groups?.find((item) => item.name === name)
+            || { name, enabled: false, conditions: [] };
+          return {
+            name,
+            ...validatePermissionRule(
+              { enabled: group.enabled, conditions: group.conditions },
+              direction,
+              name,
+            ),
+          };
+        }),
+      };
+    }
+
     return {
-      version: 2,
+      version: 3,
       positionMode,
       indicators: { macdFast, macdSlow, macdSignal, rsiPeriod },
       rules,
+      permissions,
     };
   }
 
@@ -407,7 +537,62 @@
     return anyGroupMatches || currentAndGroup;
   }
 
-  function flattenIndicatorSnapshot(snapshot, candle, scope) {
+  function createPermissionState(config, previousState) {
+    const state = {};
+    for (const direction of ["LONG", "SHORT"]) {
+      state[direction] = {};
+      for (const name of ["permission1", "permission2", "permission3"]) {
+        state[direction][name] = Boolean(previousState?.[direction]?.[name]);
+      }
+    }
+    return state;
+  }
+
+  function evaluatePermissionState(config, row, previousState) {
+    const state = createPermissionState(config, previousState);
+    const diagnostics = {};
+    for (const direction of ["LONG", "SHORT"]) {
+      const permissions = config.permissions?.[direction];
+      if (!permissions) {
+        diagnostics[direction] = {
+          reset: { enabled: false, matched: false },
+          groups: [],
+        };
+        continue;
+      }
+      const directionRow = () => ({
+        ...row,
+        ...state[direction],
+      });
+      diagnostics[direction] = { reset: null, groups: [] };
+      for (const group of permissions.groups || []) {
+        const matched = matchesRule(group, directionRow());
+        diagnostics[direction].groups.push({
+          name: group.name,
+          enabled: group.enabled,
+          matched,
+        });
+        if (matched) state[direction][group.name] = true;
+      }
+      const resetMatched = matchesRule(permissions.reset, directionRow());
+      diagnostics[direction].reset = {
+        enabled: permissions.reset.enabled,
+        matched: resetMatched,
+      };
+      if (resetMatched) {
+        for (const name of ["permission1", "permission2", "permission3"]) {
+          state[direction][name] = false;
+        }
+      }
+    }
+    return { state, diagnostics };
+  }
+
+  function updatePermissionState(config, row, previousState) {
+    return evaluatePermissionState(config, row, previousState).state;
+  }
+
+  function flattenIndicatorSnapshot(snapshot, candle, scope, permissionState) {
     if (!snapshot || typeof snapshot !== "object") return null;
     function normalizeSnapshotValue(key, value) {
       const definition = FIELD_MAP[key];
@@ -451,7 +636,7 @@
     return row;
   }
 
-  function evaluateSnapshotRules(inputConfig, snapshot, candle, scopeInput) {
+  function evaluateSnapshotRules(inputConfig, snapshot, candle, scopeInput, permissionState) {
     const config = validateConfig(inputConfig);
     const scope = {
       market: String(scopeInput?.market || "").toLowerCase(),
@@ -460,15 +645,26 @@
     };
     const row = flattenIndicatorSnapshot(snapshot, candle, scope);
     if (!row) return null;
+    const nextPermissionState = updatePermissionState(config, row, permissionState);
+    const rowForDirection = (direction) => {
+      const directionRow = { ...row };
+      for (const name of ["permission1", "permission2", "permission3"]) {
+        directionRow[name] = nextPermissionState[direction][name];
+      }
+      return directionRow;
+    };
+    const longRow = rowForDirection("LONG");
+    const shortRow = rowForDirection("SHORT");
     return {
       row,
+      permissionState: nextPermissionState,
       LONG: {
-        open: matchesRule(config.rules.LONG.open, row),
-        close: matchesRule(config.rules.LONG.close, row),
+        open: matchesRule(config.rules.LONG.open, longRow),
+        close: matchesRule(config.rules.LONG.close, longRow),
       },
       SHORT: {
-        open: matchesRule(config.rules.SHORT.open, row),
-        close: matchesRule(config.rules.SHORT.close, row),
+        open: matchesRule(config.rules.SHORT.open, shortRow),
+        close: matchesRule(config.rules.SHORT.close, shortRow),
       },
     };
   }
@@ -482,7 +678,7 @@
     return JSON.stringify(value);
   }
 
-  function describeSnapshotRules(inputConfig, snapshot, candle, scopeInput) {
+  function describeSnapshotRules(inputConfig, snapshot, candle, scopeInput, permissionState) {
     const config = validateConfig(inputConfig);
     const scope = {
       market: String(scopeInput?.market || "").toLowerCase(),
@@ -491,8 +687,10 @@
     };
     const row = flattenIndicatorSnapshot(snapshot, candle, scope);
     if (!row) return null;
+    const permissionResult = evaluatePermissionState(config, row, permissionState);
+    const nextPermissionState = permissionResult.state;
 
-    const ruleDescription = (rule) => {
+    const ruleDescription = (rule, directionRow) => {
       if (!rule.enabled) {
         return { enabled: false, matched: false, conditions: [] };
       }
@@ -500,9 +698,9 @@
         return { enabled: true, matched: false, conditions: [] };
       }
       const conditions = rule.conditions.map((condition, index) => {
-        const left = row[condition.field];
+        const left = directionRow[condition.field];
         const right = condition.valueMode === "field"
-          ? row[condition.rightField] : condition.value;
+          ? directionRow[condition.rightField] : condition.value;
         return {
           connector: index === 0 ? null : condition.connector,
           field: condition.field,
@@ -517,22 +715,38 @@
       });
       return {
         enabled: true,
-        matched: matchesRule(rule, row),
+        matched: matchesRule(rule, directionRow),
         conditions,
       };
     };
 
+    const longRow = { ...row };
+    const shortRow = { ...row };
+    for (const name of ["permission1", "permission2", "permission3"]) {
+      longRow[name] = nextPermissionState.LONG[name];
+      shortRow[name] = nextPermissionState.SHORT[name];
+    }
+
     return {
       row,
+      permissionState: nextPermissionState,
+      permissions: Object.fromEntries(["LONG", "SHORT"].map((direction) => [
+        direction,
+        {
+          state: nextPermissionState[direction],
+          reset: permissionResult.diagnostics[direction].reset,
+          groups: permissionResult.diagnostics[direction].groups,
+        },
+      ])),
       timestamp: candle?.[0] ?? null,
       positionMode: config.positionMode,
       LONG: {
-        open: ruleDescription(config.rules.LONG.open),
-        close: ruleDescription(config.rules.LONG.close),
+        open: ruleDescription(config.rules.LONG.open, longRow),
+        close: ruleDescription(config.rules.LONG.close, longRow),
       },
       SHORT: {
-        open: ruleDescription(config.rules.SHORT.open),
-        close: ruleDescription(config.rules.SHORT.close),
+        open: ruleDescription(config.rules.SHORT.open, shortRow),
+        close: ruleDescription(config.rules.SHORT.close, shortRow),
       },
     };
   }
@@ -549,5 +763,7 @@
     flattenIndicatorSnapshot,
     evaluateSnapshotRules,
     describeSnapshotRules,
+    createPermissionState,
+    updatePermissionState,
   };
 })(typeof window === "undefined" ? globalThis : window);

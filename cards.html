@@ -625,6 +625,9 @@
         conditionError: "",
         latestIndicators: null,
         previousOpenMatch: { LONG: false, SHORT: false },
+        permissionState: conditionEngine?.createPermissionState(
+          conditionEngine.getDefaultConfig(),
+        ) || { LONG: {}, SHORT: {} },
         ruleDiagnostics: null,
         candle: null,
         statusFilter: "ALL",
@@ -782,19 +785,23 @@
           symbol: state.selectedSymbol,
           interval: state.interval,
         };
+        const previousPermissionState = state.permissionState;
         const result = conditionEngine.evaluateSnapshotRules(
           state.conditionConfig,
           snapshot,
           candle,
           scope,
+          previousPermissionState,
         );
         if (!result) return;
+        state.permissionState = result.permissionState;
         if (conditionEngine.describeSnapshotRules) {
           state.ruleDiagnostics = conditionEngine.describeSnapshotRules(
             state.conditionConfig,
             snapshot,
             candle,
             scope,
+            previousPermissionState,
           );
         }
 
@@ -894,9 +901,15 @@
           candles.map((candle) => [Number(candle[0]), candle]),
         );
         const previousOpenMatch = { LONG: false, SHORT: false };
+        let permissionState = conditionEngine.createPermissionState(
+          state.conditionConfig,
+        );
         const restored = [];
 
-        for (const snapshot of indicatorHistory) {
+        const orderedHistory = [...indicatorHistory].sort(
+          (left, right) => Number(left.timestamp) - Number(right.timestamp),
+        );
+        for (const snapshot of orderedHistory) {
           const timestamp = Number(snapshot.timestamp);
           const candle = candleByTimestamp.get(timestamp);
           if (!candle) continue;
@@ -905,8 +918,10 @@
             snapshot,
             candle,
             scope,
+            permissionState,
           );
           if (!result) continue;
+          permissionState = result.permissionState;
 
           for (const direction of ["LONG", "SHORT"]) {
             if (!result[direction].close) continue;
@@ -965,6 +980,7 @@
           )
           .slice(0, 500);
         state.previousOpenMatch = previousOpenMatch;
+        state.permissionState = permissionState;
         persistSignalState();
         render();
       }
@@ -1453,6 +1469,8 @@
         const symbol = String(rawSymbol || "").trim().toUpperCase();
         if (!symbol || symbol === state.selectedSymbol) return;
         state.selectedSymbol = symbol;
+        state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
+        state.previousOpenMatch = { LONG: false, SHORT: false };
         search.value = symbol;
         state.statusFilter = "ALL";
         state.directionFilter = "ALL";
@@ -1528,6 +1546,8 @@
       marketInput.addEventListener("change", () => {
         const previousMarket = state.market;
         state.market = marketInput.value;
+        state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
+        state.previousOpenMatch = { LONG: false, SHORT: false };
         updatePositionSizing(state.market);
         if (state.market === "forex" && previousMarket !== "forex") {
           state.selectedSymbol = "GOLD";
@@ -1543,6 +1563,8 @@
       });
       intervalInput.addEventListener("change", () => {
         state.interval = intervalInput.value;
+        state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
+        state.previousOpenMatch = { LONG: false, SHORT: false };
         state.statusFilter = "ALL";
         state.directionFilter = "ALL";
         connectBridge();
@@ -1585,6 +1607,8 @@
         if (event.key !== conditionEngine?.storageKey) return;
         try {
           loadSignalConfig();
+          state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
+          state.previousOpenMatch = { LONG: false, SHORT: false };
         if (state.latestIndicators) {
           reconcileServerSnapshot(
             state.latestIndicators,

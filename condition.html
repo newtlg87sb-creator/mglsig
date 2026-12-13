@@ -49,6 +49,11 @@
       padding: 6px 9px;
     }
     .rule-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .permission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .permission-block { padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+    .permission-block + .permission-block { margin-top: 10px; }
+    .permission-block-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .permission-block-title h3 { margin: 0; font-size: 13px; }
     .rule-group { padding: 16px; }
     .rule-header { margin-bottom: 12px; }
     .enabled-control { display: flex; align-items: center; gap: 7px; }
@@ -93,6 +98,7 @@
       main { padding: 18px 14px; }
       .indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .rule-grid { grid-template-columns: 1fr; }
+      .permission-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 480px) {
       .condition-row { grid-template-columns: 32px minmax(42px, 1fr) 34px 62px minmax(45px, .9fr) 26px; gap: 2px; }
@@ -110,6 +116,7 @@
       <a href="/cards.html">Cards руу буцах</a>
     </header>
     <p>LONG болон SHORT нээх, хаах дүрмээ тус тусад нь тохируулна. Нөхцөл бүрийн өмнөх AND/OR холбогчийг сонгоно; AND нь OR-оос түрүүлж тооцогдоно.</p>
+    <p>Permission бүлэг тус бүрт хэдэн ч AND/OR нөхцөл нэмж болно. Бүлгийн нөхцөл биелэхэд тухайн permission true болж хадгалагдана. Reset нөхцөл биелэхэд тухайн чиглэлийн бүх permission false болно. Нээх/хаах дүрэмд permission1–3-ыг Boolean талбар болгон ашиглана.</p>
     <p>MACD, RSI, peak/limit/cross, RSI төлөв/trend болон OHLC-ийн одоогийн ба өмнөх 4 лааны өгөгдлөөс сонгоно. Эсрэг signal дангаараа нээлттэй card-ийг хаахгүй.</p>
     <p>Нөхцөл бүрт тоо/текст/boolean утга эсвэл <strong>Өөр талбар</strong> сонгон харьцуулж болно. Жишээ: <code>ml1r &gt; 0</code> буюу <code>ml1r &gt; ml2r</code>.</p>
     <p class="local-note">Тохиргоо зөвхөн энэ browser болон төхөөрөмжид хадгалагдана.</p>
@@ -203,7 +210,39 @@
         <div class="condition-list" data-conditions></div>
         <button type="button" data-add-condition>+ Нөхцөл нэмэх</button>
       </section>
-    </section>
+    </div>
+
+    <div class="permission-grid" aria-label="LONG/SHORT permission тохиргоо">
+      <section class="rule-group" data-permission-direction="LONG">
+        <div class="rule-header">
+          <h2>LONG Permission</h2>
+        </div>
+        <div class="permission-block">
+          <div class="permission-block-title">
+            <h3>Permission reset</h3>
+            <label class="enabled-control"><input type="checkbox" data-permission-reset-enabled> Идэвхтэй</label>
+          </div>
+          <div class="condition-list" data-permission-reset-conditions></div>
+          <button type="button" data-add-permission-reset-condition>+ Reset нөхцөл нэмэх</button>
+        </div>
+        <div data-permission-groups></div>
+      </section>
+
+      <section class="rule-group" data-permission-direction="SHORT">
+        <div class="rule-header">
+          <h2>SHORT Permission</h2>
+        </div>
+        <div class="permission-block">
+          <div class="permission-block-title">
+            <h3>Permission reset</h3>
+            <label class="enabled-control"><input type="checkbox" data-permission-reset-enabled> Идэвхтэй</label>
+          </div>
+          <div class="condition-list" data-permission-reset-conditions></div>
+          <button type="button" data-add-permission-reset-condition>+ Reset нөхцөл нэмэх</button>
+        </div>
+        <div data-permission-groups></div>
+      </section>
+    </div>
 
     <section class="actions" aria-label="Нөхцөл хадгалах">
       <div class="save-preview">

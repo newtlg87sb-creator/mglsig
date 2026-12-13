@@ -44,6 +44,33 @@
         });
         lines.push(`${title}: ${conditions.join(" ") || "Нөхцөл алга"}`);
       }
+      const permissions = config.permissions?.[direction];
+      if (permissions) {
+        if (permissions.reset.enabled) {
+          const resetConditions = permissions.reset.conditions.map((condition, index) => {
+            const connector = index === 0 ? "" : `${condition.connector} `;
+            const right = condition.valueMode === "field"
+              ? condition.rightField : String(condition.value);
+            return `${connector}${condition.field} ${condition.operator} ${right}`;
+          });
+          lines.push(`${direction} permission reset: ${resetConditions.join(" ") || "Нөхцөл алга"}`);
+        } else {
+          lines.push(`${direction} permission reset: ИДЭВХГҮЙ`);
+        }
+        for (const group of permissions.groups || []) {
+          if (!group.enabled) {
+            lines.push(`${direction} ${group.name}: ИДЭВХГҮЙ`);
+            continue;
+          }
+          const conditions = group.conditions.map((condition, index) => {
+            const connector = index === 0 ? "" : `${condition.connector} `;
+            const right = condition.valueMode === "field"
+              ? condition.rightField : String(condition.value);
+            return `${connector}${condition.field} ${condition.operator} ${right}`;
+          });
+          lines.push(`${direction} ${group.name}: ${conditions.join(" ") || "Нөхцөл алга"}`);
+        }
+      }
     }
     return lines.join("\n");
   }
@@ -55,6 +82,14 @@
       `Position mode=${description.positionMode === "many" ? "Many positions" : "Single position"}`,
     ];
     for (const direction of ["LONG", "SHORT"]) {
+      const permissions = description.permissions?.[direction];
+      if (permissions) {
+        lines.push(`${direction} permissions: permission1=${permissions.state.permission1}; permission2=${permissions.state.permission2}; permission3=${permissions.state.permission3}`);
+        lines.push(`${direction} permission reset: ${permissions.reset.matched ? "ТААРСАН" : permissions.reset.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
+        for (const group of permissions.groups) {
+          lines.push(`${direction} ${group.name}: ${group.matched ? "ТААРСАН" : group.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
+        }
+      }
       for (const action of ["open", "close"]) {
         const rule = description[direction][action];
         const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
@@ -244,9 +279,12 @@
     remove.title = "Нөхцөл устгах";
     remove.setAttribute("aria-label", "Нөхцөл устгах");
     remove.addEventListener("click", () => {
-      const group = row.closest("[data-rule-direction]");
+      const list = row.parentElement;
+      const ruleGroup = row.closest("[data-rule-direction]");
+      const permissionGroup = row.closest("[data-permission-name]");
+      const permissionContainer = row.closest("[data-permission-direction]");
       row.remove();
-      Array.from(group.querySelector("[data-conditions]").children)
+      Array.from(list.children)
         .forEach((item, rowIndex) => {
           const itemConnector = item.querySelector("[data-condition-connector]");
           if (rowIndex === 0) {
@@ -268,7 +306,12 @@
             itemConnector.value = "AND";
           }
         });
-      updateAddButton(group);
+      const addButton = ruleGroup
+        ? ruleGroup.querySelector("[data-add-condition]")
+        : permissionGroup
+          ? permissionGroup.querySelector("[data-add-permission-group-condition]")
+          : permissionContainer?.querySelector("[data-add-permission-reset-condition]");
+      if (addButton) addButton.disabled = Boolean(ruleGroup) && list.children.length >= 8;
     });
     row.append(remove);
     return row;
@@ -296,6 +339,57 @@
         list.append(makeConditionRow(condition, index));
       });
       updateAddButton(group);
+    }
+
+    for (const container of document.querySelectorAll("[data-permission-direction]")) {
+      const direction = container.dataset.permissionDirection;
+      const permissionConfig = config.permissions?.[direction]
+        || engine.getDefaultConfig().permissions[direction];
+
+      const resetEnabled = container.querySelector("[data-permission-reset-enabled]");
+      resetEnabled.checked = permissionConfig.reset.enabled;
+      const resetList = container.querySelector("[data-permission-reset-conditions]");
+      resetList.replaceChildren();
+      permissionConfig.reset.conditions.forEach((condition, index) => {
+        resetList.append(makeConditionRow(condition, index));
+      });
+      container.querySelector("[data-add-permission-reset-condition]").disabled = false;
+
+      const groupsContainer = container.querySelector("[data-permission-groups]");
+      groupsContainer.replaceChildren();
+      for (const groupConfig of permissionConfig.groups) {
+        const block = document.createElement("div");
+        block.className = "permission-block";
+        block.dataset.permissionName = groupConfig.name;
+        block.innerHTML = `
+          <div class="permission-block-title">
+            <h3>${groupConfig.name}</h3>
+            <label class="enabled-control">
+              <input type="checkbox" data-permission-group-enabled>
+              Идэвхтэй
+            </label>
+          </div>
+          <div class="condition-list" data-permission-group-conditions></div>
+          <button type="button" data-add-permission-group-condition>+ Нөхцөл нэмэх</button>
+        `;
+        block.querySelector("[data-permission-group-enabled]").checked = groupConfig.enabled;
+        const list = block.querySelector("[data-permission-group-conditions]");
+        groupConfig.conditions.forEach((condition, index) => {
+          list.append(makeConditionRow(condition, index));
+        });
+        const addButton = block.querySelector("[data-add-permission-group-condition]");
+        addButton.disabled = false;
+        addButton.addEventListener("click", () => {
+          list.append(makeConditionRow({
+            field: "c0r",
+            operator: ">",
+            valueMode: "value",
+            value: 0,
+            connector: list.children.length ? "AND" : null,
+          }, list.children.length));
+        });
+        groupsContainer.append(block);
+      }
     }
   }
 
@@ -330,8 +424,47 @@
       };
     }
 
+    const permissions = { LONG: {}, SHORT: {} };
+    for (const container of document.querySelectorAll("[data-permission-direction]")) {
+      const direction = container.dataset.permissionDirection;
+      const readConditions = (list) => Array.from(list.children).map((row, index) => {
+        const field = row.querySelector("[data-condition-field]").value;
+        const fieldType = engine.fields.find((item) => item.value === field).type;
+        const valueMode = row.querySelector("[data-condition-value-mode]").value;
+        const condition = {
+          field,
+          operator: row.querySelector("[data-condition-operator]").value,
+          valueMode,
+          connector: index === 0 ? null : row.querySelector("[data-condition-connector]").value,
+        };
+        if (valueMode === "field") {
+          condition.rightField = row.querySelector("[data-condition-right-field]").value;
+        } else {
+          const rawValue = row.querySelector("[data-condition-value]").value;
+          condition.value = fieldType === "boolean"
+            ? rawValue === "true" : rawValue;
+        }
+        return condition;
+      });
+      permissions[direction] = {
+        reset: {
+          enabled: container.querySelector("[data-permission-reset-enabled]").checked,
+          conditions: readConditions(container.querySelector("[data-permission-reset-conditions]")),
+        },
+        groups: [],
+      };
+      for (const block of container.querySelectorAll("[data-permission-name]")) {
+        permissions[direction].groups.push({
+          name: block.dataset.permissionName,
+          enabled: block.querySelector("[data-permission-group-enabled]").checked,
+          conditions: readConditions(block.querySelector("[data-permission-group-conditions]")),
+        });
+      }
+
+    }
+
     return engine.validateConfig({
-      version: 2,
+      version: 3,
       positionMode: document.getElementById("testPositionMode").value,
       indicators: {
         macdFast: document.getElementById("macdFast").value,
@@ -340,6 +473,7 @@
         rsiPeriod: document.getElementById("rsiPeriod").value,
       },
       rules,
+      permissions,
     });
   }
 
@@ -358,6 +492,21 @@
     });
   }
 
+  for (const container of document.querySelectorAll("[data-permission-direction]")) {
+    const addResetButton = container.querySelector("[data-add-permission-reset-condition]");
+    const resetList = container.querySelector("[data-permission-reset-conditions]");
+    addResetButton.disabled = false;
+    addResetButton.addEventListener("click", () => {
+      resetList.append(makeConditionRow({
+        field: "c0r",
+        operator: ">",
+        valueMode: "value",
+        value: 0,
+        connector: resetList.children.length ? "AND" : null,
+      }, resetList.children.length));
+    });
+  }
+
   document.getElementById("saveConditions").addEventListener("click", () => {
     try {
       const config = readConfig();
@@ -365,7 +514,7 @@
       const savedAt = new Date();
       localStorage.setItem("mglsignal.signal-conditions.saved-at.v1", savedAt.toISOString());
       document.getElementById("savedConfigPreview").value = formatSavedConfig(config, savedAt);
-      setStatus("Дүрмүүд энэ browser-т хадгалагдлаа. Cards шинэ нөхцөлийг авна.", "success");
+      setStatus("Дүрэм, permission тохиргоо энэ browser-т хадгалагдлаа. Cards шинэ нөхцөлийг авна.", "success");
     } catch (error) {
       setStatus(error.message || String(error), "error");
     }
@@ -434,6 +583,7 @@
           payload.indicators,
           candle,
           { market, symbol, interval },
+          engine.createPermissionState(config),
         );
         preview.value = formatLiveDiagnostic(description);
         setStatus(description
