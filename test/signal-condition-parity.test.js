@@ -15,7 +15,14 @@ test("uses flat original-data field names only from server snapshots", () => {
   const result = engine.flattenIndicatorSnapshot({
     symbol: "BTCUSDT",
     macd: { ml1r: "0.25", ml2r: "-0.10" },
-    macdPeaks: { mtrp: "42100.00", pmtrp: "41900.00" },
+    macdPeaks: {
+      mtrp: "42100.00",
+      pmtrp: "41900.00",
+      mpkpmax: "42300.00",
+      pmpkpmax: "42000.00",
+      mtrpmin: "41800.00",
+      pmtrpmin: "41600.00",
+    },
   }, [1_700_000_000_000, 42000, 42150, 41950, 42050, 10], {
     market: "spot",
     symbol: "BTCUSDT",
@@ -25,10 +32,18 @@ test("uses flat original-data field names only from server snapshots", () => {
   assert.equal(result.ml1r, 0.25);
   assert.equal(result.mtrp, 42100);
   assert.equal(result.pmtrp, 41900);
+  assert.equal(result.mpkpmax, 42300);
+  assert.equal(result.pmpkpmax, 42000);
+  assert.equal(result.mtrpmin, 41800);
+  assert.equal(result.pmtrpmin, 41600);
   assert.equal(result.o0r, 42000);
   assert.equal(Object.hasOwn(result, "macdPeaks.mtrp"), false);
   assert.equal(engine.fields.some((field) => field.value === "mtrp"), true);
   assert.equal(engine.fields.some((field) => field.value === "pmtrp"), true);
+  assert.equal(engine.fields.some((field) => field.value === "mpkpmax"), true);
+  assert.equal(engine.fields.some((field) => field.value === "pmpkpmax"), true);
+  assert.equal(engine.fields.some((field) => field.value === "mtrpmin"), true);
+  assert.equal(engine.fields.some((field) => field.value === "pmtrpmin"), true);
   assert.equal(engine.buildSignals, undefined);
   assert.equal(engine.calculateIndicators, undefined);
 });
