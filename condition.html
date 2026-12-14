@@ -92,8 +92,6 @@
       font: 12px/1.55 Consolas, "Courier New", monospace;
     }
     .save-preview-row { display: flex; align-items: flex-start; gap: 8px; }
-    .local-note { padding: 10px 12px; border-left: 3px solid #087f9d; background: #edf8fb; }
-
     @media (max-width: 760px) {
       main { padding: 18px 14px; }
       .indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -115,12 +113,6 @@
       <h1>Signal нөхцөл тохируулах</h1>
       <a href="/cards.html">Cards руу буцах</a>
     </header>
-    <p>LONG болон SHORT нээх, хаах дүрмээ тус тусад нь тохируулна. Нөхцөл бүрийн өмнөх AND/OR холбогчийг сонгоно; AND нь OR-оос түрүүлж тооцогдоно.</p>
-    <p>Permission бүлэг тус бүрт хэдэн ч AND/OR нөхцөл нэмж болно. Бүлгийн нөхцөл биелэхэд тухайн permission true болж хадгалагдана. Reset нөхцөл биелэхэд тухайн чиглэлийн бүх permission false болно. LONG/SHORT нээх, хаах дүрэмд long_permission1–3 болон short_permission1–3 талбаруудаас ашиглана.</p>
-    <p>MACD, RSI, peak/limit/cross, RSI төлөв/trend болон OHLC-ийн одоогийн ба өмнөх 4 лааны өгөгдлөөс сонгоно. Эсрэг signal дангаараа нээлттэй card-ийг хаахгүй.</p>
-    <p>Нөхцөл бүрт тоо/текст/boolean утга эсвэл <strong>Өөр талбар</strong> сонгон харьцуулж болно. Жишээ: <code>ml1r &gt; 0</code> буюу <code>ml1r &gt; ml2r</code>.</p>
-    <p class="local-note">Тохиргоо зөвхөн энэ browser болон төхөөрөмжид хадгалагдана.</p>
-
     <section class="panel" aria-labelledby="indicator-title">
       <h2 id="indicator-title">Indicator-ийн хугацаа</h2>
       <div class="indicator-grid" style="margin-top: 12px">
@@ -248,7 +240,7 @@
       <div class="save-preview">
         <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
         <div class="save-preview-row">
-          <textarea id="savedConfigPreview" readonly aria-label="Хадгалагдсан нөхцөл" placeholder="Хадгалахад сонгосон нөхцөлүүд энд харагдана."></textarea>
+          <textarea id="savedConfigPreview" readonly aria-label="Идэвхтэй дүрмийн хэсгүүд" placeholder="Идэвхтэй дүрмийн хэсгүүд энд харагдана."></textarea>
           <button type="button" id="testLiveConditions">Live тест</button>
           <button type="button" id="copySavedConfig">Хуулах</button>
         </div>

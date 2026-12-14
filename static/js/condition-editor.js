@@ -14,6 +14,28 @@
     status.dataset.state = state;
   }
 
+  function getActiveSections(config) {
+    const activeSections = [];
+    for (const direction of ["LONG", "SHORT"]) {
+      for (const action of ["open", "close"]) {
+        const rule = config.rules[direction][action];
+        if (rule.enabled) {
+          activeSections.push(`${direction} ${action === "open" ? "Нээх" : "Хаах"}`);
+        }
+      }
+      const permissions = config.permissions?.[direction];
+      if (permissions) {
+        if (permissions.reset.enabled) activeSections.push(`${direction} permission reset`);
+        for (const group of permissions.groups || []) {
+          if (group.enabled) {
+            activeSections.push(`${direction} ${group.name}`);
+          }
+        }
+      }
+    }
+    return activeSections;
+  }
+
   function formatSavedConfig(config, savedAt = new Date()) {
     const savedDate = savedAt instanceof Date ? savedAt : new Date(savedAt);
     const dateText = Number.isNaN(savedDate.getTime())
@@ -23,98 +45,19 @@
           hour: "2-digit", minute: "2-digit", second: "2-digit",
           hour12: false,
         });
-    const lines = [
-      `Хадгалагдсан огноо: ${dateText}`,
-      `Position mode=${config.positionMode === "many" ? "Many positions" : "Single position"}`,
-      `MACD Fast=${config.indicators.macdFast}; MACD Slow=${config.indicators.macdSlow}; MACD Signal=${config.indicators.macdSignal}; RSI Period=${config.indicators.rsiPeriod}`,
-    ];
-    for (const direction of ["LONG", "SHORT"]) {
-      for (const action of ["open", "close"]) {
-        const rule = config.rules[direction][action];
-        const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
-        if (!rule.enabled) {
-          lines.push(`${title}: ИДЭВХГҮЙ`);
-          continue;
-        }
-        const conditions = rule.conditions.map((condition, index) => {
-          const connector = index === 0 ? "" : `${condition.connector} `;
-          const right = condition.valueMode === "field"
-            ? condition.rightField : String(condition.value);
-          return `${connector}${condition.field} ${condition.operator} ${right}`;
-        });
-        lines.push(`${title}: ${conditions.join(" ") || "Нөхцөл алга"}`);
-      }
-      const permissions = config.permissions?.[direction];
-      if (permissions) {
-        if (permissions.reset.enabled) {
-          const resetConditions = permissions.reset.conditions.map((condition, index) => {
-            const connector = index === 0 ? "" : `${condition.connector} `;
-            const right = condition.valueMode === "field"
-              ? condition.rightField : String(condition.value);
-            return `${connector}${condition.field} ${condition.operator} ${right}`;
-          });
-          lines.push(`${direction} permission reset: ${resetConditions.join(" ") || "Нөхцөл алга"}`);
-        } else {
-          lines.push(`${direction} permission reset: ИДЭВХГҮЙ`);
-        }
-        for (const group of permissions.groups || []) {
-          if (!group.enabled) {
-            lines.push(`${direction} ${group.name}: ИДЭВХГҮЙ`);
-            continue;
-          }
-          const conditions = group.conditions.map((condition, index) => {
-            const connector = index === 0 ? "" : `${condition.connector} `;
-            const right = condition.valueMode === "field"
-              ? condition.rightField : String(condition.value);
-            return `${connector}${condition.field} ${condition.operator} ${right}`;
-          });
-          lines.push(`${direction} ${group.name}: ${conditions.join(" ") || "Нөхцөл алга"}`);
-        }
-      }
-    }
-    return lines.join("\n");
+    const activeSections = getActiveSections(config);
+    return [
+      `Хадгалсан: ${dateText}`,
+      "Идэвхтэй хэсгүүд:",
+      ...(activeSections.length ? activeSections.map((section) => `- ${section}`) : ["- Байхгүй"]),
+    ].join("\n");
   }
 
-  function formatLiveDiagnostic(description) {
-    if (!description) return "Live indicator snapshot ирсэнгүй.";
-    const lines = [
-      `Live snapshot | ${description.timestamp ? new Date(description.timestamp).toLocaleString("mn-MN") : "timestamp байхгүй"}`,
-      `Position mode=${description.positionMode === "many" ? "Many positions" : "Single position"}`,
-    ];
-    for (const direction of ["LONG", "SHORT"]) {
-      const permissions = description.permissions?.[direction];
-      if (permissions) {
-        const values = Object.entries(permissions.state)
-          .map(([name, value]) => `${name}=${value}`)
-          .join("; ");
-        lines.push(`${direction} permissions: ${values}`);
-        lines.push(`${direction} permission reset: ${permissions.reset.matched ? "ТААРСАН" : permissions.reset.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
-        for (const group of permissions.groups) {
-          lines.push(`${direction} ${group.name}: ${group.matched ? "ТААРСАН" : group.enabled ? "ТААРААГҮЙ" : "ИДЭВХГҮЙ"}`);
-        }
-      }
-      for (const action of ["open", "close"]) {
-        const rule = description[direction][action];
-        const title = `${direction} ${action === "open" ? "Нээх" : "Хаах"}`;
-        if (!rule.enabled) {
-          lines.push(`${title}: ИДЭВХГҮЙ`);
-          continue;
-        }
-        if (!rule.conditions.length) {
-          lines.push(`${title}: НӨХЦӨЛ АЛГА`);
-          continue;
-        }
-        lines.push(`${title}: ${rule.matched ? "НИЙЛБЭР ТААРСАН" : "НИЙЛБЭР ТААРААГҮЙ"}`);
-        for (const condition of rule.conditions) {
-          const prefix = condition.connector ? `${condition.connector} ` : "";
-          const right = condition.rightField
-            ? `${condition.rightField}=${condition.right}`
-            : String(condition.right);
-          lines.push(`  ${prefix}${condition.field}=${condition.left} ${condition.operator} ${right} -> ${condition.matched ? "ТААРСАН" : "ТААРААГҮЙ"}`);
-        }
-      }
-    }
-    return lines.join("\n");
+  function formatLiveDiagnostic(config) {
+    const activeSections = getActiveSections(config);
+    return activeSections.length
+      ? `Идэвхтэй хэсгүүд:\n${activeSections.map((section) => `- ${section}`).join("\n")}`
+      : "Идэвхтэй хэсэг байхгүй.";
   }
 
   function makeSelect(options, value, label) {
@@ -560,7 +503,6 @@
       url.searchParams.set("market", market);
       url.searchParams.set("symbol", symbol);
       url.searchParams.set("interval", interval);
-      url.searchParams.set("include_candles", "1");
       const socket = new WebSocket(url.toString());
       const timeout = window.setTimeout(() => {
         if (socket.readyState < WebSocket.CLOSING) socket.close();
@@ -578,20 +520,8 @@
         window.clearTimeout(timeout);
         socket.close();
 
-        const candle = Array.isArray(payload.candles)
-          ? payload.candles[payload.candles.length - 1]
-          : null;
-        const description = engine.describeSnapshotRules(
-          config,
-          payload.indicators,
-          candle,
-          { market, symbol, interval },
-          engine.createPermissionState(config),
-        );
-        preview.value = formatLiveDiagnostic(description);
-        setStatus(description
-          ? "Live snapshot шалгалт дууслаа."
-          : "VPS indicator snapshot ирсэнгүй.", "success");
+        preview.value = formatLiveDiagnostic(config);
+        setStatus("Live тест дууслаа. Идэвхтэй хэсгүүдийг доор харуулав.", "success");
       });
 
       socket.addEventListener("error", () => {
