@@ -76,19 +76,11 @@
   function makeFieldSelect(value, type) {
     const select = document.createElement("select");
     select.setAttribute("aria-label", "Өгөгдлийн талбар");
-    const categories = new Map();
     for (const field of engine.fields.filter((item) => !type || item.type === type)) {
-      if (!categories.has(field.category)) {
-        const group = document.createElement("optgroup");
-        group.label = field.category;
-        categories.set(field.category, group);
-        select.append(group);
-      }
       const option = document.createElement("option");
       option.value = field.value;
-      option.textContent = field.displayName || field.value;
-      option.title = field.label;
-      categories.get(field.category).append(option);
+      option.textContent = field.value;
+      select.append(option);
     }
     select.value = value;
     return select;

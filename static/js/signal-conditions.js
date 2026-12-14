@@ -20,115 +20,68 @@
   };
   const ALL_PERMISSION_NAMES = [...PERMISSION_NAMES.LONG, ...PERMISSION_NAMES.SHORT];
 
-  function addField(value, label, type, category, enumValues) {
-    const displayName = value.includes(".")
-      ? value.slice(value.lastIndexOf(".") + 1)
-      : value;
-    const field = { value, label, type, category, displayName, enumValues };
+  function addField(value, type, category, enumValues) {
+    const field = { value, type, category, enumValues };
     FIELDS.push(field);
     FIELD_MAP[value] = field;
   }
 
   for (let offset = 0; offset < 5; offset += 1) {
-    const suffix = offset === 0 ? "одоогийн" : `${offset} лааны өмнөх`;
-    addField(`ml${offset}r`, `MACD шугам · ${suffix}`, "number", "MACD");
-    addField(`ms${offset}r`, `MACD signal · ${suffix}`, "number", "MACD");
-    addField(`mh${offset}r`, `MACD histogram · ${suffix}`, "number", "MACD");
-    addField(`r${offset}r`, `RSI · ${suffix}`, "number", "RSI");
-    addField(`o${offset}r`, `Open · ${suffix}`, "number", "OHLC");
-    addField(`h${offset}r`, `High · ${suffix}`, "number", "OHLC");
-    addField(`l${offset}r`, `Low · ${suffix}`, "number", "OHLC");
-    addField(`c${offset}r`, `Close · ${suffix}`, "number", "OHLC");
-    addField(`volume${offset}`, `Volume · ${suffix}`, "number", "OHLC");
+    addField(`ml${offset}r`, "number", "g1");
+    addField(`ms${offset}r`, "number", "g1");
+    addField(`mh${offset}r`, "number", "g1");
+    addField(`r${offset}r`, "number", "g2");
+    addField(`o${offset}r`, "number", "g3");
+    addField(`h${offset}r`, "number", "g3");
+    addField(`l${offset}r`, "number", "g3");
+    addField(`c${offset}r`, "number", "g3");
+    addField(`volume${offset}`, "number", "g3");
   }
 
-  for (const [field, label] of [
-    ["mlu", "MACD шугам өссөн"],
-    ["mld", "MACD шугам буурсан"],
-    ["ml0u", "MACD шугам эерэг"],
-    ["ml0d", "MACD шугам сөрөг"],
-    ["mlsu", "MACD шугам signal-аас дээгүүр"],
-    ["mlsd", "MACD шугам signal-аас доогуур"],
-    ["mlsuc", "MACD signal дээш огтолсон"],
-    ["mlsdc", "MACD signal доош огтолсон"],
-  ]) addField(field, label, "boolean", "MACD төлөв");
+  for (const field of ["mlu", "mld", "ml0u", "ml0d", "mlsu", "mlsd", "mlsuc", "mlsdc"]) {
+    addField(field, "boolean", "g4");
+  }
 
-  for (const [field, label] of [
-    ["mpk", "Сүүлд баталгаажсан MACD оргил"],
-    ["mpkp", "Сүүлд баталгаажсан оргилын үнэ"],
-    ["mpkpmax", "Сүүлд баталгаажсан оргилын үеийн хамгийн өндөр үнэ"],
-    ["pmpk", "Өмнөх MACD оргил"],
-    ["pmpkp", "Өмнөх оргилын үнэ"],
-    ["pmpkpmax", "Өмнөх оргилын үеийн хамгийн өндөр үнэ"],
-    ["mtr", "Сүүлд баталгаажсан MACD ёроол"],
-    ["mtrp", "Сүүлд баталгаажсан ёроолын үнэ"],
-    ["mtrpmin", "Сүүлд баталгаажсан ёроолын үеийн хамгийн бага үнэ"],
-    ["pmtr", "Өмнөх MACD ёроол"],
-    ["pmtrp", "Өмнөх ёроолын үнэ"],
-    ["pmtrpmin", "Өмнөх ёроолын үеийн хамгийн бага үнэ"],
-    ["mlpk", "Идэвхтэй MACD оргил"],
-    ["mlpkp", "Идэвхтэй оргилын үнэ"],
-    ["mltr", "Идэвхтэй MACD ёроол"],
-    ["mltrp", "Идэвхтэй ёроолын үнэ"],
-    ["mav", "MACD оргил/ёроолын дундаж"],
-    ["mul", "MACD өсөх хязгаар"],
-    ["mdl", "MACD буурах хязгаар"],
-    ["mulcl", "MACD өсөх огтлолын утга"],
-    ["mdlcl", "MACD буурах огтлолын утга"],
-    ["mlup", "MACD тэгийг дээш огтолсон үнэ"],
-    ["mldp", "MACD тэгийг доош огтолсон үнэ"],
-    ["msup", "Signal тэгийг дээш огтолсон үнэ"],
-    ["msdp", "Signal тэгийг доош огтолсон үнэ"],
-    ["ravs", "RSI-ийн дундаж үнэ"],
+  for (const field of [
+    "mpk", "mpkp", "mpkpmax", "pmpk", "pmpkp", "pmpkpmax",
+    "mtr", "mtrp", "mtrpmin", "pmtr", "pmtrp", "pmtrpmin",
+    "mlpk", "mlpkp", "mltr", "mltrp", "mav", "mul", "mdl",
+    "mulcl", "mdlcl", "mlup", "mldp", "msup", "msdp", "ravs",
   ]) {
-    addField(field, label, "number", field.startsWith("rsi.") ? "RSI" : "MACD");
+    addField(field, "number", "g1");
   }
 
-  for (const [field, label, enumValues] of [
-    ["c3u", "RSI 30-ыг дээш огтолсон эсэх", ["UP", "DOWN", "--"]],
-    ["c7u", "RSI 70-ыг дээш огтолсон эсэх", ["UP", "DOWN", "--"]],
-    ["c3d", "RSI 30-ыг доош огтолсон эсэх", ["UP", "DOWN", "--"]],
-    ["c7d", "RSI 70-ыг доош огтолсон эсэх", ["UP", "DOWN", "--"]],
-    ["rls", "RSI сүүлийн төлөв", ["30U", "30D", "70U", "70D", "None"]],
-    ["rtr", "RSI тренд", ["uptrand1", "uptrand2", "downtrand1", "downtrand2", "None"]],
-  ]) addField(field, label, "string", "RSI төлөв", enumValues);
-
-  for (const [field, label] of [
-    ["s30u0", "RSI 30 дээш · сүүлийн үнэ"],
-    ["s30u1", "RSI 30 дээш · өмнөх үнэ"],
-    ["s30d0", "RSI 30 доош · сүүлийн үнэ"],
-    ["s30d1", "RSI 30 доош · өмнөх үнэ"],
-    ["s70u0", "RSI 70 дээш · сүүлийн үнэ"],
-    ["s70u1", "RSI 70 дээш · өмнөх үнэ"],
-    ["s70d0", "RSI 70 доош · сүүлийн үнэ"],
-    ["s70d1", "RSI 70 доош · өмнөх үнэ"],
-    ["mino", "Сүүлийн 4 лааны хамгийн бага Open"],
-    ["maxo", "Сүүлийн 4 лааны хамгийн их Open"],
-    ["minc", "Сүүлийн 4 лааны хамгийн бага Close"],
-    ["maxc", "Сүүлийн 4 лааны хамгийн их Close"],
-    ["maxh", "Сүүлийн 4 лааны хамгийн их High"],
-    ["minl", "Сүүлийн 4 лааны хамгийн бага Low"],
+  for (const [field, enumValues] of [
+    ["c3u", ["UP", "DOWN", "--"]],
+    ["c7u", ["UP", "DOWN", "--"]],
+    ["c3d", ["UP", "DOWN", "--"]],
+    ["c7d", ["UP", "DOWN", "--"]],
+    ["rls", ["30U", "30D", "70U", "70D", "None"]],
+    ["rtr", ["uptrand1", "uptrand2", "downtrand1", "downtrand2", "None"]],
   ]) {
-    addField(field, label, "number", field.startsWith("rsi") ? "RSI" : "OHLC");
+    addField(field, "string", "g5", enumValues);
   }
-  addField("symbol", "Symbol", "string", "OHLC");
 
-  for (const [direction, names] of Object.entries(PERMISSION_NAMES)) {
-    names.forEach((name, index) => {
-      addField(name, `${direction} Permission ${index + 1}`, "boolean", "Permission");
+  for (const field of [
+    "s30u0", "s30u1", "s30d0", "s30d1", "s70u0", "s70u1", "s70d0", "s70d1",
+    "mino", "maxo", "minc", "maxc", "maxh", "minl",
+  ]) {
+    addField(field, "number", "g3");
+  }
+
+  for (const names of Object.values(PERMISSION_NAMES)) {
+    names.forEach((name) => {
+      addField(name, "boolean", "g6");
     });
   }
 
-  for (const [field, label] of [
-    ["o_u", "Open өссөн"],
-    ["o_d", "Open буурсан"],
-  ]) addField(field, label, "boolean", "OHLC төлөв");
+  for (const field of ["o_u", "o_d"]) addField(field, "boolean", "g7");
 
-  addField("symbol", "Symbol", "string", "Ерөнхий");
-  addField("timestamp", "Candle timestamp", "number", "Ерөнхий");
-  addField("klineCount", "Түүхэн лааны тоо", "number", "Ерөнхий");
-  addField("market", "Market", "string", "Ерөнхий");
-  addField("interval", "Timeframe", "string", "Ерөнхий");
+  addField("symbol", "string", "g8");
+  addField("timestamp", "number", "g8");
+  addField("klineCount", "number", "g8");
+  addField("market", "string", "g8");
+  addField("interval", "string", "g8");
 
   const DEFAULT_CONFIG = {
     version: 4,
