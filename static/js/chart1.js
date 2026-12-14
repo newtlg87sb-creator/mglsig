@@ -1106,7 +1106,7 @@
         timezoneInput.hidden = market !== "forex";
         if (market === "forex") {
             if (useDefault || timezoneInput.dataset.selected !== "true") {
-                timezoneInput.value = "Etc/GMT-2";
+                timezoneInput.value = "UTC";
             }
         } else {
             timezoneInput.value = "Asia/Ulaanbaatar";
