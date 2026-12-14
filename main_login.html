@@ -131,7 +131,12 @@
         const submitBtn = document.getElementById('submit-btn');
         const btnText = document.getElementById('btn-text');
         const btnSpinner = document.getElementById('btn-spinner');
-        const protectedPages = new Set(['/data.html', '/main_chart.html']);
+        const protectedPages = new Set([
+            '/data.html',
+            '/main_chart.html',
+            '/cards.html',
+            '/condition.html'
+        ]);
         const requestedPage = protectedPages.has(new URLSearchParams(window.location.search).get('next'))
             ? new URLSearchParams(window.location.search).get('next')
             : null;

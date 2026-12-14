@@ -3,7 +3,12 @@
   "regions": ["sin1"],
   "proxy": {
     "entrypoint": "proxy.js",
-    "matcher": ["/data.html", "/main_chart.html"]
+    "matcher": [
+      "/data.html",
+      "/main_chart.html",
+      "/cards.html",
+      "/condition.html"
+    ]
   },
   "functions": {
     "api/site-assistant.js": {
