@@ -1,8 +1,11 @@
 (() => {
     "use strict";
 
-    const HISTORY_LIMIT = 1000;
-    const LIVE_POLL_MS = 1000;
+    const HISTORY_LIMIT = 10_000;    const REST_POLL_MS = 1000;
+    const REST_RETRY_MS = 5000;
+    const FOREX_REST_POLL_MS = 5000;
+    const INDICATOR_RECALC_MS = 1000;
+    const REST_PAGE_LIMIT = 1000;
     const MIN_VISIBLE = 20;
     const MAX_VISIBLE = 500;
     const LEFT = 12;
@@ -18,7 +21,10 @@
     const marketInput = chartControls.market?.input || document.getElementById("market") || { value: "spot" };
     const symbolInput = chartControls.ticker?.input || document.getElementById("symbol") || { value: "BTCUSDT", focus() {} };
     const intervalInput = chartControls.interval?.input || document.getElementById("interval") || { value: "1m" };
+    const timezoneInput = document.getElementById("chart-timezone");
     const reloadButton = document.getElementById("reload");
+    const wsSourceButton = document.getElementById("source-ws");
+    const restSourceButton = document.getElementById("source-rest");
     const applyIndicatorsButton = document.getElementById("applyIndicators");
     const chartSettingsPanel = document.getElementById("chart-settings");
     const indicatorSettingsPanel = document.getElementById("indicator-settings");
@@ -64,6 +70,7 @@
         market: marketInput.value,
         symbol: symbolInput.value,
         interval: intervalInput.value,
+        timezone: timezoneInput?.value || "Asia/Ulaanbaatar",
         visible: 100,
         offset: 0,
         priceScale: 1,
@@ -73,10 +80,16 @@
         hover: null,
         drag: null,
         layout: null,
-        loading: false,
-        requestId: 0,
-        controller: null,    };
-    let selectedTradeAction = null;
+        requestId: 0,    };
+    let selectedTradeAction = null;    let socket = null;
+    let reconnectTimer = null;
+    let restTimer = null;
+    let restController = null;
+    let reconnectDelay = 1000;
+    let preferredSource = "ws";
+    let activeSource = "ws";
+    let lastIndicatorCalculation = 0;
+
     function bindPanelToggle(button, panel) {
         if (!button || !panel) return;
         button.addEventListener("click", () => {
@@ -174,15 +187,14 @@
     function formatTime(timestamp) {
         const date = new Date(timestamp);
         const options = /[dwM]$/.test(state.interval)
-            ? { timeZone: "Asia/Ulaanbaatar", month: "short", day: "2-digit" }
-            : { timeZone: "Asia/Ulaanbaatar", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false };
+            ? { timeZone: state.timezone, month: "short", day: "2-digit" }
+            : { timeZone: state.timezone, month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false };
         return new Intl.DateTimeFormat("en-GB", options).format(date);
     }
 
-
     function formatCrosshairTime(timestamp) {
         return new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Ulaanbaatar",
+            timeZone: state.timezone,
             year: "numeric",
             month: "short",
             day: "2-digit",
@@ -248,7 +260,7 @@
     }
 
     function parseCandles(rows) {
-        if (!Array.isArray(rows)) throw new Error("Биржээс буруу өгөгдөл ирлээ.");
+        if (!Array.isArray(rows)) throw new Error("Лааны жагсаалт буруу байна.");
         return rows.map(row => {
             const candle = [0, 1, 2, 3, 4, 5].map(index => Number(row[index]));
             if (candle.length !== 6 || !candle.every(Number.isFinite)) {
@@ -258,16 +270,71 @@
         });
     }
 
-    function endpoint(limit) {
-        const base = state.market === "futures"
+    function setActiveSource(source) {
+        activeSource = source;
+        wsSourceButton?.setAttribute("aria-pressed", String(source === "ws"));
+        restSourceButton?.setAttribute("aria-pressed", String(source === "rest"));
+    }
+
+    function endpoint(market, symbol, interval, limit, endTime) {
+        if (market === "forex") {
+            const params = new URLSearchParams({ market, symbol, interval });
+            return `/api/candles?${params}`;
+        }
+        const base = market === "futures"
             ? "https://fapi.binance.com/fapi/v1/klines"
             : "https://api.binance.com/api/v3/klines";
         const params = new URLSearchParams({
-            symbol: state.symbol,
-            interval: state.interval,
+            symbol,
+            interval,
             limit: String(limit)
         });
+        if (endTime !== null && endTime !== undefined) {
+            params.set("endTime", String(endTime));
+        }
         return `${base}?${params}`;
+    }
+
+    async function fetchRestCandles(market, symbol, interval, limit, endTime, signal) {
+        const response = await fetch(
+            endpoint(market, symbol, interval, limit, endTime),
+            { cache: "no-store", signal }
+        );
+        const payload = await response.json();
+        if (!response.ok) {
+            throw new Error(payload?.error || payload?.msg ||
+                `Өгөгдлийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
+        }
+        return parseCandles(market === "forex" ? payload?.candles : payload);
+    }
+
+    async function fetchRestHistory(market, symbol, interval, signal) {
+        if (market === "forex") {
+            const candles = await fetchRestCandles(market, symbol, interval, null, null, signal);
+            return candles.slice(-HISTORY_LIMIT);
+        }
+
+        const pages = [];
+        let endTime = null;
+        let fetched = 0;
+
+        while (fetched < HISTORY_LIMIT) {
+            const limit = Math.min(REST_PAGE_LIMIT, HISTORY_LIMIT - fetched);
+            const rows = await fetchRestCandles(market, symbol, interval, limit, endTime, signal);
+            if (!rows.length) break;
+
+            pages.push(rows);
+            fetched += rows.length;
+            const oldestTime = rows[0][0];
+            if (rows.length < limit || oldestTime <= 0) break;
+            endTime = oldestTime - 1;
+        }
+
+        const byTime = new Map();
+        pages.flat().forEach(candle => byTime.set(candle[0], candle));
+        return Array.from(byTime.values())
+            .sort((left, right) => left[0] - right[0])
+            .slice(-HISTORY_LIMIT);
     }
 
     function calculateIndicators() {
@@ -310,9 +377,280 @@
         }
     }
 
-    async function loadHistory(resetView = true) {
+    function stopRestPolling() {
+        if (restTimer !== null) {
+            window.clearTimeout(restTimer);
+            restTimer = null;
+        }
+        if (restController) {
+            const controller = restController;
+            restController = null;
+            controller.abort();
+        }
+    }
+
+    function applyLiveCandles(updates) {
+        let last = state.candles[state.candles.length - 1];
+        let added = 0;
+        let changed = false;
+
+        for (const candle of updates) {
+            if (!last || candle[0] > last[0]) {
+                state.candles.push(candle);
+                last = candle;
+                added += 1;
+                changed = true;
+            } else if (candle[0] === last[0] &&
+                candle.some((value, index) => value !== last[index])) {
+                state.candles[state.candles.length - 1] = candle;
+                last = candle;
+                changed = true;
+            }
+        }
+
+        if (!changed) return false;
+        if (state.candles.length > HISTORY_LIMIT) {
+            state.candles = state.candles.slice(-HISTORY_LIMIT);
+        }
+        if (state.offset > 0 && added) {
+            state.offset = Math.min(
+                state.offset + added,
+                Math.max(0, state.candles.length - state.visible)
+            );
+        }
+
+        const now = Date.now();
+        if (added || now - lastIndicatorCalculation >= INDICATOR_RECALC_MS) {
+            calculateIndicators();
+            lastIndicatorCalculation = now;
+        }
+        if (state.offset === 0) {
+            updateOhlc(state.candles[state.candles.length - 1]);
+            setStatus(
+                `${state.symbol} · ${state.market} · ${state.interval} · ${activeSource.toUpperCase()} live`,
+                "live"
+            );
+        }
+        draw();
+        return true;
+    }
+
+    async function pollRestLatest(requestId) {
+        if (requestId !== state.requestId || !state.candles.length || restController) return false;
+        const controller = new AbortController();
+        restController = controller;
+
+        try {
+            const candles = await fetchRestCandles(
+                state.market, state.symbol, state.interval, 2, null, controller.signal
+            );
+            if (requestId !== state.requestId || restController !== controller) return;
+            const changed = applyLiveCandles(
+                state.market === "forex" ? candles.slice(-2) : candles
+            );
+            if (!changed && activeSource === "rest") {
+                setStatus(
+                    `${state.symbol} · ${state.market} · ${state.interval} · REST live`,
+                    "live"
+                );
+            }
+            return true;
+        } catch (error) {
+            if (error.name !== "AbortError" && requestId === state.requestId) {
+                setStatus(`REST шинэчлэлтэд алдаа гарлаа: ${error.message}`, "error");
+            }
+            return false;
+        } finally {
+            if (restController === controller) restController = null;
+        }
+    }
+
+    function restPollInterval() {
+        return state.market === "forex" ? FOREX_REST_POLL_MS : REST_POLL_MS;
+    }
+
+    function scheduleRestPoll(requestId, delay) {
+        if (restTimer !== null) window.clearTimeout(restTimer);
+        restTimer = window.setTimeout(async () => {
+            restTimer = null;
+            if (requestId !== state.requestId || activeSource !== "rest") return;
+            if (state.candles.length) {
+                await pollRestLatest(requestId);
+                if (requestId === state.requestId && activeSource === "rest") {
+                    scheduleRestPoll(requestId, restPollInterval());
+                }
+            } else {
+                await startRestFeed(requestId, "REST түүхийг дахин ачаалж байна...");
+            }
+        }, delay);
+    }
+
+    async function startRestFeed(requestId, reason = "REST өгөгдөл ачаалж байна...") {
+        if (requestId !== state.requestId || restController) return;
+        setActiveSource("rest");
+        setStatus(reason, "connecting");
+        let restReady = false;
+
+        try {
+            if (!state.candles.length) {
+                const controller = new AbortController();
+                restController = controller;
+                const candles = await fetchRestHistory(
+                    state.market, state.symbol, state.interval, controller.signal
+                );
+                if (requestId !== state.requestId || restController !== controller) return;
+                if (!candles.length) throw new Error("Энэ хослолд лааны өгөгдөл олдсонгүй.");
+                state.candles = candles;
+                state.offset = Math.min(state.offset, Math.max(0, candles.length - state.visible));
+                calculateIndicators();
+                lastIndicatorCalculation = Date.now();
+                updateOhlc(candles[candles.length - 1]);
+                draw();
+                restReady = true;
+            } else {
+                restReady = await pollRestLatest(requestId);
+            }
+        } catch (error) {
+            if (error.name !== "AbortError" && requestId === state.requestId) {
+                setStatus(`REST өгөгдөл ачаалж чадсангүй: ${error.message}`, "error");
+            }
+        } finally {
+            if (requestId === state.requestId && restController) {
+                restController = null;
+            }
+        }
+
+        if (requestId !== state.requestId ||
+            activeSource !== "rest") return;
+        if (reloadButton) reloadButton.disabled = false;
+        if (state.candles.length && restReady) {
+            setStatus(
+                `${state.symbol} · ${state.market} · ${state.interval} · REST live`,
+                "live"
+            );
+        }
+        scheduleRestPoll(requestId, state.candles.length ? restPollInterval() : REST_RETRY_MS);
+    }
+
+    function scheduleWebSocketReconnect(requestId) {
+        if (requestId !== state.requestId || preferredSource !== "ws") return;
+        const delay = reconnectDelay;
+        reconnectDelay = Math.min(reconnectDelay * 2, 30000);
+        reconnectTimer = window.setTimeout(() => {
+            reconnectTimer = null;
+            openWebSocket(requestId);
+        }, delay);
+    }
+
+    function openWebSocket(requestId) {
+        if (requestId !== state.requestId || preferredSource !== "ws") return;
+        const params = new URLSearchParams({
+            market: state.market,
+            symbol: state.symbol,
+            interval: state.interval,
+            include_candles: "1"
+        });
+        const url = `wss://ws.mglsignal.com/ws/indicators?${params}`;
+        let currentSocket;
+        try {
+            currentSocket = new WebSocket(url);
+        } catch (error) {
+            setStatus(`WebSocket үүсгэж чадсангүй: ${error.message}`, "error");
+            startRestFeed(requestId, "WebSocket алдаа — REST fallback ажиллаж байна...");
+            scheduleWebSocketReconnect(requestId);
+            return;
+        }
+
+        socket = currentSocket;
+        let receivedSnapshot = false;
+        const snapshotTimeout = window.setTimeout(() => {
+            if (!receivedSnapshot && socket === currentSocket) {
+                currentSocket.close(4000, "Snapshot timeout");
+            }
+        }, 20000);
+
+        currentSocket.addEventListener("open", () => {
+            if (requestId !== state.requestId || socket !== currentSocket) return;
+            if (activeSource !== "rest") {
+                setStatus("WebSocket холбогдлоо — 10,000 лааны snapshot хүлээж байна...");
+            }
+        });
+
+        currentSocket.addEventListener("message", event => {
+            if (requestId !== state.requestId || socket !== currentSocket) return;
+            let payload;
+            try {
+                payload = JSON.parse(event.data);
+            } catch (error) {
+                console.error("Could not parse chart WebSocket message:", error);
+                return;
+            }
+
+            if (payload?.type === "error") {
+                setStatus(`WebSocket feed алдаа: ${payload.error}`, "error");
+                return;
+            }
+
+            if (payload?.type === "snapshot") {
+                try {
+                    const candles = parseCandles(payload.candles);
+                    if (candles.length < 20 || candles.length !== Number(payload.count)) {
+                        throw new Error(`Бүтэн лааны түүх ирсэнгүй (${candles.length}/${payload.count}).`);
+                    }
+                    receivedSnapshot = true;
+                    window.clearTimeout(snapshotTimeout);
+                    stopRestPolling();
+                    state.candles = candles.slice(-HISTORY_LIMIT);
+                    state.offset = Math.min(
+                        state.offset, Math.max(0, state.candles.length - state.visible)
+                    );
+                    calculateIndicators();
+                    lastIndicatorCalculation = Date.now();
+                    updateOhlc(state.candles[state.candles.length - 1]);
+                    reconnectDelay = 1000;
+                    setActiveSource("ws");
+                    if (reloadButton) reloadButton.disabled = false;
+                    setStatus(
+                        `${state.symbol} · ${state.market} · ${state.interval} · ` +
+                        `${state.candles.length.toLocaleString()} лаа · WS live`,
+                        "live"
+                    );
+                    draw();
+                } catch (error) {
+                    setStatus(`WebSocket snapshot алдаатай: ${error.message}`, "error");
+                    currentSocket.close(4000, "Invalid snapshot");
+                }
+                return;
+            }
+
+            if (payload?.type === "candle" && Array.isArray(payload.candle)) {
+                try {
+                    applyLiveCandles(parseCandles([payload.candle]));
+                } catch (error) {
+                    console.error("Could not apply chart candle:", error);
+                }
+            }
+        });
+
+        currentSocket.addEventListener("close", event => {
+            window.clearTimeout(snapshotTimeout);
+            if (requestId !== state.requestId || socket !== currentSocket) return;
+            socket = null;
+            if (preferredSource !== "ws") return;
+            if (reloadButton) reloadButton.disabled = false;
+            startRestFeed(requestId, "WebSocket тасарлаа — REST fallback ажиллаж байна...");
+            scheduleWebSocketReconnect(requestId);
+        });
+
+        currentSocket.addEventListener("error", event => {
+            if (requestId !== state.requestId || socket !== currentSocket) return;
+            console.error("Chart WebSocket error:", event);
+        });
+    }
+
+    function loadHistory(resetView = true) {
         const symbol = symbolInput.value.trim().toUpperCase();
-        if (!/^[A-Z0-9]{2,20}$/.test(symbol)) {
+        if (!/^[A-Z0-9._-]{2,30}$/.test(symbol)) {
             setStatus("Арилжааны хослолын нэр буруу байна.", "error");
             symbolInput?.focus?.();
             return;
@@ -340,89 +678,23 @@
         }
 
         const requestId = ++state.requestId;
-        state.controller?.abort();
-        const controller = new AbortController();
-        state.controller = controller;
-        state.loading = true;
-        if (reloadButton) reloadButton.disabled = true;
-        setStatus(`${state.symbol} · ${state.market} · ${state.interval} ачаалж байна...`);
-
-        try {
-            const response = await fetch(endpoint(HISTORY_LIMIT), {
-                cache: "no-store",
-                signal: controller.signal
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
-            }
-
-            const candles = parseCandles(payload);
-            if (!candles.length) throw new Error("Энэ хослолд лааны өгөгдөл олдсонгүй.");
-            if (requestId !== state.requestId) return;
-
-            state.candles = candles.slice(-HISTORY_LIMIT);
-            state.offset = Math.min(state.offset, Math.max(0, state.candles.length - state.visible));
-            calculateIndicators();
-            updateOhlc(state.candles[state.candles.length - 1]);
-            setStatus(`${state.symbol} · ${state.market} · ${state.interval} · ${state.candles.length} лаа`, "live");
-            draw();
-        } catch (error) {
-            if (error.name === "AbortError" || requestId !== state.requestId) return;
-            setStatus(`График ачаалж чадсангүй: ${error.message}`, "error");
-            draw();
-        } finally {
-            if (requestId === state.requestId) {
-                state.loading = false;
-                state.controller = null;
-                if (reloadButton) reloadButton.disabled = false;
-            }
+        if (reconnectTimer !== null) {
+            window.clearTimeout(reconnectTimer);
+            reconnectTimer = null;
         }
-    }
-
-    async function pollLatest() {
-        if (state.loading || document.hidden || !state.candles.length) return;
-        const requestId = state.requestId;
-        const controller = new AbortController();
-        state.controller = controller;
-        state.loading = true;
-
-        try {
-            const response = await fetch(endpoint(2), {
-                cache: "no-store",
-                signal: controller.signal
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `HTTP ${response.status}`);
-            }
-            const updates = parseCandles(payload);
-            if (requestId !== state.requestId || !updates.length) return;
-
-            const lastTime = state.candles[state.candles.length - 1][0];
-            const added = updates.filter(candle => candle[0] > lastTime).length;
-            const merged = new Map(state.candles.map(candle => [candle[0], candle]));
-            updates.forEach(candle => merged.set(candle[0], candle));
-            state.candles = Array.from(merged.values()).sort((a, b) => a[0] - b[0]).slice(-HISTORY_LIMIT);
-            calculateIndicators();
-            if (state.offset > 0 && added) {
-                state.offset = Math.min(state.offset + added, Math.max(0, state.candles.length - state.visible));
-            }
-
-            if (state.offset === 0) {
-                updateOhlc(state.candles[state.candles.length - 1]);
-                setStatus(`${state.symbol} · ${state.market} · ${state.interval} · шинэчлэгдсэн ${new Date().toLocaleTimeString("mn-MN")}`, "live");
-            }
-            draw();
-        } catch (error) {
-            if (error.name !== "AbortError" && requestId === state.requestId) {
-                setStatus(`Шинэчлэхэд алдаа гарлаа: ${error.message}`, "error");
-            }
-        } finally {
-            if (requestId === state.requestId) {
-                state.loading = false;
-                state.controller = null;
-            }
+        stopRestPolling();
+        const previousSocket = socket;
+        socket = null;
+        if (previousSocket && previousSocket.readyState < WebSocket.CLOSING) {
+            previousSocket.close(1000, "Chart settings changed");
+        }
+        if (reloadButton) reloadButton.disabled = true;
+        if (preferredSource === "rest") {
+            startRestFeed(requestId);
+        } else {
+            setActiveSource("ws");
+            setStatus(`${state.symbol} · ${state.market} · ${state.interval} · WS ачаалж байна...`);
+            openWebSocket(requestId);
         }
     }
 
@@ -829,12 +1101,51 @@
         setStatus(`${state.symbol} · ${state.market} · ${state.interval} · indicator шинэчлэгдлээ`, "live");
     });
 
+    function syncTimezoneForMarket(market, useDefault = false) {
+        if (!timezoneInput) return;
+        timezoneInput.hidden = market !== "forex";
+        if (market === "forex") {
+            if (useDefault || timezoneInput.dataset.selected !== "true") {
+                timezoneInput.value = "UTC";
+            }
+        } else {
+            timezoneInput.value = "Asia/Ulaanbaatar";
+        }
+        state.timezone = timezoneInput.value;
+    }
+
+    timezoneInput?.addEventListener("change", () => {
+        timezoneInput.dataset.selected = "true";
+        state.timezone = timezoneInput.value;
+        draw();
+    });
+
     window.addEventListener("chart:market-change", () => {
+        syncTimezoneForMarket(marketInput.value);
         loadHistory();
     });
     window.addEventListener("chart:interval-change", () => loadHistory());
     window.addEventListener("chart:ticker-change", () => loadHistory());
     reloadButton?.addEventListener("click", () => loadHistory(false));
+    wsSourceButton?.addEventListener("click", () => {
+        preferredSource = "ws";
+        reconnectDelay = 1000;
+        loadHistory(false);
+    });
+    restSourceButton?.addEventListener("click", () => {
+        preferredSource = "rest";
+        loadHistory(false);
+    });
+    window.addEventListener("beforeunload", () => {
+        state.requestId += 1;
+        if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+        stopRestPolling();
+        const currentSocket = socket;
+        socket = null;
+        if (currentSocket && currentSocket.readyState < WebSocket.CLOSING) {
+            currentSocket.close(1000, "Page unloaded");
+        }
+    });
 
     if ("ResizeObserver" in window) {
         new ResizeObserver(draw).observe(canvas.parentElement);
@@ -843,8 +1154,8 @@
     }
 
     chartControls.ticker?.load?.(marketInput.value);
+    syncTimezoneForMarket(marketInput.value, true);
     loadHistory();
-    window.setInterval(pollLatest, LIVE_POLL_MS);
     updateCountdown();
     window.setInterval(updateCountdown, 1000);
 })();
