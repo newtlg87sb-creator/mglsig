@@ -21,6 +21,7 @@
     const marketInput = chartControls.market?.input || document.getElementById("market") || { value: "spot" };
     const symbolInput = chartControls.ticker?.input || document.getElementById("symbol") || { value: "BTCUSDT", focus() {} };
     const intervalInput = chartControls.interval?.input || document.getElementById("interval") || { value: "1m" };
+    const timezoneInput = document.getElementById("chart-timezone");
     const reloadButton = document.getElementById("reload");
     const wsSourceButton = document.getElementById("source-ws");
     const restSourceButton = document.getElementById("source-rest");
@@ -69,6 +70,7 @@
         market: marketInput.value,
         symbol: symbolInput.value,
         interval: intervalInput.value,
+        timezone: timezoneInput?.value || "Asia/Ulaanbaatar",
         visible: 100,
         offset: 0,
         priceScale: 1,
@@ -185,15 +187,14 @@
     function formatTime(timestamp) {
         const date = new Date(timestamp);
         const options = /[dwM]$/.test(state.interval)
-            ? { timeZone: "Asia/Ulaanbaatar", month: "short", day: "2-digit" }
-            : { timeZone: "Asia/Ulaanbaatar", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false };
+            ? { timeZone: state.timezone, month: "short", day: "2-digit" }
+            : { timeZone: state.timezone, month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false };
         return new Intl.DateTimeFormat("en-GB", options).format(date);
     }
 
-
     function formatCrosshairTime(timestamp) {
         return new Intl.DateTimeFormat("en-GB", {
-            timeZone: "Asia/Ulaanbaatar",
+            timeZone: state.timezone,
             year: "numeric",
             month: "short",
             day: "2-digit",
@@ -1100,7 +1101,22 @@
         setStatus(`${state.symbol} · ${state.market} · ${state.interval} · indicator шинэчлэгдлээ`, "live");
     });
 
+    function syncTimezoneForMarket(market, useDefault = false) {
+        if (!timezoneInput) return;
+        timezoneInput.hidden = market !== "futures";
+        if (useDefault || timezoneInput.dataset.selected !== "true") {
+            timezoneInput.value = market === "futures" ? "Etc/GMT-2" : "Asia/Ulaanbaatar";
+        }
+        state.timezone = timezoneInput.value;
+    }
+
+    timezoneInput?.addEventListener("change", () => {
+        state.timezone = timezoneInput.value;
+        draw();
+    });
+
     window.addEventListener("chart:market-change", () => {
+        syncTimezoneForMarket(marketInput.value);
         loadHistory();
     });
     window.addEventListener("chart:interval-change", () => loadHistory());
@@ -1133,6 +1149,7 @@
     }
 
     chartControls.ticker?.load?.(marketInput.value);
+    syncTimezoneForMarket(marketInput.value, true);
     loadHistory();
     updateCountdown();
     window.setInterval(updateCountdown, 1000);

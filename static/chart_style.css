@@ -165,6 +165,10 @@ body {
     width: 52px;
 }
 
+#chart-timezone {
+    width: 112px;
+}
+
 .chart-app button {
     min-width: 24px;
     padding: 0 5px;
