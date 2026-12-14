@@ -1426,24 +1426,35 @@
         }
       });
 
-      window.addEventListener("storage", (event) => {
-        if (event.key !== conditionEngine?.storageKey) return;
+      function refreshSignalConfig() {
+        if (!conditionEngine) return;
         try {
-          loadSignalConfig();
+          const nextConfig = conditionEngine.loadConfig(localStorage);
+          if (JSON.stringify(nextConfig) === JSON.stringify(state.conditionConfig)) return;
+          state.conditionConfig = nextConfig;
           state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
           state.previousOpenMatch = { LONG: false, SHORT: false };
-        if (state.latestIndicators) {
-          reconcileServerSnapshot(
-            state.latestIndicators,
-            state.candle,
-            true,
-          );
-        }
+          if (state.latestIndicators) {
+            reconcileServerSnapshot(
+              state.latestIndicators,
+              state.candle,
+              true,
+            );
+          }
         } catch (error) {
           state.conditionConfig = null;
           console.error("Could not reload signal conditions:", error);
         }
         render();
+      }
+
+      window.addEventListener("storage", (event) => {
+        if (event.key !== conditionEngine?.storageKey) return;
+        refreshSignalConfig();
+      });
+      window.addEventListener("focus", refreshSignalConfig);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshSignalConfig();
       });
 
       window.cardUi = {

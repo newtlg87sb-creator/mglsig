@@ -358,7 +358,7 @@ async function checkUserLogin() {
                 if (path.includes('main_login.html') || path.includes('main_register.html')) {
                     const nextPage = new URLSearchParams(window.location.search).get('next');
                     const isProtectedRedirect = path.includes('main_login.html') &&
-                        ['/data.html', '/main_chart.html'].includes(nextPage);
+                        ['/data.html', '/main_chart.html', '/cards.html', '/condition.html'].includes(nextPage);
                     if (!isProtectedRedirect) {
                         window.location.href = 'index.html';
                         return;
