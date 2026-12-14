@@ -1103,14 +1103,19 @@
 
     function syncTimezoneForMarket(market, useDefault = false) {
         if (!timezoneInput) return;
-        timezoneInput.hidden = market !== "futures";
-        if (useDefault || timezoneInput.dataset.selected !== "true") {
-            timezoneInput.value = market === "futures" ? "Etc/GMT-2" : "Asia/Ulaanbaatar";
+        timezoneInput.hidden = market !== "forex";
+        if (market === "forex") {
+            if (useDefault || timezoneInput.dataset.selected !== "true") {
+                timezoneInput.value = "Etc/GMT-2";
+            }
+        } else {
+            timezoneInput.value = "Asia/Ulaanbaatar";
         }
         state.timezone = timezoneInput.value;
     }
 
     timezoneInput?.addEventListener("change", () => {
+        timezoneInput.dataset.selected = "true";
         state.timezone = timezoneInput.value;
         draw();
     });
