@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#05070a">
+    <title>Binance Listing & Delisting | MGL Signal</title>
+    <meta name="description" content="Binance-ийн Spot, Futures, Margin listing болон delisting зарлалуудын ойрын хуваарь.">
+    <link rel="canonical" href="https://mglsignal.com/maintool_binlist.html">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { theme: { extend: {
+            colors: { brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' } },
+            fontFamily: { inter: ['Inter', 'sans-serif'] }
+        } } };
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/main_style.css">
+</head>
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+    <script src="/static/js/header.js"></script>
+
+    <main class="flex-grow pt-24 pb-12 px-4 sm:px-6">
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-5xl font-black uppercase tracking-tight">
+                    Binance <span class="text-brand-gold italic">Listing Schedule</span>
+                </h1>
+                <p class="text-gray-400 mt-4 max-w-3xl mx-auto">
+                    Албан ёсны Binance Announcement мэдээллийг Spot, Futures болон хасалт/хасалтын ангилалд нэгтгэн харуулна.
+                </p>
+                <div class="w-20 h-1 bg-brand-gold mx-auto mt-6"></div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+                <button data-filter="all" class="filter-btn border border-brand-gold bg-brand-gold/10 text-brand-gold rounded-xl py-3 text-xs font-black uppercase">Бүгд</button>
+                <button data-filter="spot_listing" class="filter-btn border border-brand-border rounded-xl py-3 text-xs font-black uppercase">Spot</button>
+                <button data-filter="futures_listing" class="filter-btn border border-brand-border rounded-xl py-3 text-xs font-black uppercase">Futures</button>
+                <button data-filter="delisting" class="filter-btn border border-brand-border rounded-xl py-3 text-xs font-black uppercase">Delisting</button>
+            </div>
+
+            <div class="bg-brand-dark-blue border border-brand-border rounded-2xl p-4 sm:p-6 shadow-2xl">
+                <div class="flex flex-col sm:flex-row justify-between gap-3 mb-5">
+                    <div class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">
+                        <i class="fas fa-rss mr-2 text-brand-gold"></i>Official Binance CMS
+                    </div>
+                    <div id="updated-at" class="text-[10px] text-gray-500 font-mono"></div>
+                </div>
+
+                <div id="status" class="text-center py-16 text-gray-400">
+                    <i class="fas fa-circle-notch fa-spin text-brand-gold mb-3"></i>
+                    <div class="text-xs font-bold uppercase">Мэдээлэл ачаалж байна...</div>
+                </div>
+                <div id="events" class="grid gap-3"></div>
+            </div>
+
+            <div class="mt-5 text-xs leading-relaxed text-gray-500 border border-brand-border/60 rounded-xl p-4">
+                <i class="fas fa-circle-info text-brand-gold mr-2"></i>
+                Энэ хуудас анхдагчаар Binance-ийн албан CMS зарлал татдаг. Урьдчилсан цаг зарлалд тодорхой бичигдээгүй бол хуваарийн цагаар харуулахгүй, албан зарлалын огноог харуулна.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let allEvents = [];
+        let activeFilter = 'all';
+
+        const typeConfig = {
+            spot_listing: { label: 'SPOT LISTING', color: 'text-emerald-400', icon: 'fa-arrow-trend-up' },
+            futures_listing: { label: 'FUTURES LISTING', color: 'text-sky-400', icon: 'fa-chart-line' },
+            delisting: { label: 'DELISTING', color: 'text-red-400', icon: 'fa-arrow-trend-down' }
+        };
+
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value || '';
+            return div.innerHTML;
+        }
+
+        function formatTime(iso) {
+            if (!iso) return 'Цаг албан зарлалд бүрэн заагдаагүй';
+            const date = new Date(iso);
+            return new Intl.DateTimeFormat('mn-MN', {
+                timeZone: 'Asia/Ulaanbaatar',
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit'
+            }).format(date) + ' (UTC+8)';
+        }
+
+        function countdown(iso) {
+            if (!iso) return '';
+            const diff = Date.parse(iso) - Date.now();
+            if (diff <= 0) return 'Арилжаа эхэлсэн / дууссан';
+            const totalMinutes = Math.floor(diff / 60000);
+            const days = Math.floor(totalMinutes / 1440);
+            const hours = Math.floor((totalMinutes % 1440) / 60);
+            const minutes = totalMinutes % 60;
+            return `Үлдсэн: ${days ? days + ' өдөр ' : ''}${hours} цаг ${minutes} мин`;
+        }
+
+        function card(event) {
+            const config = typeConfig[event.type] || typeConfig.spot_listing;
+            const pairs = event.pairs && event.pairs.length
+                ? event.pairs.map(pair => `<span class="px-2 py-1 rounded-md bg-black/30 border border-brand-border text-[10px] font-bold">${escapeHtml(pair)}</span>`).join('')
+                : '<span class="text-xs text-gray-500">Токен — албан зарлалд</span>';
+
+            return `
+                <article class="border border-brand-border rounded-xl p-4 sm:p-5 bg-black/20 hover:border-brand-gold/50 transition-colors">
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fas ${config.icon} ${config.color}"></i>
+                                <span class="text-[10px] font-black ${config.color}">${config.label}</span>
+                                ${event.market ? `<span class="text-[9px] px-2 py-0.5 rounded-full border border-brand-border text-gray-400">${escapeHtml(event.market)}</span>` : ''}
+                            </div>
+                            <a href="${escapeHtml(event.url)}" target="_blank" rel="noopener noreferrer"
+                               class="block text-sm sm:text-base font-bold leading-snug hover:text-brand-gold transition-colors">
+                                ${escapeHtml(event.title)}
+                            </a>
+                            <div class="flex flex-wrap gap-1.5 mt-3">${pairs}</div>
+                        </div>
+                        <div class="lg:text-right lg:min-w-[240px]">
+                            <div class="text-xs text-brand-gold font-mono">${escapeHtml(formatTime(event.scheduledAt))}</div>
+                            ${event.scheduledAt ? `<div class="countdown text-[11px] text-gray-400 mt-2" data-time="${event.scheduledAt}">${escapeHtml(countdown(event.scheduledAt))}</div>` : ''}
+                            ${event.publishedAt ? `<div class="text-[9px] text-gray-600 mt-2">Зарласан: ${escapeHtml(formatTime(event.publishedAt))}</div>` : ''}
+                        </div>
+                    </div>
+                </article>`;
+        }
+
+        function render() {
+            const container = document.getElementById('events');
+            const status = document.getElementById('status');
+            const filtered = activeFilter === 'all'
+                ? allEvents
+                : allEvents.filter(event => event.type === activeFilter);
+
+            status.hidden = true;
+            container.innerHTML = filtered.length
+                ? filtered.map(card).join('')
+                : '<div class="text-center py-12 text-gray-500 text-sm">Энэ ангилалд ойрын албан зарлал олдсонгүй.</div>';
+        }
+
+        async function loadEvents() {
+            const status = document.getElementById('status');
+            try {
+                const response = await fetch('/api/binance-events', { cache: 'no-store' });
+                if (!response.ok) throw new Error('API error');
+                const data = await response.json();
+                allEvents = Array.isArray(data.events) ? data.events : [];
+                document.getElementById('updated-at').textContent =
+                    `Шинэчлэгдсэн: ${new Intl.DateTimeFormat('mn-MN', { timeZone: 'Asia/Ulaanbaatar', hour: '2-digit', minute: '2-digit' }).format(new Date(data.updatedAt))} (UTC+8)`;
+                render();
+            } catch (error) {
+                status.innerHTML = '<div class="text-red-400 text-xs font-bold">Мэдээлэл татаж чадсангүй. Дахин оролдоно уу.</div>';
+            }
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                activeFilter = button.dataset.filter;
+                document.querySelectorAll('.filter-btn').forEach(item => {
+                    item.classList.remove('border-brand-gold', 'bg-brand-gold/10', 'text-brand-gold');
+                    item.classList.add('border-brand-border');
+                });
+                button.classList.remove('border-brand-border');
+                button.classList.add('border-brand-gold', 'bg-brand-gold/10', 'text-brand-gold');
+                render();
+            });
+        });
+
+        setInterval(() => {
+            document.querySelectorAll('.countdown[data-time]').forEach(el => {
+                el.textContent = countdown(el.dataset.time);
+            });
+        }, 1000);
+
+        loadEvents();
+    </script>
+</body>
+</html>

@@ -14,6 +14,7 @@ const MAX_RATE_LIMIT_ENTRIES = 5000;
 const PROVIDER_TIMEOUT_MS = 8000;
 const rateLimitBuckets = new Map();
 let nextRateLimitCleanup = 0;
+export const DEVELOPER_MESSENGER_URL = 'https://www.facebook.com/i.bat.ireed.j';
 
 const systemInstruction = `
 You are the official MGL Signal AI assistant. Help visitors understand MGL Signal's public website and find the right page.
@@ -126,28 +127,17 @@ function getProviderAnswer(providerName, result) {
   return typeof content === 'string' ? content.trim() : '';
 }
 
-export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'method_not_allowed' });
-  }
+export async function getAssistantAnswer(messages, { channel = 'web' } = {}) {
+  const activeSystemInstruction = channel === 'messenger'
+    ? `${systemInstruction}
 
-  const contentLength = Number(req.headers?.['content-length']);
-  if (Number.isFinite(contentLength) && contentLength > 12000) {
-    return sendJson(res, 413, { error: 'request_too_large' });
-  }
-
-  const messages = getMessages(req.body);
-  if (!messages) return sendJson(res, 400, { error: 'invalid_messages' });
-
-  if (isRateLimited(getClientKey(req))) {
-    res.setHeader('Retry-After', '60');
-    return sendJson(res, 429, { error: 'rate_limited' });
-  }
-
+MESSENGER CONVERSATION
+- In the first reply, briefly identify yourself as MGL Signal's automated AI assistant, offer the developer's Facebook link as an optional way to reach a person, then answer the user's question: [Contact the developer on Facebook](${DEVELOPER_MESSENGER_URL}).
+- On later replies, repeat that link only if the user asks for a person or developer.
+- Do not imply you have transferred the conversation to a person; this is a contact link only.`
+    : systemInstruction;
   const openAiMessages = [
-    { role: 'system', content: systemInstruction },
+    { role: 'system', content: activeSystemInstruction },
     ...messages.map(({ role, text }) => ({
       role: role === 'model' ? 'assistant' : 'user',
       content: text
@@ -163,7 +153,7 @@ export default async function handler(req, res) {
         'x-goog-api-key': apiKey
       }),
       body: () => ({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
+        systemInstruction: { parts: [{ text: activeSystemInstruction }] },
         contents: messages.map(({ role, text }) => ({
           role,
           parts: [{ text }]
@@ -210,7 +200,7 @@ export default async function handler(req, res) {
 
   if (providers.length === 0) {
     console.error('No AI provider API keys are configured');
-    return sendJson(res, 503, { error: 'not_configured' });
+    return null;
   }
 
   for (const provider of providers) {
@@ -220,7 +210,7 @@ export default async function handler(req, res) {
         method: 'POST',
         headers: provider.headers(provider.apiKey),
         body: JSON.stringify(provider.body()),
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS)
+        signal: AbortSignal.timeout(channel === 'messenger' ? 5000 : PROVIDER_TIMEOUT_MS)
       });
     } catch (error) {
       console.error(`${provider.name} request failed:`, error);
@@ -246,9 +236,36 @@ export default async function handler(req, res) {
       continue;
     }
 
-    return sendJson(res, 200, { answer });
+    return answer;
   }
 
   console.error('All configured AI providers failed');
-  return sendJson(res, 503, { error: 'assistant_unavailable' });
+  return null;
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'method_not_allowed' });
+  }
+
+  const contentLength = Number(req.headers?.['content-length']);
+  if (Number.isFinite(contentLength) && contentLength > 12000) {
+    return sendJson(res, 413, { error: 'request_too_large' });
+  }
+
+  const messages = getMessages(req.body);
+  if (!messages) return sendJson(res, 400, { error: 'invalid_messages' });
+
+  if (isRateLimited(getClientKey(req))) {
+    res.setHeader('Retry-After', '60');
+    return sendJson(res, 429, { error: 'rate_limited' });
+  }
+
+  const answer = await getAssistantAnswer(messages);
+  if (!answer) {
+    return sendJson(res, 503, { error: 'assistant_unavailable' });
+  }
+  return sendJson(res, 200, { answer });
 }
