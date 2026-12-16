@@ -3,7 +3,7 @@ const footerTranslations = {
     mn: {
         "assistant-title": "AI зөвлөх",
         "assistant-greeting": "Сайн байна уу! MGL Signal-ийн үйлчилгээ, хэрэгслүүдийн талаар асуугаарай.",
-        "assistant-disclaimer": "AI-ийн хариулт алдаатай байж болно. Арилжааны зөвлөгөө биш. Нууц мэдээлэл бүү оруул.",
+        "assistant-disclaimer": "AI-ийн хариулт алдаатай байж болно. Арилжааны зөвлөгөө биш. Нууц мэдээлэл бүү оруул. Хөгжүүлэгчтэй шууд холбогдох: <a href=\"https://m.me/mglsignal\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-brand-gold hover:underline\">Messenger</a>",
         "assistant-question-about": "MGL Signal гэж юу вэ?",
         "assistant-question-services": "Ямар үйлчилгээ, хэрэгслүүд байдаг вэ?",
         "assistant-question-plans": "Багц болон үнийн мэдээллийг хаанаас харах вэ?",
@@ -27,7 +27,7 @@ const footerTranslations = {
     en: {
         "assistant-title": "AI Assistant",
         "assistant-greeting": "Hi! Ask me about MGL Signal's services and tools.",
-        "assistant-disclaimer": "AI can make mistakes. This is not trading advice. Do not share sensitive information.",
+        "assistant-disclaimer": "AI can make mistakes. This is not trading advice. Do not share sensitive information. Contact the developer directly: <a href=\"https://m.me/mglsignal\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-brand-gold hover:underline\">Messenger</a>",
         "assistant-question-about": "What is MGL Signal?",
         "assistant-question-services": "What services and tools are available?",
         "assistant-question-plans": "Where can I see plans and pricing?",
