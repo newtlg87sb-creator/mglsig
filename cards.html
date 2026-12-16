@@ -454,6 +454,8 @@
       <h1 class="brand">MGL SIGNAL<small>Live signal cards</small></h1>
       <div class="actions">
         <a class="control-button" href="/condition.html">Signal нөхцөл</a>
+        <button class="control-button" id="refreshConditionsBtn" type="button" title="Хадгалсан нөхцөлийг ачаалж, одоогийн market snapshot дээр шалгана">Нөхцөл шинэчлэх</button>
+        <span class="stream-status" id="conditionRefreshStatus" role="status" aria-live="polite"></span>
         <span class="preview-tag" id="modeTag">RULE · LIVE</span>
       </div>
     </header>
@@ -1441,14 +1443,30 @@
         }
       });
 
-      function refreshSignalConfig() {
-        if (!conditionEngine) return;
+      function refreshSignalConfig(forceEvaluate = false) {
+        if (!conditionEngine) return false;
         try {
           const nextConfig = conditionEngine.loadConfig(localStorage);
-          if (JSON.stringify(nextConfig) === JSON.stringify(state.conditionConfig)) return;
-          state.conditionConfig = nextConfig;
-          state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
-          state.previousOpenMatch = { LONG: false, SHORT: false };
+          const changed = JSON.stringify(nextConfig) !== JSON.stringify(state.conditionConfig);
+          if (!changed && !forceEvaluate) return false;
+          if (changed) {
+            state.conditionConfig = nextConfig;
+            state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
+            state.previousOpenMatch = { LONG: false, SHORT: false };
+          } else {
+            const hasOpenSignal = (direction) => state.signals.some((signal) =>
+              signal.signalType === "condition_rule" &&
+              signal.status === "OPEN" &&
+              signal.direction === direction &&
+              signal.market === state.market &&
+              signal.symbol === state.selectedSymbol &&
+              signal.interval === state.interval
+            );
+            state.previousOpenMatch = {
+              LONG: hasOpenSignal("LONG"),
+              SHORT: hasOpenSignal("SHORT"),
+            };
+          }
           if (state.latestIndicators) {
             reconcileServerSnapshot(
               state.latestIndicators,
@@ -1456,12 +1474,31 @@
               false,
             );
           }
+          render();
+          return changed;
         } catch (error) {
           state.conditionConfig = null;
           console.error("Could not reload signal conditions:", error);
+          render();
+          return false;
         }
-        render();
       }
+
+      byId("refreshConditionsBtn").addEventListener("click", () => {
+        const changed = refreshSignalConfig(true);
+        const status = byId("conditionRefreshStatus");
+        if (!conditionEngine || !state.conditionConfig) {
+          status.dataset.state = "error";
+          status.textContent = "Хадгалсан нөхцөлийг ачаалж чадсангүй.";
+          return;
+        }
+        status.dataset.state = "success";
+        status.textContent = !state.latestIndicators
+          ? "Нөхцөл ачааллаа · live snapshot хүлээж байна."
+          : changed
+            ? "Шинэ нөхцөл ачаалж, snapshot дээр шалгалаа."
+            : "Нөхцөлийг одоогийн snapshot дээр дахин шалгалаа.";
+      });
 
       window.addEventListener("storage", (event) => {
         if (event.key !== conditionEngine?.storageKey) return;
