@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="74" y1="28" x2="890" y2="397" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111923"/>
+      <stop offset="1" stop-color="#07090D"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="250" y1="100" x2="714" y2="337" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F1D28B"/>
+      <stop offset="1" stop-color="#C5A059"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="420" rx="26" fill="url(#bg)"/>
+  <path d="M66 348H894" stroke="#28303A" stroke-width="2"/>
+  <path d="M114 64V356M846 64V356" stroke="#1B222B" stroke-width="2" stroke-dasharray="6 10"/>
+  <path d="M210 265L355 155L480 243L628 104L760 190" stroke="#C5A059" stroke-opacity=".48" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M210 265L355 155L480 243L628 104L760 190" stroke="url(#gold)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#111923" stroke="url(#gold)" stroke-width="5">
+    <circle cx="210" cy="265" r="13"/>
+    <circle cx="355" cy="155" r="13"/>
+    <circle cx="480" cy="243" r="13"/>
+    <circle cx="628" cy="104" r="13"/>
+    <circle cx="760" cy="190" r="13"/>
+  </g>
+  <rect x="320" y="286" width="320" height="68" rx="18" fill="#121821" stroke="#34302A" stroke-width="2"/>
+  <path d="M361 308L340 320L361 332M392 308L413 320L392 332M382 303L371 337" stroke="#C5A059" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="432" y="328" fill="#F4F1E8" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="3">PROJECT MAP</text>
+</svg>

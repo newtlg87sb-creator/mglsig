@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Програм татах - MGL Signal</title>
+    <meta name="description" content="MGL Signal-ийн хэрэгцээт desktop программуудыг татаж аваарай.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://mglsignal.com/main_programs.html">
+    <meta property="og:title" content="Програм татах - MGL Signal">
+    <meta property="og:description" content="MGL Signal-ийн хэрэгцээт desktop программуудыг татаж аваарай.">
+    <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
+    <meta property="og:url" content="https://mglsignal.com/main_programs.html">
+    <meta property="og:type" content="website">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" href="/static/images/logogo1.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { dark: '#05070a', 'dark-blue': '#0f1217', gold: '#c5a059', border: '#1f242d' }
+                    },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+        window.translations = window.translations || { mn: {}, en: {} };
+        Object.assign(window.translations.mn, {
+            "programs-title": 'Програм <span class="text-brand-gold italic">Татах</span>',
+            "programs-description": "Компьютертээ татаж авч ашиглах хэрэгцээт программууд.",
+            "program-pyp-title": "Project Folder Dependency Visualizer",
+            "program-pyp-description": "Төслийн хавтас доторх HTML, JavaScript, CSS, Python файлуудын холбоос, хамаарлыг интерактив графикаар харуулна. Файлуудыг хайх, сонгох, графикийг чирж байрлуулах болон томруулж харах боломжтой.",
+            "program-pyp-platform": "Windows · .exe · 1.6 MB",
+            "program-download": "Татаж авах",
+            "program-note": "Татсан .exe файлыг Windows дээр ажиллуулна."
+        });
+        Object.assign(window.translations.en, {
+            "programs-title": 'Download <span class="text-brand-gold italic">Programs</span>',
+            "programs-description": "Useful desktop programs available to download and use.",
+            "program-pyp-title": "Project Folder Dependency Visualizer",
+            "program-pyp-description": "Explore relationships between HTML, JavaScript, CSS, and Python files in a project folder with an interactive graph. Search and select files, drag nodes, and zoom the graph.",
+            "program-pyp-platform": "Windows · .exe · 1.6 MB",
+            "program-download": "Download",
+            "program-note": "Run the downloaded .exe file on Windows."
+        });
+    </script>
+    <link rel="stylesheet" href="/static/main_style.css">
+</head>
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+    <script src="/static/js/header.js"></script>
+
+    <main class="flex-grow pt-24 pb-12 px-6">
+        <div class="max-w-6xl mx-auto">
+            <header class="text-center mb-12">
+                <h1 data-i18n="programs-title" class="text-3xl md:text-5xl font-black uppercase tracking-tight text-white mb-4">
+                    Програм <span class="text-brand-gold italic">Татах</span>
+                </h1>
+                <p data-i18n="programs-description" class="text-gray-400 max-w-2xl mx-auto">
+                    Компьютертээ татаж авч ашиглах хэрэгцээт программууд.
+                </p>
+                <div class="w-20 h-1 bg-brand-gold mx-auto mt-6"></div>
+            </header>
+
+            <section aria-label="Available programs" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <article class="bg-brand-dark-blue border border-brand-border rounded-xl overflow-hidden hover:border-brand-gold/60 transition duration-300 group flex flex-col">
+                    <img src="/static/images/program-pyp.svg" alt="Project dependency graph illustration" class="w-full aspect-[12/5] object-cover border-b border-brand-border">
+                    <div class="p-6 flex flex-col flex-grow">
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <h2 data-i18n="program-pyp-title" class="text-white text-lg font-bold uppercase tracking-wide">Project Folder Dependency Visualizer</h2>
+                            <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-brand-gold border border-brand-gold/40 rounded-full px-2 py-1">Windows</span>
+                        </div>
+                        <p data-i18n="program-pyp-description" class="text-gray-400 text-sm leading-relaxed mb-5">
+                            Төслийн хавтас доторх HTML, JavaScript, CSS, Python файлуудын холбоос, хамаарлыг интерактив графикаар харуулна. Файлуудыг хайх, сонгох, графикийг чирж байрлуулах болон томруулж харах боломжтой.
+                        </p>
+                        <div class="mt-auto">
+                            <p data-i18n="program-pyp-platform" class="text-gray-500 text-xs mb-4">Windows · .exe · 1.6 MB</p>
+                            <a href="/pyp.exe" download="pyp.exe" class="inline-flex items-center justify-center gap-2 w-full bg-brand-gold text-black px-5 py-3 rounded font-black text-xs uppercase tracking-widest hover:bg-white transition">
+                                <i class="fas fa-download" aria-hidden="true"></i>
+                                <span data-i18n="program-download">Татаж авах</span>
+                            </a>
+                            <p data-i18n="program-note" class="text-gray-600 text-[10px] mt-3 text-center">Татсан .exe файлыг Windows дээр ажиллуулна.</p>
+                        </div>
+                    </div>
+                </article>
+            </section>
+        </div>
+    </main>
+
+    <script src="/static/js/footer.js"></script>
+    <script src="/static/js/access_control.js"></script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 const sharedTranslations = {
     mn: {
         "nav-home": "Нүүр", "nav-forex": "Форекс", "nav-crypto": "Крипто", "nav-news": "Мэдээ", "nav-more": "ЦЭС",
-        "nav-alpha": "Alpha Сигналууд", "nav-projects": "Шинэ төслүүд", "nav-knowledge": "Мэдлэг",
+        "nav-alpha": "Alpha Сигналууд", "nav-projects": "Шинэ төслүүд", "nav-knowledge": "Мэдлэг", "nav-programs": "Програм",
         "drop-alt": "Зах зээлийн хэрэгслүүд", "drop-live": "Live Tools (Амьд график)",
         "sig-title": "Сигналууд",
         "drop-major": "Гол хослолууд", "drop-minor": "Туслах хослолууд", 
@@ -17,7 +17,7 @@ const sharedTranslations = {
     },
     en: {
         "nav-home": "Home", "nav-forex": "Forex", "nav-crypto": "Crypto", "nav-news": "News", "nav-more": "MENU",
-        "nav-alpha": "Alpha Signals", "nav-projects": "Projects", "nav-knowledge": "Knowledge",
+        "nav-alpha": "Alpha Signals", "nav-projects": "Projects", "nav-knowledge": "Knowledge", "nav-programs": "Programs",
         "drop-alt": "Market Tools", "drop-live": "Live Tools",
         "sig-title": "Signals",
         "drop-major": "Major Pairs", "drop-minor": "Minor Pairs",
@@ -159,6 +159,7 @@ const headerHTML = `    <style>
                                 <a href="/main_about.html" data-i18n="foot-about" class="block px-5 py-3 text-[10px] bg-brand-gold text-black border-b border-brand-border/50 font-bold">Бидний тухай</a>
                                 <a href="/main_contact.html" data-i18n="foot-contact" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Холбоо барих</a>
                                 <a href="/main_New_projects.html" data-i18n="nav-projects" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Шинэ төслүүд</a>
+                                <a href="/main_programs.html" data-i18n="nav-programs" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Програм</a>
                                 <a href="/main_knowledge.html" data-i18n="nav-knowledge" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition font-bold">Мэдлэг</a>
                             </div>
                         </div>
@@ -218,6 +219,7 @@ const headerHTML = `    <style>
 
             <a href="/main_news.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-news" class="mgl-spotlight-text text-gray-400">Мэдээ</span></a>
             <a href="/main_New_projects.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-projects" class="mgl-spotlight-text text-gray-400">Шинэ төслүүд</span></a>
+            <a href="/main_programs.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-programs" class="mgl-spotlight-text text-gray-400">Програм</span></a>
             
             <div class="grid grid-cols-2 gap-4">
                 <a href="/main_knowledge.html" class="font-bold uppercase text-[10px]"><span data-i18n="nav-knowledge" class="mgl-spotlight-text text-gray-400">Мэдлэг</span></a>
