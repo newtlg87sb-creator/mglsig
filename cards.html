@@ -560,6 +560,7 @@
       const signalStorageKey = "mglsignal.cards.macd-signals.v1";
       const MAX_CANDLES = 10_000;
       const MAX_DISPLAYED_CARDS = 100;
+      const MAX_TICKER_SUGGESTIONS = 100;
       const conditionEngine = window.MglSignalConditions;
       const configuredUrl = document.querySelector('meta[name="signal-bridge-url"]')?.content
         || window.CARD_SIGNAL_BRIDGE_URL
@@ -842,6 +843,9 @@
         let permissionState = conditionEngine.createPermissionState(
           state.conditionConfig,
         );
+        const evaluateSnapshot = conditionEngine.createSnapshotEvaluator(
+          state.conditionConfig,
+        );
         const restored = [];
 
         const orderedHistory = [...indicatorHistory].sort(
@@ -851,8 +855,7 @@
           const timestamp = Number(snapshot.timestamp);
           const candle = candleByTimestamp.get(timestamp);
           if (!candle) continue;
-          const result = conditionEngine.evaluateSnapshotRules(
-            state.conditionConfig,
+          const result = evaluateSnapshot(
             snapshot,
             candle,
             scope,
@@ -1011,13 +1014,21 @@
       }
 
       function renderSymbols() {
-        symbolsList.replaceChildren();
+        const query = search.value.trim().toUpperCase();
+        const options = document.createDocumentFragment();
+        let added = 0;
         for (const item of state.symbols) {
+          if (query &&
+            !item.symbol.toUpperCase().startsWith(query) &&
+            !item.description.toUpperCase().includes(query)) continue;
           const option = document.createElement("option");
           option.value = item.symbol;
           option.label = item.description || item.symbol;
-          symbolsList.append(option);
+          options.append(option);
+          added += 1;
+          if (added >= MAX_TICKER_SUGGESTIONS) break;
         }
+        symbolsList.replaceChildren(options);
       }
 
       function renderQuote() {
@@ -1404,6 +1415,10 @@
           render();
         });
       });
+      search.addEventListener("focus", () => {
+        if (!state.symbols.length && !tickerController) refreshTickers();
+      });
+      search.addEventListener("input", renderSymbols);
       search.addEventListener("change", () => chooseSymbol(search.value));
       search.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
@@ -1438,7 +1453,7 @@
             reconcileServerSnapshot(
               state.latestIndicators,
               state.candle,
-              true,
+              false,
             );
           }
         } catch (error) {
@@ -1480,7 +1495,6 @@
         console.error("Could not load signal conditions:", error);
       }
       render();
-      refreshTickers();
       connectBridge();
       window.setInterval(renderQuote, 1000);
     })();

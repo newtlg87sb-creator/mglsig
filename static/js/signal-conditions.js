@@ -625,8 +625,7 @@
     return row;
   }
 
-  function evaluateSnapshotRules(inputConfig, snapshot, candle, scopeInput, permissionState) {
-    const config = validateConfig(inputConfig);
+  function evaluateValidatedSnapshotRules(config, snapshot, candle, scopeInput, permissionState) {
     const scope = {
       market: String(scopeInput?.market || "").toLowerCase(),
       symbol: String(scopeInput?.symbol || "").toUpperCase(),
@@ -652,6 +651,22 @@
         close: matchesRule(config.rules.SHORT.close, evaluatedRow),
       },
     };
+  }
+
+  function evaluateSnapshotRules(inputConfig, snapshot, candle, scopeInput, permissionState) {
+    return evaluateValidatedSnapshotRules(
+      validateConfig(inputConfig),
+      snapshot,
+      candle,
+      scopeInput,
+      permissionState,
+    );
+  }
+
+  function createSnapshotEvaluator(inputConfig) {
+    const config = validateConfig(inputConfig);
+    return (snapshot, candle, scopeInput, permissionState) =>
+      evaluateValidatedSnapshotRules(config, snapshot, candle, scopeInput, permissionState);
   }
 
   function formatDiagnosticValue(value) {
@@ -745,6 +760,7 @@
     loadConfig,
     saveConfig,
     flattenIndicatorSnapshot,
+    createSnapshotEvaluator,
     evaluateSnapshotRules,
     describeSnapshotRules,
     createPermissionState,
