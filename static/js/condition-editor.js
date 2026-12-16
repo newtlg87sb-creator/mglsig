@@ -36,21 +36,23 @@
     return activeSections;
   }
 
-  function formatSavedConfig(config, savedAt = new Date()) {
-    const savedDate = savedAt instanceof Date ? savedAt : new Date(savedAt);
-    const dateText = Number.isNaN(savedDate.getTime())
-      ? String(savedAt)
-      : savedDate.toLocaleString("mn-MN", {
-          year: "numeric", month: "2-digit", day: "2-digit",
-          hour: "2-digit", minute: "2-digit", second: "2-digit",
-          hour12: false,
-        });
-    const activeSections = getActiveSections(config);
-    return [
-      `Хадгалсан: ${dateText}`,
-      "Идэвхтэй хэсгүүд:",
-      ...(activeSections.length ? activeSections.map((section) => `- ${section}`) : ["- Байхгүй"]),
-    ].join("\n");
+  function formatSavedConfig(config) {
+    return JSON.stringify(config, null, 2);
+  }
+
+  function downloadConfigJson(config) {
+    const blob = new Blob([`${formatSavedConfig(config)}\n`], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "cond.json";
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function formatLiveDiagnostic(config) {
@@ -415,6 +417,28 @@
     });
   }
 
+  const configEditor = document.querySelector("main");
+  function updateConfigPreview() {
+    try {
+      document.getElementById("savedConfigPreview").value =
+        formatSavedConfig(readConfig());
+    } catch (error) {
+      document.getElementById("savedConfigPreview").value = "";
+      setStatus(`JSON шинэчлэхэд алдаа гарлаа: ${error.message || error}`, "error");
+    }
+  }
+
+  configEditor.addEventListener("input", updateConfigPreview);
+  configEditor.addEventListener("change", updateConfigPreview);
+  configEditor.addEventListener("click", (event) => {
+    if (event.target.closest(
+      "[data-add-condition], [data-add-permission-reset-condition], " +
+      "[data-add-permission-group-condition], [aria-label='Нөхцөл устгах']"
+    )) {
+      window.setTimeout(updateConfigPreview, 0);
+    }
+  });
+
   for (const group of document.querySelectorAll("[data-rule-direction]")) {
     group.querySelector("[data-add-condition]").addEventListener("click", () => {
       const list = group.querySelector("[data-conditions]");
@@ -451,31 +475,40 @@
       engine.saveConfig(config, localStorage);
       const savedAt = new Date();
       localStorage.setItem("mglsignal.signal-conditions.saved-at.v1", savedAt.toISOString());
-      document.getElementById("savedConfigPreview").value = formatSavedConfig(config, savedAt);
-      setStatus("Дүрэм, permission тохиргоо энэ browser-т хадгалагдлаа. Cards шинэ нөхцөлийг авна.", "success");
+      document.getElementById("savedConfigPreview").value = formatSavedConfig(config);
+      try {
+        downloadConfigJson(config);
+      } catch (error) {
+        console.error("Could not download cond.json:", error);
+        setStatus("Нөхцөл хадгалагдсан боловч cond.json татаж чадсангүй.", "error");
+        return;
+      }
+      setStatus("Нөхцөл хадгалагдаж, cond.json татагдлаа. Cards шинэ нөхцөлийг авна.", "success");
     } catch (error) {
       setStatus(error.message || String(error), "error");
     }
   });
 
   document.getElementById("resetDefaults").addEventListener("click", () => {
-    renderConfig(engine.getDefaultConfig());
+    const config = engine.getDefaultConfig();
+    renderConfig(config);
+    document.getElementById("savedConfigPreview").value = formatSavedConfig(config);
     setStatus("Үндсэн дүрэм ачааллаа. Хадгалах товч дарж хадгална уу.", "success");
   });
 
   document.getElementById("copySavedConfig").addEventListener("click", async () => {
     const preview = document.getElementById("savedConfigPreview");
     if (!preview.value) {
-      setStatus("Хуулах үүднээс эхлээд Хадгалах товч дарна уу.", "error");
+      setStatus("Нөхцөлийн JSON үүсээгүй байна. Утгуудыг шалгаад дахин оролдоно уу.", "error");
       return;
     }
     try {
       await navigator.clipboard.writeText(preview.value);
-      setStatus("Хадгалагдсан нөхцөл clipboard руу хуулагдлаа.", "success");
+      setStatus("Нөхцөлийн JSON clipboard руу хуулагдлаа.", "success");
     } catch {
       preview.focus();
       preview.select();
-      setStatus("Текстийг сонголоо. Гарын хуулалтын товчоор хуулна уу.", "success");
+      setStatus("JSON текстийг сонголоо. Гарын хуулалтын товчоор хуулна уу.", "success");
     }
   });
 
@@ -488,8 +521,8 @@
       if (!symbol) throw new Error("Ticker хоосон байна.");
 
       setStatus("Live indicator snapshot тестэлж байна...", "success");
-      const preview = document.getElementById("savedConfigPreview");
-      preview.value = "";
+      const liveTestResult = document.getElementById("liveTestResult");
+      liveTestResult.textContent = "";
 
       const url = new URL("wss://ws.mglsignal.com/ws/indicators");
       url.searchParams.set("market", market);
@@ -499,6 +532,7 @@
       const timeout = window.setTimeout(() => {
         if (socket.readyState < WebSocket.CLOSING) socket.close();
         setStatus("Live snapshot timeout — bridge холболтыг шалгана уу.", "error");
+        liveTestResult.textContent = "Live snapshot timeout.";
       }, 15000);
 
       socket.addEventListener("message", (event) => {
@@ -512,12 +546,13 @@
         window.clearTimeout(timeout);
         socket.close();
 
-        preview.value = formatLiveDiagnostic(config);
+        liveTestResult.textContent = formatLiveDiagnostic(config);
         setStatus("Live тест дууслаа. Идэвхтэй хэсгүүдийг доор харуулав.", "success");
       });
 
       socket.addEventListener("error", () => {
         window.clearTimeout(timeout);
+        liveTestResult.textContent = "Live bridge холбогдож чадсангүй.";
         setStatus("Live bridge холбогдож чадсангүй.", "error");
       });
     } catch (error) {
@@ -528,10 +563,11 @@
   try {
     const config = engine.loadConfig(localStorage);
     renderConfig(config);
-    const savedAt = localStorage.getItem("mglsignal.signal-conditions.saved-at.v1") || new Date();
-    document.getElementById("savedConfigPreview").value = formatSavedConfig(config, savedAt);
+    document.getElementById("savedConfigPreview").value = formatSavedConfig(config);
   } catch (error) {
-    renderConfig(engine.getDefaultConfig());
+    const config = engine.getDefaultConfig();
+    renderConfig(config);
+    document.getElementById("savedConfigPreview").value = formatSavedConfig(config);
     setStatus(`Тохиргоог уншиж чадсангүй: ${error.message || error}`, "error");
   }
 })();

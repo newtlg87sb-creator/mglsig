@@ -82,7 +82,7 @@
     .save-preview { width: min(720px, 100%); margin-top: 8px; }
     .save-preview textarea {
       width: 100%;
-      min-height: 132px;
+      min-height: 280px;
       resize: vertical;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
@@ -91,7 +91,7 @@
       padding: 10px;
       font: 12px/1.55 Consolas, "Courier New", monospace;
     }
-    .save-preview-row { display: flex; align-items: flex-start; gap: 8px; }
+    .save-preview-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     @media (max-width: 760px) {
       main { padding: 18px 14px; }
       .indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -239,10 +239,11 @@
     <section class="actions" aria-label="Нөхцөл хадгалах">
       <div class="save-preview">
         <p class="status" id="saveStatus" role="status" aria-live="polite"></p>
+        <textarea id="savedConfigPreview" readonly aria-label="Одоогийн нөхцөлийн JSON" placeholder="Одоогийн нөхцөл JSON хэлбэрээр энд харагдана."></textarea>
+        <p class="status" id="liveTestResult" role="status" aria-live="polite"></p>
         <div class="save-preview-row">
-          <textarea id="savedConfigPreview" readonly aria-label="Идэвхтэй дүрмийн хэсгүүд" placeholder="Идэвхтэй дүрмийн хэсгүүд энд харагдана."></textarea>
           <button type="button" id="testLiveConditions">Live тест</button>
-          <button type="button" id="copySavedConfig">Хуулах</button>
+          <button type="button" id="copySavedConfig">JSON хуулах</button>
         </div>
       </div>
       <div>

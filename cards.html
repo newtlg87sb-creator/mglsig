@@ -420,6 +420,40 @@
     .time-row { gap: 8px; color: var(--muted); font-size: 10px; }
     .time-value { color: #52627a; font: 10px Consolas, monospace; }
 
+    .condition-log {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 3px 12px rgba(28, 48, 77, .035);
+    }
+
+    .condition-log-header, .condition-log-card-header,
+    .condition-log-expression {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .condition-log-header { margin-bottom: 10px; }
+    .condition-log-header h2 { margin: 0; font-size: 14px; }
+    .condition-log-status { color: var(--muted); font: 10px Consolas, monospace; }
+    .condition-log-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .condition-log-card { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #fbfdff; }
+    .condition-log-card-header { margin-bottom: 8px; font-size: 11px; }
+    .condition-log-result { font: 700 9px Consolas, monospace; }
+    .condition-log-result[data-state="match"], .condition-log-row[data-match="true"] { color: var(--green); }
+    .condition-log-result[data-state="miss"], .condition-log-row[data-match="false"] { color: var(--red); }
+    .condition-log-result[data-state="off"] { color: var(--muted); }
+    .condition-log-rows { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .condition-log-row { min-width: 0; padding: 6px; border-radius: 5px; background: var(--surface-soft); }
+    .condition-log-expression { justify-content: flex-start; font-size: 10px; }
+    .condition-log-expression code { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+    .condition-log-row small { display: block; margin-top: 3px; color: var(--muted); font: 9px Consolas, monospace; overflow-wrap: anywhere; }
+    .condition-log-empty { color: var(--muted); font-size: 11px; }
+
     @media (max-width: 1450px) {
       .signals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
@@ -432,6 +466,7 @@
     @media (max-width: 820px) {
       .page { padding: 18px 14px; }
       .kpi-grid, .signals-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .condition-log-grid { grid-template-columns: 1fr; }
       .toolbar { align-items: flex-start; }
       .actions { width: 100%; }
     }
@@ -546,6 +581,15 @@
     </section>
 
     <section class="signals-grid" id="signalsGrid" aria-label="MACD signal cards" aria-live="polite"></section>
+    <section class="condition-log" aria-labelledby="conditionLogTitle">
+      <header class="condition-log-header">
+        <h2 id="conditionLogTitle">Нөхцөлийн шалгалтын log</h2>
+        <span class="condition-log-status" id="conditionLogStatus" role="status" aria-live="polite">Snapshot хүлээж байна</span>
+      </header>
+      <div class="condition-log-grid" id="conditionLogContent">
+        <div class="condition-log-empty">Live indicator snapshot хүлээж байна.</div>
+      </div>
+    </section>
   </main>
   <script src="/static/js/signal-conditions.js"></script>
   <script src="/static/js/signal-pnl.js"></script>
@@ -1033,6 +1077,115 @@
         symbolsList.replaceChildren(options);
       }
 
+      function renderConditionLog() {
+        const content = byId("conditionLogContent");
+        const status = byId("conditionLogStatus");
+        if (!conditionEngine || !state.conditionConfig) {
+          status.textContent = "Нөхцөлийн тохиргоо ачаалагдаагүй";
+          content.innerHTML = '<div class="condition-log-empty">Хадгалсан нөхцөлийг ачаалж чадсангүй.</div>';
+          return;
+        }
+        if (!state.latestIndicators) {
+          status.textContent = "Snapshot хүлээж байна";
+          content.innerHTML = '<div class="condition-log-empty">Live indicator snapshot ирмэгц шалгалтын үр дүн энд харагдана.</div>';
+          return;
+        }
+
+        const scope = {
+          market: state.market,
+          symbol: state.selectedSymbol,
+          interval: state.interval,
+        };
+        const diagnostic = conditionEngine.describeSnapshotRules(
+          state.conditionConfig,
+          state.latestIndicators,
+          state.candle,
+          scope,
+          state.permissionState,
+        );
+        if (!diagnostic) {
+          status.textContent = "Snapshot шалгаж чадсангүй";
+          content.innerHTML = '<div class="condition-log-empty">Indicator өгөгдөл нөхцөл шалгахад хүрэлцэхгүй байна.</div>';
+          return;
+        }
+
+        const renderRule = (direction, action) => {
+          const rule = diagnostic[direction][action];
+          const stateName = !rule.enabled ? "off" : rule.matched ? "match" : "miss";
+          const stateLabel = !rule.enabled ? "УНТРААЛТТАЙ"
+            : rule.matched ? "НӨХЦӨЛ БИЕЛСЭН" : "БИЕЛЭЭГҮЙ";
+          const rows = rule.conditions.length
+            ? rule.conditions.map((condition) => {
+                const connector = condition.connector || "ХЭРЭВ";
+                const right = condition.rightField
+                  ? `${condition.rightField} (${condition.right})`
+                  : condition.right;
+                return `<li class="condition-log-row" data-match="${condition.matched}">
+                  <div class="condition-log-expression">
+                    <span>${escapeHtml(connector)}</span>
+                    <code>${escapeHtml(condition.field)} ${escapeHtml(condition.operator)} ${escapeHtml(right)}</code>
+                    <strong>${condition.matched ? "ТИЙМ" : "ҮГҮЙ"}</strong>
+                  </div>
+                  <small>Одоогийн утга: ${escapeHtml(condition.left)} ${escapeHtml(condition.operator)} ${escapeHtml(condition.right)}</small>
+                </li>`;
+              }).join("")
+            : `<li class="condition-log-empty">${rule.enabled ? "Идэвхтэй нөхцөл алга." : "Нөхцөл унтраалттай."}</li>`;
+          return `<section class="condition-log-card">
+            <header class="condition-log-card-header">
+              <strong>${direction} ${action === "open" ? "нээх" : "хаах"}</strong>
+              <span class="condition-log-result" data-state="${stateName}">${stateLabel}</span>
+            </header>
+            <ul class="condition-log-rows">${rows}</ul>
+          </section>`;
+        };
+
+        const renderPermissions = (direction) => {
+          const permissions = diagnostic.permissions[direction];
+          const rows = [
+            {
+              name: "Permission reset",
+              enabled: permissions.reset.enabled,
+              matched: permissions.reset.matched,
+              active: false,
+            },
+            ...permissions.groups.map((group) => ({
+              name: group.name,
+              enabled: group.enabled,
+              matched: group.matched,
+              active: Boolean(permissions.state[group.name]),
+            })),
+          ];
+          return `<section class="condition-log-card">
+            <header class="condition-log-card-header">
+              <strong>${direction} permission</strong>
+              <span class="condition-log-result" data-state="off">ИДЭВХ: ${rows.filter((row) => row.active).length}</span>
+            </header>
+            <ul class="condition-log-rows">${rows.map((row) => {
+              const rowState = !row.enabled ? "off" : row.matched ? "match" : "miss";
+              const result = !row.enabled ? "OFF" : row.matched ? "MATCH" : "NO MATCH";
+              return `<li class="condition-log-row" data-match="${row.enabled ? row.matched : "off"}">
+                <div class="condition-log-expression">
+                  <code>${escapeHtml(row.name)}</code>
+                  <strong>${result}</strong>
+                </div>
+                <small>Төлөв: ${row.active ? "ON" : "OFF"} · ${rowState}</small>
+              </li>`;
+            }).join("")}</ul>
+          </section>`;
+        };
+
+        content.innerHTML = [
+          renderRule("LONG", "open"),
+          renderRule("LONG", "close"),
+          renderRule("SHORT", "open"),
+          renderRule("SHORT", "close"),
+          renderPermissions("LONG"),
+          renderPermissions("SHORT"),
+        ].join("");
+        const timestamp = diagnostic.timestamp ?? state.candle?.[0];
+        status.textContent = `${scope.market.toUpperCase()} · ${scope.symbol} · ${scope.interval} · ${timestamp ? formatTime(timestamp) : "--"}`;
+      }
+
       function renderQuote() {
         const quote = currentQuote();
         byId("livePriceSymbol").textContent = state.selectedSymbol || "--";
@@ -1113,6 +1266,7 @@
               ? `              <p class="history-limit-note" role="status">Энэ шүүлтүүрт ${ordered.length} сигнал байна. Хамгийн сүүлийн ${MAX_DISPLAYED_CARDS}-ийг харуулж байна.</p>`
               : "")
           : '<div class="empty-state">Сонгосон ticker / filter-д сигнал алга.</div>';
+        renderConditionLog();
       }
 
       function setSymbols(items) {
