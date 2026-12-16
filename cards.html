@@ -1614,19 +1614,6 @@
             state.conditionConfig = nextConfig;
             state.permissionState = conditionEngine.createPermissionState(state.conditionConfig);
             state.previousOpenMatch = { LONG: false, SHORT: false };
-          } else {
-            const hasOpenSignal = (direction) => state.signals.some((signal) =>
-              signal.signalType === "condition_rule" &&
-              signal.status === "OPEN" &&
-              signal.direction === direction &&
-              signal.market === state.market &&
-              signal.symbol === state.selectedSymbol &&
-              signal.interval === state.interval
-            );
-            state.previousOpenMatch = {
-              LONG: hasOpenSignal("LONG"),
-              SHORT: hasOpenSignal("SHORT"),
-            };
           }
           if (state.latestIndicators) {
             reconcileServerSnapshot(
