@@ -32,22 +32,22 @@
         };
         window.translations = window.translations || { mn: {}, en: {} };
         Object.assign(window.translations.mn, {
-            "programs-title": 'Програм <span class="text-brand-gold italic">Татах</span>',
-            "programs-description": "Компьютертээ татаж авч ашиглах хэрэгцээт программууд.",
+            "programs-title": 'Програм <span class="text-brand-gold italic">Ашиглах</span>',
+            "programs-description": "Хөтөч дээрээ шууд ажиллуулах хэрэгцээт программууд.",
             "program-pyp-title": "Project Folder Dependency Visualizer",
-            "program-pyp-description": "Төслийн хавтас доторх HTML, JavaScript, CSS, Python файлуудын холбоос, хамаарлыг интерактив графикаар харуулна. Файлуудыг хайх, сонгох, графикийг чирж байрлуулах болон томруулж харах боломжтой.",
-            "program-pyp-platform": "Windows · .exe · 1.6 MB",
-            "program-download": "Татаж авах",
-            "program-note": "Татсан .exe файлыг Windows дээр ажиллуулна."
+            "program-pyp-description": "Төслийн хавтас дахь уншигдах файлуудыг бүтнээр нь шалгаж, хамаарлыг интерактив графикаар харуулна. Файлуудыг хайж, холбоосыг нь үзэх боломжтой.",
+            "program-pyp-platform": "Вэб · HTML · Хөтөч",
+            "program-open": "Програм нээх",
+            "program-note": "Файлын агуулга таны төхөөрөмж дээр боловсруулагдана."
         });
         Object.assign(window.translations.en, {
-            "programs-title": 'Download <span class="text-brand-gold italic">Programs</span>',
-            "programs-description": "Useful desktop programs available to download and use.",
+            "programs-title": 'Use <span class="text-brand-gold italic">Programs</span>',
+            "programs-description": "Useful programs that run directly in your browser.",
             "program-pyp-title": "Project Folder Dependency Visualizer",
-            "program-pyp-description": "Explore relationships between HTML, JavaScript, CSS, and Python files in a project folder with an interactive graph. Search and select files, drag nodes, and zoom the graph.",
-            "program-pyp-platform": "Windows · .exe · 1.6 MB",
-            "program-download": "Download",
-            "program-note": "Run the downloaded .exe file on Windows."
+            "program-pyp-description": "Scan readable files in a project folder in full and explore their relationships in an interactive graph. Search for files and inspect their links.",
+            "program-pyp-platform": "Web · HTML · Browser",
+            "program-open": "Open program",
+            "program-note": "File contents are processed on your device."
         });
     </script>
     <link rel="stylesheet" href="/static/main_style.css">
@@ -73,18 +73,18 @@
                     <div class="p-6 flex flex-col flex-grow">
                         <div class="flex items-start justify-between gap-3 mb-3">
                             <h2 data-i18n="program-pyp-title" class="text-white text-lg font-bold uppercase tracking-wide">Project Folder Dependency Visualizer</h2>
-                            <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-brand-gold border border-brand-gold/40 rounded-full px-2 py-1">Windows</span>
+                            <span class="shrink-0 text-[9px] font-bold uppercase tracking-wider text-brand-gold border border-brand-gold/40 rounded-full px-2 py-1">HTML</span>
                         </div>
                         <p data-i18n="program-pyp-description" class="text-gray-400 text-sm leading-relaxed mb-5">
                             Төслийн хавтас доторх HTML, JavaScript, CSS, Python файлуудын холбоос, хамаарлыг интерактив графикаар харуулна. Файлуудыг хайх, сонгох, графикийг чирж байрлуулах болон томруулж харах боломжтой.
                         </p>
                         <div class="mt-auto">
-                            <p data-i18n="program-pyp-platform" class="text-gray-500 text-xs mb-4">Windows · .exe · 1.6 MB</p>
-                            <a href="/pyp.exe" download="pyp.exe" class="inline-flex items-center justify-center gap-2 w-full bg-brand-gold text-black px-5 py-3 rounded font-black text-xs uppercase tracking-widest hover:bg-white transition">
-                                <i class="fas fa-download" aria-hidden="true"></i>
-                                <span data-i18n="program-download">Татаж авах</span>
+                            <p data-i18n="program-pyp-platform" class="text-gray-500 text-xs mb-4">Вэб · HTML · Хөтөч</p>
+                            <a href="/maintool_deph_graph.html" class="inline-flex items-center justify-center gap-2 w-full bg-brand-gold text-black px-5 py-3 rounded font-black text-xs uppercase tracking-widest hover:bg-white transition">
+                                <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                <span data-i18n="program-open">Програм нээх</span>
                             </a>
-                            <p data-i18n="program-note" class="text-gray-600 text-[10px] mt-3 text-center">Татсан .exe файлыг Windows дээр ажиллуулна.</p>
+                            <p data-i18n="program-note" class="text-gray-600 text-[10px] mt-3 text-center">Файлын агуулга таны төхөөрөмж дээр боловсруулагдана.</p>
                         </div>
                     </div>
                 </article>

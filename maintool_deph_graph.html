@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Төслийн хавтас доторх файлуудын хамаарлыг бүтэн агуулгыг нь уншин интерактив графикаар харуулна.">
+<title>Төслийн файлын хамаарал | MGL Signal</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05070a; color: #e5e7eb; font-family: Inter, system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: minmax(285px, 360px) minmax(0, 1fr); width: 100%; height: 100vh; height: 100dvh; min-height: 420px; overflow: hidden; }
+  #sidebar { min-width: 0; background: linear-gradient(160deg, #10151c, #0b0e13); border-right: 1px solid #1f242d; display: flex; flex-direction: column; padding: 18px; gap: 12px; overflow: hidden; }
+  .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .eyebrow { color: #c5a059; font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+  h1 { margin: 3px 0 0; color: #f9fafb; font-size: 17px; line-height: 1.3; }
+  .back-link { color: #9ca3af; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .back-link:hover { color: #c5a059; }
+  .intro { margin: 0; color: #9ca3af; font-size: 12px; line-height: 1.55; }
+  .btn { background: #c5a059; color: #080a0d; border: 0; padding: 11px 14px; border-radius: 7px; font-weight: 800; font-size: 12px; cursor: pointer; text-align: center; display: block; transition: background .2s ease; }
+  .btn:hover { background: #f2d891; }
+  input[type="file"] { display: none; }
+  input[type="text"] { width: 100%; padding: 9px 10px; background: #11161d; border: 1px solid #303741; border-radius: 6px; color: #fff; outline: none; }
+  input[type="text"]:focus { border-color: #c5a059; }
+  #stats { min-height: 28px; font-size: 11px; color: #a1a1aa; display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { background: #151a21; padding: 4px 8px; border-radius: 5px; border: 1px solid #2b313a; }
+  #details { flex: 1; min-height: 80px; overflow-y: auto; font-size: 12px; line-height: 1.55; border-top: 1px solid #272d35; padding-top: 10px; color: #d1d5db; }
+  ul { padding-left: 17px; margin: 5px 0 12px; }
+  li { cursor: pointer; color: #d6b66f; margin-bottom: 4px; word-break: break-word; }
+  li:hover { color: #fff; text-decoration: underline; }
+  canvas { width: 100%; height: 100%; min-width: 0; display: block; cursor: grab; background: #07090d; }
+  .legend { display: flex; gap: 8px 10px; font-size: 10px; color: #a1a1aa; flex-wrap: wrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+  .privacy-note { margin: 0; color: #71717a; font-size: 10px; line-height: 1.45; }
+  .error-list { color: #fca5a5; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(250px, 48dvh) minmax(0, 1fr); min-height: 480px; }
+    #sidebar { border-right: 0; border-bottom: 1px solid #1f242d; padding: 12px; gap: 8px; }
+    .intro { font-size: 11px; }
+    .legend { gap: 5px 8px; }
+    #details { min-height: 40px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="brand-row">
+    <div><div class="eyebrow">MGL SIGNAL · PROGRAMS</div><h1>Төслийн файлын хамаарал</h1></div>
+    <a class="back-link" href="/main_programs.html">← Програм</a>
+  </div>
+  <p class="intro">Сонгосон хавтас дахь уншигдах файлуудыг бүрэн уншиж, хоорондын холбоосыг графикаар харуулна.</p>
+  <label class="btn">
+    📂 Төслийн хавтас сонгох
+    <input type="file" id="folderInput" webkitdirectory directory multiple>
+  </label>
+  <input type="text" id="search" placeholder="Файл эсвэл өргөтгөл хайх (.py, .json, .png)..." aria-label="Файл хайх">
+  <div class="legend">
+    <span><i class="dot" style="background:#f59e0b"></i>Web</span>
+    <span><i class="dot" style="background:#38bdf8"></i>JS/TS</span>
+    <span><i class="dot" style="background:#34d399"></i>Code</span>
+    <span><i class="dot" style="background:#a78bfa"></i>Data</span>
+    <span><i class="dot" style="background:#f472b6"></i>Media</span>
+    <span><i class="dot" style="background:#94a3b8"></i>Бусад</span>
+    <span><i class="dot" style="background:#ef4444"></i>Холбоосгүй</span>
+  </div>
+  <div id="stats">Хавтсаа сонгоно уу...</div>
+  <div id="details">Файл сонголт таны браузер дотор хийгдэнэ. Агуулгыг сервер рүү илгээхгүй. Бинар файлуудыг графикт харуулах боловч текст болгон уншихгүй.</div>
+  <p class="privacy-note">Том текст файлыг бүхэлд нь уншихад түр зуур нэмэлт санах ой ашиглана.</p>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+const IGNORE = ['.git/', '.venv/', 'venv/', 'node_modules/', '__pycache__/', '.vercel/', '.vscode/', 'dist/', 'build/'];
+
+const BINARY_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.bmp', '.tiff',
+  '.mp4', '.webm', '.mov', '.avi', '.mkv', '.mp3', '.wav', '.ogg',
+  '.zip', '.rar', '.7z', '.tar', '.gz', '.exe', '.dll', '.so', '.dylib',
+  '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+  '.npz', '.npy', '.pkl', '.pt', '.onnx', '.db', '.sqlite', '.sqlite3',
+  '.ttf', '.otf', '.woff', '.woff2', '.eot'
+]);
+
+function getCategoryColor(ext) {
+  if (['.html', '.htm', '.css', '.scss', '.sass', '.less', '.svg'].includes(ext)) return '#f59e0b';
+  if (['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.vue', '.svelte'].includes(ext)) return '#38bdf8';
+  if (['.py', '.pyw', '.rs', '.go', '.java', '.cpp', '.c', '.h', '.cs', '.php', '.rb', '.mq4', '.mq5', '.mqh', '.sh', '.bat', '.ps1'].includes(ext)) return '#34d399';
+  if (['.json', '.yaml', '.yml', '.toml', '.ini', '.cfg', '.conf', '.env', '.xml', '.csv', '.tsv', '.sql', '.npz', '.npy', '.db', '.sqlite', '.sqlite3', '.md', '.txt', '.log'].includes(ext)) return '#a78bfa';
+  if (['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.mp4', '.mp3', '.wav', '.ttf', '.woff', '.woff2'].includes(ext)) return '#f472b6';
+  return '#94a3b8';
+}
+
+let nodes = [], edges = [], selected = null, dragging = null;
+let panX = 0, panY = 0, scale = 1, isPanning = false, startPan = {};
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const details = document.getElementById('details');
+const stats = document.getElementById('stats');
+const searchInput = document.getElementById('search');
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+document.getElementById('folderInput').addEventListener('change', async (e) => {
+  const rawFiles = Array.from(e.target.files);
+  e.target.value = '';
+  const validFiles = rawFiles.filter(f => {
+    const p = f.webkitRelativePath.replace(/\\/g, '/');
+    const clean = p.substring(p.indexOf('/') + 1);
+    if (!clean) return false;
+    return !IGNORE.some(ig => clean.startsWith(ig) || clean.includes('/' + ig));
+  });
+
+  nodes = [];
+  edges = [];
+  selected = null;
+
+  const fileMap = new Map();
+  const nameMap = new Map();
+
+  for (let i = 0; i < validFiles.length; i++) {
+    const f = validFiles[i];
+    const full = f.webkitRelativePath.replace(/\\/g, '/');
+    const rel = full.substring(full.indexOf('/') + 1);
+    const dotIdx = f.name.lastIndexOf('.');
+    const ext = dotIdx > 0 ? f.name.substring(dotIdx).toLowerCase() : '(no-ext)';
+    const isBinary = BINARY_EXTS.has(ext);
+    const node = { id: i, label: f.name, path: rel, ext, isBinary, size: f.size, file: f, in: [], out: [] };
+    nodes.push(node);
+    fileMap.set(rel, node);
+
+    const lowerName = f.name.toLowerCase();
+    if (!nameMap.has(lowerName)) nameMap.set(lowerName, []);
+    nameMap.get(lowerName).push(node);
+  }
+
+  const patterns = [
+    /<(?:script|link|img|a|iframe|source|video|audio|embed|object)[^>]+(?:src|href|data)=["']([^"'#?]+)["']/gi,
+    /\b(?:import|export)\s+[^"']*?["']([^"']+)["']/g,
+    /\brequire\(\s*["']([^"']+)["']\s*\)/g,
+    /@import\s+(?:url\()?["']([^"']+)["']\)?/g,
+    /url\(\s*["']?([^"')#?]+)["']?\s*\)/gi,
+    /^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.,\s]+))/gm,
+    /["'`]([^"'`\r\n]{1,220}\.[a-zA-Z0-9]{1,10})(?:[?#][^"'`\r\n]*)?["'`]/g,
+    /:\s*([^\s"'`#?,\[\]{}()]{1,200}\.[a-zA-Z0-9]{1,10})/g
+  ];
+
+  const codeExts = ['.py', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.htm', '.css', '.scss'];
+  const textNodes = nodes.filter(node => !node.isBinary);
+  const readErrors = [];
+  let processedTextFiles = 0;
+
+  for (const node of nodes) {
+    if (node.isBinary) continue;
+    stats.innerHTML = `<span class="badge">Бүтэн уншиж байна: ${processedTextFiles}/${textNodes.length}</span>`;
+    let text = '';
+    try {
+      text = await node.file.text();
+      processedTextFiles++;
+    } catch (error) {
+      processedTextFiles++;
+      readErrors.push({
+        id: node.id,
+        path: node.path,
+        message: error?.message || String(error)
+      });
+      continue;
+    }
+
+    for (const pat of patterns) {
+      pat.lastIndex = 0;
+      let m;
+      while ((m = pat.exec(text)) !== null) {
+        const ref = (m[1] || m[2] || '').trim();
+        if (!ref || /^(https?:|\/\/|data:|mailto:|javascript:|tel:)/i.test(ref)) continue;
+        const target = resolveRef(node.path, ref, fileMap, nameMap, codeExts);
+        if (target && target.id !== node.id && !node.out.includes(target.id)) {
+          node.out.push(target.id);
+          target.in.push(node.id);
+          edges.push({ from: node.id, to: target.id });
+        }
+      }
+    }
+  }
+
+  layoutNodes();
+  const readErrorIds = new Set(readErrors.map(error => error.id));
+  const orphans = nodes.filter(n =>
+    n.in.length === 0 && n.out.length === 0 && !readErrorIds.has(n.id)
+  );
+  stats.innerHTML = `
+    <span class="badge">Нийт: ${nodes.length} файл</span>
+    <span class="badge">Холбоос: ${edges.length}</span>
+    <span class="badge">Бүтэн уншсан: ${textNodes.length - readErrors.length}/${textNodes.length}</span>
+    <span class="badge">Бинар: ${nodes.length - textNodes.length}</span>
+    <span class="badge" style="color:#f87171">Холбоосгүй: ${orphans.length}</span>
+    ${readErrors.length ? `<span class="badge" style="color:#fca5a5">Уншилтын алдаа: ${readErrors.length}</span>` : ''}
+  `;
+  showOrphans(orphans, readErrors);
+});
+
+function resolveRef(fromPath, ref, fileMap, nameMap, codeExts) {
+  if (fromPath.endsWith('.py') && !ref.includes('/') && !ref.includes('\\')) {
+    for (const part of ref.split(',')) {
+      const p = part.trim().replace(/\./g, '/');
+      if (!p) continue;
+      if (fileMap.has(p + '.py')) return fileMap.get(p + '.py');
+      if (fileMap.has(p + '/__init__.py')) return fileMap.get(p + '/__init__.py');
+    }
+  }
+
+  const cleanRef = ref.replace(/\\/g, '/');
+  const baseParts = cleanRef.startsWith('/') ? [] : fromPath.split('/').slice(0, -1);
+  for (const seg of cleanRef.replace(/^\/+/, '').split('/')) {
+    if (seg === '.' || !seg) continue;
+    if (seg === '..') baseParts.pop();
+    else baseParts.push(seg);
+  }
+
+  const norm = baseParts.join('/');
+  if (fileMap.has(norm)) return fileMap.get(norm);
+  for (const ext of codeExts) {
+    if (fileMap.has(norm + ext)) return fileMap.get(norm + ext);
+  }
+
+  const stripped = cleanRef.replace(/^(\.\/|\.\.\/|\/)+/, '');
+  if (stripped && fileMap.has(stripped)) return fileMap.get(stripped);
+
+  for (const [k, v] of fileMap.entries()) {
+    if (k.endsWith('/' + stripped)) return v;
+  }
+
+  const baseName = stripped.split('/').pop()?.toLowerCase();
+  if (baseName && nameMap.has(baseName)) {
+    const matches = nameMap.get(baseName);
+    if (matches.length === 1) return matches[0];
+  }
+
+  return null;
+}
+
+function layoutNodes() {
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const r = Math.min(cx, cy) * 0.74;
+  nodes.forEach((n, i) => {
+    const a = (2 * Math.PI * i) / Math.max(nodes.length, 1);
+    n.x = cx + Math.cos(a) * r;
+    n.y = cy + Math.sin(a) * r;
+  });
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function showOrphans(orphans, readErrors) {
+  details.innerHTML = `
+    <strong>Огт холбоосгүй (ашиглагдаагүй байж болзошгүй) файлууд (${orphans.length}):</strong>
+    <ul>${orphans.length ? orphans.map(n => `<li onclick="selectNode(${n.id})">${escapeHtml(n.path)} <span style="color:#71717a">(${formatBytes(n.size)})</span></li>`).join('') : '<li style="color:#a1a1aa">Байхгүй</li>'}</ul>
+    ${readErrors.length ? `<strong class="error-list">Бүтнээр уншиж чадсангүй (${readErrors.length}):</strong><ul class="error-list">${readErrors.map(error => `<li onclick="selectNode(${error.id})">${escapeHtml(error.path)} <span>(${escapeHtml(error.message)})</span></li>`).join('')}</ul>` : ''}
+    <div style="color:#94a3b8;font-size:12px;">Дурын цэг дээр дарж орж/гарч буй холбоосыг харна уу. Хулганы дугуйгаар Zoom хийнэ.</div>
+  `;
+}
+
+window.selectNode = function(id) {
+  const n = nodes[id];
+  if (!n) return;
+  selected = id;
+  details.innerHTML = `
+    <div style="font-size:14px;color:#fff;font-weight:700;word-break:break-all;">${escapeHtml(n.path)}</div>
+    <div style="margin:6px 0;display:flex;gap:4px;flex-wrap:wrap;">
+      <span class="badge">${escapeHtml(n.ext)}</span>
+      <span class="badge">${formatBytes(n.size)}</span>
+      <span class="badge">Орж ирсэн: ${n.in.length}</span>
+      <span class="badge">Гарсан: ${n.out.length}</span>
+    </div>
+    <strong>⬅ Энэ файлыг дууддаг (Incoming):</strong>
+    <ul>${n.in.length ? n.in.map(i => `<li onclick="selectNode(${i})">${escapeHtml(nodes[i].path)}</li>`).join('') : '<li style="color:#a1a1aa">Байхгүй</li>'}</ul>
+    <strong>➡ Энэ файлаас дуудагддаг (Outgoing):</strong>
+    <ul>${n.out.length ? n.out.map(i => `<li onclick="selectNode(${i})">${escapeHtml(nodes[i].path)}</li>`).join('') : '<li style="color:#a1a1aa">Байхгүй</li>'}</ul>
+  `;
+};
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(panX, panY);
+  ctx.scale(scale, scale);
+  const q = searchInput.value.trim().toLowerCase();
+
+  for (const e of edges) {
+    const a = nodes[e.from], b = nodes[e.to];
+    const isOut = selected === e.from;
+    const isIn = selected === e.to;
+    ctx.strokeStyle = isOut ? '#38bdf8' : isIn ? '#f59e0b' : 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = (isOut || isIn) ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+
+    if (isOut || isIn) {
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      const ax = b.x - Math.cos(ang) * 10, ay = b.y - Math.sin(ang) * 10;
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(ang - 0.35) * 8, ay - Math.sin(ang - 0.35) * 8);
+      ctx.lineTo(ax - Math.cos(ang + 0.35) * 8, ay - Math.sin(ang + 0.35) * 8);
+      ctx.fill();
+    }
+  }
+
+  for (const n of nodes) {
+    const match = !q || n.path.toLowerCase().includes(q) || n.ext.includes(q);
+    const isOrphan = n.in.length === 0 && n.out.length === 0;
+    ctx.globalAlpha = match ? 1 : 0.15;
+    ctx.fillStyle = isOrphan ? '#ef4444' : getCategoryColor(n.ext);
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, selected === n.id ? 9 : 6, 0, Math.PI * 2);
+    ctx.fill();
+    if (selected === n.id) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '11px system-ui';
+    ctx.fillText(n.label, n.x + 9, n.y + 4);
+  }
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+draw();
+
+function screenToWorld(x, y) {
+  return { x: (x - panX) / scale, y: (y - panY) / scale };
+}
+
+canvas.addEventListener('mousedown', e => {
+  const p = screenToWorld(e.offsetX, e.offsetY);
+  const hit = nodes.find(n => Math.hypot(n.x - p.x, n.y - p.y) < 10 / scale);
+  if (hit) {
+    dragging = hit;
+    selectNode(hit.id);
+  } else {
+    isPanning = true;
+    startPan = { x: e.clientX - panX, y: e.clientY - panY };
+  }
+});
+canvas.addEventListener('mousemove', e => {
+  if (dragging) {
+    const p = screenToWorld(e.offsetX, e.offsetY);
+    dragging.x = p.x;
+    dragging.y = p.y;
+  } else if (isPanning) {
+    panX = e.clientX - startPan.x;
+    panY = e.clientY - startPan.y;
+  }
+});
+window.addEventListener('mouseup', () => { dragging = null; isPanning = false; });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  panX = e.offsetX - (e.offsetX - panX) * factor;
+  panY = e.offsetY - (e.offsetY - panY) * factor;
+  scale *= factor;
+});
+</script>
+</body>
+</html>
