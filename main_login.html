@@ -114,7 +114,6 @@
                 </button>
             </form>
             <div id="clerk-sign-in" class="relative z-10"></div>
-
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-no-account">Бүртгэлгүй юу?</span> <a data-i18n="link-register-now" href="main_register.html" class="text-brand-gold font-bold hover:underline ml-1">Шинээр бүртгүүлэх</a>
             </div>
@@ -152,6 +151,7 @@
                 completeSignIn(clerk);
             } else {
                 clerk.mountSignIn(document.getElementById('clerk-sign-in'), {
+                    routing: 'hash',
                     signUpUrl: '/main_register.html',
                     appearance: { variables: { colorPrimary: '#c5a059' } }
                 });

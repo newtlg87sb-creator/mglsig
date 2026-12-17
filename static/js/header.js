@@ -277,7 +277,10 @@ window.loadClerk = async function() {
 
         await window.Clerk.load();
         return window.Clerk;
-    })();
+    })().catch((error) => {
+        window.__mglClerkPromise = null;
+        throw error;
+    });
 
     return window.__mglClerkPromise;
 };

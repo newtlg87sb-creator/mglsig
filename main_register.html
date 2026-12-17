@@ -140,7 +140,6 @@
                 </button>
             </form>
             <div id="clerk-sign-up" class="relative z-10"></div>
-
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-has-account">Бүртгэлтэй хэрэглэгч үү?</span> <a data-i18n="link-login-now" href="main_login.html" class="text-brand-gold font-bold hover:underline ml-1">Нэвтрэх</a>
             </div>
@@ -155,6 +154,7 @@
 
         window.loadClerk().then((clerk) => {
             clerk.mountSignUp(document.getElementById('clerk-sign-up'), {
+                routing: 'hash',
                 signInUrl: '/main_login.html',
                 appearance: { variables: { colorPrimary: '#c5a059' } }
             });
