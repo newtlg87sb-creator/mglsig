@@ -17,6 +17,7 @@ if (!Array.isArray(users)) {
 const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY });
 let created = 0;
 let skipped = 0;
+let updated = 0;
 
 for (const user of users) {
   if (!user.email || !user.external_id) {
@@ -29,21 +30,76 @@ for (const user of users) {
       ? user.username.trim().replace(/[^A-Za-z0-9_-]/g, '')
       : '';
     const username = /\D/.test(rawUsername) ? rawUsername : '';
-    await clerk.users.createUser({
-      externalId: user.external_id,
-      emailAddress: [user.email],
-      username: username || undefined,
-      skipPasswordRequirement: true,
-      skipPasswordChecks: true,
-      skipLegalChecks: true,
-      publicMetadata: {
-        membership_type: user.membership_type || 'free',
-        membership_expires_at: user.membership_expires_at || null
-      }
+    const existing = await clerk.users.getUserList({
+      externalId: [user.external_id],
+      limit: 1
     });
-    created++;
+    const existingUser = existing.data?.[0];
+
+    if (existingUser) {
+      await clerk.users.updateUser(existingUser.id, {
+        passwordDigest: user.password_digest,
+        passwordHasher: 'bcrypt',
+        skipPasswordChecks: true,
+        publicMetadata: {
+          membership_type: user.membership_type || 'free',
+          membership_expires_at: user.membership_expires_at || null
+        }
+      });
+      updated++;
+      continue;
+    }
+
+    const emailMatches = await clerk.users.getUserList({
+      emailAddress: [user.email],
+      limit: 1
+    });
+    const emailUser = emailMatches.data?.[0];
+    if (emailUser) {
+      await clerk.users.updateUser(emailUser.id, {
+        externalId: user.external_id,
+        passwordDigest: user.password_digest,
+        passwordHasher: 'bcrypt',
+        skipPasswordChecks: true,
+        publicMetadata: {
+          membership_type: user.membership_type || 'free',
+          membership_expires_at: user.membership_expires_at || null
+        }
+      });
+      updated++;
+      continue;
+    }
+
+    try {
+      await clerk.users.createUser({
+        externalId: user.external_id,
+        emailAddress: [user.email],
+        passwordDigest: user.password_digest,
+        passwordHasher: 'bcrypt',
+        publicMetadata: {
+          membership_type: user.membership_type || 'free',
+          membership_expires_at: user.membership_expires_at || null
+        }
+      });
+      created++;
+    } catch (digestError) {
+      if (digestError?.status !== 422) throw digestError;
+      await clerk.users.createUser({
+        externalId: user.external_id,
+        emailAddress: [user.email],
+        skipPasswordRequirement: true,
+        publicMetadata: {
+          membership_type: user.membership_type || 'free',
+          membership_expires_at: user.membership_expires_at || null
+        }
+      });
+      created++;
+    }
   } catch (error) {
     if (error?.status === 409 || error?.status === 422) {
+      const details = error.errors?.map((item) => `${item.code}:${item.meta?.paramName || 'none'}`).join(',') ||
+        `HTTP_${error?.status || 'unknown'}`;
+      console.error(`Skipped one user: ${details}`);
       skipped++;
       continue;
     }
@@ -51,4 +107,4 @@ for (const user of users) {
   }
 }
 
-console.log(`Migration complete: ${created} created, ${skipped} skipped.`);
+console.log(`Migration complete: ${created} created, ${updated} updated, ${skipped} skipped.`);

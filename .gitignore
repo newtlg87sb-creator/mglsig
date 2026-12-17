@@ -20,6 +20,7 @@ __pycache__/
 
 # Sensitive migration exports
 supa_user.json
+*supabase*user*.json
 supabase-user.json
 
 # IDE and OS files
