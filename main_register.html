@@ -91,7 +91,7 @@
                 <p data-i18n="reg-subtitle" class="text-xs text-gray-500">MGL Signal-д нэгдэж амжилтаа эхлүүл</p>
             </div>
             
-            <form id="register-form" class="space-y-4 relative z-10">
+            <form id="register-form" class="hidden space-y-4 relative z-10">
                 <div class="space-y-1">
                     <label data-i18n="lbl-username" for="username" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Хэрэглэгчийн нэр</label>
                     <div class="relative">
@@ -139,6 +139,7 @@
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
                 </button>
             </form>
+            <div id="clerk-sign-up" class="relative z-10"></div>
 
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-has-account">Бүртгэлтэй хэрэглэгч үү?</span> <a data-i18n="link-login-now" href="main_login.html" class="text-brand-gold font-bold hover:underline ml-1">Нэвтрэх</a>
@@ -150,76 +151,20 @@
 
     <!-- Backend Integration Script -->
     <script>
-        // 'header.js' дотор 'sb' нэртэй Supabase client үүсгэгдсэн байгаа тул тэрийг ашиглана.
-        // Ингэснээр 'headers' алдаа болон 'GoTrueClient detected' анхааруулга арилна.
-        const supabaseClient = sb;
+        const errorDiv = document.getElementById('error-message');
 
-        document.addEventListener('DOMContentLoaded', function() {
-            const registerForm = document.getElementById('register-form');
-            const errorDiv = document.getElementById('error-message');
-            const btnText = document.getElementById('btn-text');
-            const btnSpinner = document.getElementById('btn-spinner');
-            const submitBtn = document.getElementById('submit-btn');
-
-            registerForm.addEventListener('submit', async function(e) {
-                e.preventDefault();
-                
-                const username = document.getElementById('username').value.trim();
-                const email = document.getElementById('email').value.trim();
-                const password = document.getElementById('password').value;
-                const confirmPassword = document.getElementById('confirm-password').value;
-                
-                const currentLang = localStorage.getItem('lang') || 'mn';
-                const t = (window.translations && window.translations[currentLang]) ? 
-                    window.translations[currentLang] : 
-                    { 'btn-loading': 'Уншиж байна...', 'msg-reg-success': 'Амжилттай бүртгүүллээ! {seconds} секундын дараа шилжинэ.', 'btn-reg-submit': 'Бүртгүүлэх' };
-
-                if (password !== confirmPassword) {
-                    showStatus('Нууц үгнүүд таарахгүй байна.', 'error');
-                    return;
-                }
-
-                if (password.length < 6) {
-                    showStatus('Нууц үг дор хаяж 6 тэмдэгт байх ёстой.', 'error');
-                    return;
-                }
-
-                setLoading(true);
-
-                try {
-                    const { data, error } = await supabaseClient.auth.signUp({
-                        email: email,
-                        password: password,
-                        options: {
-                            data: { display_name: username, membership_type: 'free' }
-                        }
-                    });
-
-                    if (error) throw error;
-
-                    // Хүлээхгүйгээр шууд нэвтрэх хуудас руу
-                    window.location.href = 'main_login.html';
-
-                } catch (error) {
-                    showStatus(error.message, 'error');
-                    setLoading(false);
-                }
+        window.loadClerk().then((clerk) => {
+            clerk.mountSignUp(document.getElementById('clerk-sign-up'), {
+                signInUrl: '/main_login.html',
+                appearance: { variables: { colorPrimary: '#c5a059' } }
             });
-
-            function setLoading(isLoading) {
-                btnText.textContent = isLoading ? (window.translations?.[localStorage.getItem('lang')]?.['btn-loading'] || 'Уншиж байна...') : (window.translations?.[localStorage.getItem('lang')]?.['btn-reg-submit'] || 'Бүртгүүлэх');
-                btnSpinner.classList.toggle('hidden', !isLoading);
-                submitBtn.disabled = isLoading;
-                submitBtn.classList.toggle('opacity-75', isLoading);
-                submitBtn.classList.toggle('cursor-not-allowed', isLoading);
-                if (isLoading) errorDiv.classList.add('hidden');
-            }
-
-            function showStatus(message, type) {
-                errorDiv.textContent = message;
-                errorDiv.className = type === 'error' ? "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20" : "text-green-500 text-xs text-center bg-green-500/10 p-2 rounded border border-green-500/20";
-                errorDiv.classList.remove('hidden');
-            }
+            clerk.addListener(() => {
+                if (clerk.session) window.location.replace('index.html');
+            });
+        }).catch((err) => {
+            errorDiv.textContent = err.message;
+            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
+            errorDiv.classList.remove('hidden');
         });
     </script>
     <script src="/static/js/access_control.js"></script>

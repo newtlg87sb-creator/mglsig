@@ -18,6 +18,10 @@ __pycache__/
 # Vercel
 .vercel
 
+# Sensitive migration exports
+supa_user.json
+supabase-user.json
+
 # IDE and OS files
 .vscode/
 Thumbs.db

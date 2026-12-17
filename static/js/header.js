@@ -253,18 +253,51 @@ const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_
 
 window.supabaseClient = sb;
 
+window.loadClerk = async function() {
+    if (window.__mglClerkPromise) return window.__mglClerkPromise;
+
+    window.__mglClerkPromise = (async () => {
+        const response = await fetch('/api/clerk-config', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Clerk is not configured');
+        const { publishableKey } = await response.json();
+        if (!publishableKey) throw new Error('Clerk publishable key is missing');
+
+        if (!window.Clerk) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js';
+                script.async = true;
+                script.crossOrigin = 'anonymous';
+                script.setAttribute('data-clerk-publishable-key', publishableKey);
+                script.onload = resolve;
+                script.onerror = () => reject(new Error('Clerk SDK could not be loaded'));
+                document.head.appendChild(script);
+            });
+        }
+
+        await window.Clerk.load();
+        return window.Clerk;
+    })();
+
+    return window.__mglClerkPromise;
+};
+
+window.getClerkSessionToken = async function() {
+    const clerk = await window.loadClerk();
+    if (!clerk.session) return null;
+    return clerk.session.getToken();
+};
+
 if (document.currentScript) {
     document.currentScript.insertAdjacentHTML('beforebegin', headerHTML);
 }
 
 window.handleLogout = async function() {
     try {
-        if (sb) {
-            const { error } = await sb.auth.signOut({ scope: 'local' });
-            if (error) throw error;
-        }
+        const clerk = await window.loadClerk();
+        if (clerk.session) await clerk.signOut();
     } catch (err) {
-        console.error("Supabase logout failed; clearing this browser's session", err);
+        console.error("Clerk logout failed", err);
     } finally {
         try {
             const response = await fetch('/api/alpha-access', {
@@ -331,53 +364,39 @@ window.changeLang = function(lang) {
 }
 
 async function checkUserLogin() {
-    let userStr = localStorage.getItem('user');
-    if (sb) {
-        try {
-            const { data: { session } } = await sb.auth.getSession();
-            if (session && session.user) {
-                const user = session.user;
-                const { data: profile, error: profileError } = await sb
-                    .from('User control')
-                    .select('username, membership_type, membership_expires_at')
-                    .eq('id', user.id)
-                    .maybeSingle();
+    let userStr = null;
+    try {
+        const token = await window.getClerkSessionToken();
+        if (!token) throw new Error("No Clerk session");
 
-                if (profileError) console.error("Supabase Sync Error:", profileError);
-                
-                const userData = {
-                    id: user.id,
-                    username: profile?.username || user.user_metadata.display_name || user.email.split('@')[0],
-                    email: user.email,
-                    membership_type: profile?.membership_type || 'free',
-                    membership_expires_at: profile?.membership_expires_at || user.user_metadata.membership_expires_at || null
-                };
-                
-                localStorage.setItem('user', JSON.stringify(userData));
-                userStr = JSON.stringify(userData);
+        const response = await fetch('/api/session-profile', {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store'
+        });
+        if (!response.ok) throw new Error("Clerk profile unavailable");
+        const user = await response.json();
+        localStorage.setItem('user', JSON.stringify(user));
+        userStr = JSON.stringify(user);
 
-                const path = window.location.pathname;
-                if (path.includes('main_login.html') || path.includes('main_register.html')) {
-                    const nextPage = new URLSearchParams(window.location.search).get('next');
-                    const isProtectedRedirect = path.includes('main_login.html') &&
-                        ['/data.html', '/main_chart.html', '/cards.html', '/condition.html'].includes(nextPage);
-                    if (!isProtectedRedirect) {
-                        window.location.href = 'index.html';
-                        return;
-                    }
-                }
-
-                const lockOverlay = document.getElementById('lock-overlay');
-                if (lockOverlay) {
-                    lockOverlay.remove();
-                    document.body.style.overflow = '';
-                }
-
-            } else { throw new Error("No session"); }
-        } catch (err) {
-            localStorage.removeItem('user');
-            userStr = null;
+        const path = window.location.pathname;
+        if (path.includes('main_login.html') || path.includes('main_register.html')) {
+            const nextPage = new URLSearchParams(window.location.search).get('next');
+            const isProtectedRedirect = path.includes('main_login.html') &&
+                ['/data.html', '/main_chart.html', '/cards.html', '/condition.html'].includes(nextPage);
+            if (!isProtectedRedirect) {
+                window.location.href = 'index.html';
+                return;
+            }
         }
+
+        const lockOverlay = document.getElementById('lock-overlay');
+        if (lockOverlay) {
+            lockOverlay.remove();
+            document.body.style.overflow = '';
+        }
+    } catch (err) {
+        localStorage.removeItem('user');
+        userStr = null;
     }
 
     const dGuest = document.getElementById('desktop-guest');
@@ -487,17 +506,11 @@ document.addEventListener('DOMContentLoaded', () => {
     autoDetectUpdateTime();
     setTimeout(checkUserLogin, 100);
 
-    if (sb) {
-        sb.auth.onAuthStateChange((event, session) => {
-            console.log("Auth Event:", event);
-            if (event === 'SIGNED_OUT') {
-                localStorage.removeItem('user');
-                checkUserLogin();
-            } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-                checkUserLogin();
-            }
-        });
-    }
+    window.loadClerk().then((clerk) => {
+        clerk.addListener(() => checkUserLogin());
+    }).catch((error) => {
+        console.error("Clerk authentication listener could not start:", error);
+    });
     
     // Анх ачаалагдахад маскийг гүйлгэх
     window.syncHeaderSpotlightText();

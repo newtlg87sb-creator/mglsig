@@ -82,7 +82,7 @@
                 <p data-i18n="login-subtitle" class="text-xs text-gray-500">Арилжааны ертөнцөд тавтай морил</p>
             </div>
             
-            <form id="login-form" class="space-y-5 relative z-10">
+            <form id="login-form" class="hidden space-y-5 relative z-10">
                 <div class="space-y-1">
                     <label data-i18n="lbl-email" for="email" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Имэйл хаяг</label>
                     <div class="relative">
@@ -113,6 +113,7 @@
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
                 </button>
             </form>
+            <div id="clerk-sign-in" class="relative z-10"></div>
 
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-no-account">Бүртгэлгүй юу?</span> <a data-i18n="link-register-now" href="main_register.html" class="text-brand-gold font-bold hover:underline ml-1">Шинээр бүртгүүлэх</a>
@@ -123,14 +124,7 @@
     <script src="/static/js/footer.js"></script>
 
     <script>
-        // header.js-ээс 'sb' client-ийг авч ашиглана.
-        const supabaseClient = sb;
-
-        const form = document.getElementById('login-form');
         const errorDiv = document.getElementById('error-message');
-        const submitBtn = document.getElementById('submit-btn');
-        const btnText = document.getElementById('btn-text');
-        const btnSpinner = document.getElementById('btn-spinner');
         const protectedPages = new Set([
             '/data.html',
             '/main_chart.html',
@@ -153,85 +147,39 @@
             throw new Error(result.error || `Alpha access check failed (${response.status})`);
         }
 
-        async function restoreSession() {
-            const { data, error } = await supabaseClient.auth.getSession();
-            if (error) throw error;
-            if (!data.session) return;
-
-            if (requestedPage) {
-                await grantAlphaPageAccess(data.session.access_token);
-                window.location.replace(requestedPage);
-                return;
+        window.loadClerk().then((clerk) => {
+            if (clerk.session) {
+                completeSignIn(clerk);
+            } else {
+                clerk.mountSignIn(document.getElementById('clerk-sign-in'), {
+                    signUpUrl: '/main_register.html',
+                    appearance: { variables: { colorPrimary: '#c5a059' } }
+                });
+                clerk.addListener(() => {
+                    if (clerk.session) completeSignIn(clerk);
+                });
             }
-
-            window.location.replace('index.html');
-        }
-
-        restoreSession().catch(err => {
+        }).catch((err) => {
             errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
             errorDiv.textContent = err.message;
             errorDiv.classList.remove('hidden');
         });
 
-        form.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-
-            // Түр зуур товчийг идэвхгүй болгох
-            errorDiv.classList.add('hidden');
-            btnText.textContent = "Уншиж байна...";
-            btnSpinner.classList.remove('hidden');
-            submitBtn.disabled = true;
-            submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
-
+        async function completeSignIn(clerk) {
             try {
-                const { data, error } = await supabaseClient.auth.signInWithPassword({
-                    email: email,
-                    password: password
-                });
-
-                if (error) throw error;
-
-                // Нэвтэрсний дараа шууд баазаас (User control хүснэгтээс) хамгийн сүүлийн статусыг татах
-                const { data: profile } = await supabaseClient
-                    .from('User control')
-                    .select('username, membership_type, membership_expires_at')
-                    .eq('id', data.user.id)
-                    .maybeSingle();
-
-                // Өгөгдлийг түр хадгалах, 5 секундын дараа localStorage-д хийнэ
-                const pendingUserData = {
-                    id: data.user.id,
-                    username: profile?.username || data.user.user_metadata.display_name || data.user.email.split('@')[0],
-                    email: data.user.email,
-                    membership_type: profile?.membership_type || data.user.user_metadata.membership_type || 'free',
-                    membership_expires_at: profile?.membership_expires_at || data.user.user_metadata.membership_expires_at || null
-                };
-
-                // Амжилттай болсон үед харагдах байдал
-                localStorage.setItem('user', JSON.stringify(pendingUserData));
+                const accessToken = await clerk.session.getToken();
                 if (requestedPage) {
-                    await grantAlphaPageAccess(data.session.access_token);
+                    await grantAlphaPageAccess(accessToken);
                     window.location.replace(requestedPage);
                 } else {
-                    window.location.replace("index.html");
+                    window.location.replace('index.html');
                 }
-
             } catch (err) {
-                // Алдааны мэдээлэл харуулах
                 errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
-                errorDiv.textContent = "Нэвтэрч чадсангүй: " + err.message;
+                errorDiv.textContent = err.message;
                 errorDiv.classList.remove('hidden');
-                
-                // Товчийг буцааж идэвхжүүлэх
-                btnText.textContent = "Нэвтрэх";
-                btnSpinner.classList.add('hidden');
-                submitBtn.disabled = false;
-                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
             }
-        });
+        }
     </script>
     <script src="/static/js/access_control.js"></script>
 </body>

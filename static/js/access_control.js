@@ -37,23 +37,22 @@
     }
 
     try {
-        if (typeof sb === 'undefined' || !sb) {
-            throw new Error('Supabase authentication is unavailable');
-        }
-
-        const { data: { session }, error: sessionError } = await sb.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!session?.user?.id) {
+        const accessToken = await window.getClerkSessionToken();
+        if (!accessToken) {
             denyAccess('/main_login.html', 'Энэ хуудсыг үзэхийн тулд нэвтэрнэ үү.');
             return;
         }
 
-        const { data: profile, error: profileError } = await sb
-            .from('User control')
-            .select('membership_type, membership_expires_at')
-            .eq('id', session.user.id)
-            .maybeSingle();
-        if (profileError) throw profileError;
+        const profileResponse = await fetch('/api/session-profile', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            cache: 'no-store'
+        });
+        if (profileResponse.status === 401) {
+            denyAccess('/main_login.html', 'Энэ хуудсыг үзэхийн тулд нэвтэрнэ үү.');
+            return;
+        }
+        if (!profileResponse.ok) throw new Error('Unable to load membership profile');
+        const profile = await profileResponse.json();
 
         const membershipType = String(profile?.membership_type || '').toLowerCase();
         const expiration = profile?.membership_expires_at

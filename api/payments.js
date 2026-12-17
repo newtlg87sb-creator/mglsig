@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { randomUUID } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import { createClerkClient, verifyToken } from '@clerk/backend';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -9,6 +10,7 @@ const nowPaymentsKey = process.env.NOWPAYMENTS_API_KEY;
 const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
 const ipnCallbackUrl = process.env.NOWPAYMENTS_IPN_CALLBACK_URL ||
   'https://mglsignal.com/api/payments?action=webhook';
+const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const supabase = supabaseUrl && serviceRoleKey
   ? createClient(supabaseUrl, serviceRoleKey)
   : null;
@@ -57,41 +59,30 @@ async function createSubscriptionInvoice(req, res) {
       return res.status(401).json({ error: 'Sign in to purchase a subscription' });
     }
 
-    if (!supabaseUrl || !supabaseApiKey || !nowPaymentsKey || !supabase) {
+    if (!supabaseUrl || !supabaseApiKey || !nowPaymentsKey || !supabase || !clerkSecretKey) {
       console.error('Subscription invoice configuration is incomplete');
       return res.status(503).json({ error: 'Payment service is not configured' });
     }
 
-    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: {
-        apikey: supabaseApiKey,
-        Authorization: `Bearer ${accessToken}`
-      },
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!authResponse.ok) {
-      const authError = await authResponse.json().catch(() => ({}));
-      console.error('Supabase rejected subscription session:', {
-        status: authResponse.status,
-        code: authError.code,
-        message: authError.msg || authError.message || authError.error_description
-      });
-      if (authResponse.status === 401 && authError.code !== 'unregistered_api_key') {
-        return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
-      }
-      return res.status(503).json({ error: 'Unable to verify your account right now. Please try again later.' });
+    let clerkPayload;
+    try {
+      clerkPayload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
+    } catch (error) {
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
     }
-    const user = await authResponse.json();
-    if (!user.id) {
+    if (!clerkPayload?.sub) {
       return res.status(401).json({ error: 'Unable to verify your account' });
     }
+    const clerk = createClerkClient({ secretKey: clerkSecretKey });
+    const clerkUser = await clerk.users.getUser(clerkPayload.sub);
+    const profileId = clerkUser.externalId || clerkPayload.sub;
 
     const orderId = randomUUID();
     const { error: orderError } = await supabase
       .from('subscription_orders')
       .insert({
         order_id: orderId,
-        user_id: user.id,
+        user_id: profileId,
         plan,
         price_amount: selectedPlan.price,
         price_currency: 'usd',

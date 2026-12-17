@@ -8,7 +8,11 @@
     "node": ">=22"
   },
   "dependencies": {
+    "@clerk/backend": "^3.39.1",
     "@supabase/supabase-js": "^2.103.0",
     "@vercel/functions": "^4.0.0"
+  },
+  "scripts": {
+    "migrate:supabase-users": "node scripts/migrate-supabase-users.js"
   }
 }

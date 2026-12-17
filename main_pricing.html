@@ -350,19 +350,13 @@
                 nowpaymentsBtn.addEventListener('click', async (e) => {
                     e.preventDefault();
                     
-                    if (typeof sb === 'undefined' || !sb) {
-                        alert('Нэвтрэх систем холбогдсонгүй. Хуудсаа шинэчлээд дахин оролдоно уу.');
-                        return;
-                    }
-
                     nowpaymentsBtn.innerText = "ТӨЛБӨРИЙН ЛИНК ҮҮСГЭЖ БАЙНА...";
                     nowpaymentsBtn.style.pointerEvents = 'none';
                     nowpaymentsBtn.style.opacity = '0.7';
 
                     try {
-                        const { data: { session }, error: sessionError } = await sb.auth.getSession();
-                        if (sessionError) throw sessionError;
-                        if (!session) {
+                        const accessToken = await window.getClerkSessionToken();
+                        if (!accessToken) {
                             window.location.href = '/main_login.html';
                             return;
                         }
@@ -371,7 +365,7 @@
                             method: 'POST',
                             headers: {
                                 'Content-Type': 'application/json',
-                                Authorization: `Bearer ${session.access_token}`
+                                Authorization: `Bearer ${accessToken}`
                             },
                             body: JSON.stringify({ plan: selectedPlan })
                         });
