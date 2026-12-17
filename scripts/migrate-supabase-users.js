@@ -40,7 +40,9 @@ for (const user of users) {
       await clerk.users.updateUser(existingUser.id, {
         passwordDigest: user.password_digest,
         passwordHasher: 'bcrypt',
-        skipPasswordChecks: true,
+        skipPasswordChecks: true
+      });
+      await clerk.users.updateUserMetadata(existingUser.id, {
         publicMetadata: {
           membership_type: user.membership_type || 'free',
           membership_expires_at: user.membership_expires_at || null
@@ -60,7 +62,9 @@ for (const user of users) {
         externalId: user.external_id,
         passwordDigest: user.password_digest,
         passwordHasher: 'bcrypt',
-        skipPasswordChecks: true,
+        skipPasswordChecks: true
+      });
+      await clerk.users.updateUserMetadata(emailUser.id, {
         publicMetadata: {
           membership_type: user.membership_type || 'free',
           membership_expires_at: user.membership_expires_at || null

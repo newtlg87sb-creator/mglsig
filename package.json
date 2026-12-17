@@ -8,7 +8,8 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@clerk/backend": "^3.39.1",
+    "@clerk/backend": "^3.40.0",
+    "@clerk/clerk-js": "^6.50.6",
     "@supabase/supabase-js": "^2.103.0",
     "@vercel/functions": "^4.0.0"
   },
