@@ -106,13 +106,32 @@
                     </div>
                 </div>
 
-                <div id="error-message" class="hidden text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20"></div>
-
                 <button type="submit" id="submit-btn" class="w-full bg-brand-gold text-black font-bold py-3.5 rounded-lg hover:bg-white transition transform hover:scale-[1.01] shadow-lg shadow-brand-gold/20 uppercase text-xs tracking-widest flex justify-center items-center">
                     <span data-i18n="btn-login-submit" id="btn-text">Нэвтрэх</span>
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
                 </button>
             </form>
+
+            <form id="verification-form" class="hidden space-y-4 relative z-10">
+                <p id="verification-instructions" class="text-sm text-gray-300 text-center"></p>
+                <label for="verification-method" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Баталгаажуулах арга</label>
+                <select id="verification-method" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 px-3 text-sm text-white focus:border-brand-gold focus:outline-none"></select>
+                <p id="verification-hint" class="text-xs text-gray-500 text-center"></p>
+                <input type="text" id="verification-code" inputmode="numeric" autocomplete="one-time-code" required class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 px-3 text-sm focus:border-brand-gold focus:outline-none text-white" aria-label="Баталгаажуулах код">
+                <button type="submit" id="verification-submit" class="w-full bg-brand-gold text-black font-bold py-3.5 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest">Үргэлжлүүлэх</button>
+            </form>
+
+            <div id="error-message" class="hidden mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10" role="alert"></div>
+
+            <div id="google-login-container" class="mt-5 space-y-4 relative z-10">
+                <div class="flex items-center gap-3 text-[10px] uppercase tracking-widest text-gray-600">
+                    <span class="h-px flex-1 bg-brand-border"></span><span>эсвэл</span><span class="h-px flex-1 bg-brand-border"></span>
+                </div>
+                <button type="button" id="google-login-btn" class="w-full border border-brand-border text-white font-semibold py-3 rounded-lg hover:bg-white/5 transition text-sm flex justify-center items-center gap-3">
+                    <i class="fab fa-google text-base"></i> Google-ээр нэвтрэх
+                </button>
+            </div>
+
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-no-account">Бүртгэлгүй юу?</span> <a data-i18n="link-register-now" href="main_register.html" class="text-brand-gold font-bold hover:underline ml-1">Шинээр бүртгүүлэх</a>
             </div>
@@ -124,9 +143,19 @@
     <script>
         const errorDiv = document.getElementById('error-message');
         const loginForm = document.getElementById('login-form');
+        const verificationForm = document.getElementById('verification-form');
         const loginButton = document.getElementById('submit-btn');
         const loginButtonText = document.getElementById('btn-text');
         const loginSpinner = document.getElementById('btn-spinner');
+        const verificationMethod = document.getElementById('verification-method');
+        const verificationCode = document.getElementById('verification-code');
+        const verificationHint = document.getElementById('verification-hint');
+        const verificationInstructions = document.getElementById('verification-instructions');
+        const googleLoginButton = document.getElementById('google-login-btn');
+        const googleLoginContainer = document.getElementById('google-login-container');
+        let pendingSignIn = null;
+        let pendingVerification = null;
+        let verificationInProgress = false;
         const protectedPages = new Set([
             '/data.html',
             '/main_chart.html',
@@ -150,58 +179,203 @@
         }
 
         window.loadClerk().then((clerk) => {
-            if (clerk.session) completeSignIn(clerk);
+            if (clerk.session) return completeSignIn(clerk);
         }).catch(showLoginError);
 
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
-            errorDiv.classList.add('hidden');
-            loginButton.disabled = true;
-            loginButtonText.textContent = 'Уншиж байна...';
-            loginSpinner.classList.remove('hidden');
-
             try {
+                clearLoginError();
+                setLoginLoading(true);
                 const clerk = await window.loadClerk();
                 const signIn = await clerk.client.signIn.create({
                     strategy: 'password',
                     identifier: document.getElementById('email').value.trim(),
                     password: document.getElementById('password').value
                 });
-                if (signIn.status !== 'complete' || !signIn.createdSessionId) {
-                    throw new Error('Нэвтрэлтийг дуусгах нэмэлт баталгаажуулалт шаардлагатай.');
-                }
-                await clerk.setActive({ session: signIn.createdSessionId });
-                await completeSignIn(clerk);
+                await continueSignIn(signIn, clerk);
             } catch (error) {
                 showLoginError(error);
-                loginButton.disabled = false;
-                loginButtonText.textContent = 'Нэвтрэх';
-                loginSpinner.classList.add('hidden');
+            } finally {
+                setLoginLoading(false);
             }
         });
 
-        async function completeSignIn(clerk) {
+        verificationMethod.addEventListener('change', prepareSelectedFactor);
+
+        verificationForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!pendingSignIn || !pendingVerification) return;
+
+            const submitButton = document.getElementById('verification-submit');
+            submitButton.disabled = true;
+            clearLoginError();
             try {
-                const accessToken = await clerk.session.getToken();
-                if (requestedPage) {
-                    await grantAlphaPageAccess(accessToken);
-                    window.location.replace(requestedPage);
+                const clerk = await window.loadClerk();
+                const factor = pendingVerification.factor;
+                const params = {
+                    strategy: factor.strategy,
+                    code: verificationCode.value.trim()
+                };
+                const result = pendingVerification.stage === 'second'
+                    ? await pendingSignIn.attemptSecondFactor(params)
+                    : await pendingSignIn.attemptFirstFactor(params);
+                verificationCode.value = '';
+                await continueSignIn(result, clerk);
+            } catch (error) {
+                showLoginError(error);
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+
+        googleLoginButton.addEventListener('click', async () => {
+            googleLoginButton.disabled = true;
+            clearLoginError();
+            try {
+                const clerk = await window.loadClerk();
+                await clerk.client.signIn.authenticateWithRedirect({
+                    strategy: 'oauth_google',
+                    redirectUrl: new URL('/sso-callback.html', window.location.origin).href,
+                    redirectUrlComplete: new URL(requestedPage || '/index.html', window.location.origin).href
+                });
+            } catch (error) {
+                showLoginError(error);
+                googleLoginButton.disabled = false;
+            }
+        });
+
+        async function continueSignIn(signIn, clerk) {
+            if (signIn.status === 'complete' && signIn.createdSessionId) {
+                pendingSignIn = null;
+                await clerk.setActive({ session: signIn.createdSessionId });
+                await completeSignIn(clerk);
+                return;
+            }
+
+            if (signIn.status === 'needs_second_factor' || signIn.status === 'needs_client_trust') {
+                await showVerificationStep(signIn, 'second');
+                return;
+            }
+
+            if (signIn.status === 'needs_first_factor') {
+                await showVerificationStep(signIn, 'first');
+                return;
+            }
+
+            const statusMessages = {
+                needs_new_password: 'Нууц үгээ шинэчлэх шаардлагатай байна. “Нууц үг мартсан?” холбоосоор шинэчилнэ үү.',
+                needs_protect_check: 'Аюулгүй байдлын шалгалт шаардлагатай байна. Хуудас дахин ачаалаад дахин оролдоно уу.'
+            };
+            throw new Error(statusMessages[signIn.status] ||
+                `Нэвтрэлтийг үргэлжлүүлэх боломжгүй байна (${signIn.status || 'тодорхойгүй төлөв'}).`);
+        }
+
+        async function showVerificationStep(signIn, stage) {
+            pendingSignIn = signIn;
+            const supportedFactors = stage === 'second'
+                ? (signIn.supportedSecondFactors || [])
+                : (signIn.supportedFirstFactors || []);
+            const supportedStrategies = new Set(['email_code', 'phone_code', 'totp', 'backup_code']);
+            const factors = supportedFactors.filter((factor) => supportedStrategies.has(factor.strategy));
+
+            if (!factors.length) {
+                const available = supportedFactors.map((factor) => factor.strategy).filter(Boolean).join(', ');
+                throw new Error(available
+                    ? `Таны нэвтрэлтэд ${available} баталгаажуулалт шаардлагатай байна. Энэ баталгаажуулах аргыг одоогоор энэ хуудсанд дэмжээгүй.`
+                    : 'Clerk нэмэлт баталгаажуулалт шаардсан боловч ашиглах арга буцаасангүй. Тохиргоог шалгана уу.');
+            }
+
+            verificationMethod.replaceChildren();
+            factors.forEach((factor, index) => {
+                const option = document.createElement('option');
+                option.value = String(index);
+                const labels = {
+                    email_code: 'Имэйл код',
+                    phone_code: 'SMS код',
+                    totp: 'Authenticator апп',
+                    backup_code: 'Нөөц код'
+                };
+                const label = labels[factor.strategy] || factor.strategy;
+                option.textContent = factor.safeIdentifier
+                    ? `${label} (${factor.safeIdentifier})`
+                    : label;
+                verificationMethod.appendChild(option);
+            });
+
+            verificationInstructions.textContent = stage === 'second'
+                ? 'Нэвтрэлтийг дуусгахын тулд нэмэлт баталгаажуулалт хийнэ үү.'
+                : 'Нэвтрэлтийг үргэлжлүүлэхийн тулд имэйл эсвэл утсаа баталгаажуулна уу.';
+            loginForm.classList.add('hidden');
+            googleLoginContainer.classList.add('hidden');
+            verificationForm.classList.remove('hidden');
+            pendingVerification = { stage, factor: factors[0] };
+            await prepareSelectedFactor();
+        }
+
+        async function prepareSelectedFactor() {
+            if (!pendingSignIn || !pendingVerification || verificationInProgress) return;
+            const factors = pendingVerification.stage === 'second'
+                ? (pendingSignIn.supportedSecondFactors || [])
+                : (pendingSignIn.supportedFirstFactors || []);
+            const factor = factors.filter((item) =>
+                ['email_code', 'phone_code', 'totp', 'backup_code'].includes(item.strategy)
+            )[Number(verificationMethod.value)];
+            if (!factor) return;
+
+            pendingVerification.factor = factor;
+            verificationInProgress = true;
+            verificationMethod.disabled = true;
+            verificationCode.value = '';
+            try {
+                if (factor.strategy === 'email_code' || factor.strategy === 'phone_code') {
+                    const params = { strategy: factor.strategy };
+                    if (factor.emailAddressId) params.emailAddressId = factor.emailAddressId;
+                    if (factor.phoneNumberId) params.phoneNumberId = factor.phoneNumberId;
+                    pendingSignIn = pendingVerification.stage === 'second'
+                        ? await pendingSignIn.prepareSecondFactor(params)
+                        : await pendingSignIn.prepareFirstFactor(params);
+                    verificationHint.textContent = `Баталгаажуулах код ${factor.safeIdentifier || 'таны бүртгэлтэй хаяг'} руу илгээгдлээ.`;
                 } else {
-                    window.location.replace('index.html');
+                    verificationHint.textContent = factor.strategy === 'totp'
+                        ? 'Authenticator аппын нэг удаагийн кодыг оруулна уу.'
+                        : 'Clerk-ээс өгсөн нөөц кодын нэгийг оруулна уу.';
                 }
-            } catch (err) {
-                errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
-                errorDiv.textContent = err.message;
-                errorDiv.classList.remove('hidden');
+            } catch (error) {
+                showLoginError(error);
+            } finally {
+                verificationInProgress = false;
+                verificationMethod.disabled = false;
+            }
+        }
+
+        function setLoginLoading(isLoading) {
+            loginButton.disabled = isLoading;
+            loginButtonText.textContent = isLoading ? 'Уншиж байна...' : 'Нэвтрэх';
+            loginSpinner.classList.toggle('hidden', !isLoading);
+        }
+
+        function clearLoginError() {
+            errorDiv.classList.add('hidden');
+            errorDiv.textContent = '';
+        }
+
+        async function completeSignIn(clerk) {
+            const accessToken = await clerk.session.getToken();
+            if (requestedPage) {
+                await grantAlphaPageAccess(accessToken);
+                window.location.replace(requestedPage);
+            } else {
+                window.location.replace('index.html');
             }
         }
 
         function showLoginError(error) {
-            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
             errorDiv.textContent = error?.errors?.[0]?.longMessage ||
                 error?.errors?.[0]?.message ||
                 error.message ||
                 'Нэвтрэхэд алдаа гарлаа.';
+            errorDiv.className = "mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10";
             errorDiv.classList.remove('hidden');
         }
     </script>

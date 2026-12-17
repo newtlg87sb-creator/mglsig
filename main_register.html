@@ -132,8 +132,6 @@
                     </div>
                 </div>
 
-                <div id="error-message" class="hidden text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20"></div>
-
                 <button type="submit" id="submit-btn" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-lg hover:bg-blue-500 transition transform hover:scale-[1.01] shadow-lg shadow-blue-600/20 uppercase text-xs tracking-widest flex justify-center items-center">
                     <span data-i18n="btn-reg-submit" id="btn-text">Бүртгүүлэх</span>
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
@@ -145,6 +143,18 @@
                 <div id="verification-error" class="hidden text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20"></div>
                 <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-lg hover:bg-blue-500 transition uppercase text-xs tracking-widest">Баталгаажуулах</button>
             </form>
+
+            <div id="error-message" class="hidden mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10" role="alert"></div>
+
+            <div id="google-register-container" class="mt-5 space-y-4 relative z-10">
+                <div class="flex items-center gap-3 text-[10px] uppercase tracking-widest text-gray-600">
+                    <span class="h-px flex-1 bg-brand-border"></span><span>эсвэл</span><span class="h-px flex-1 bg-brand-border"></span>
+                </div>
+                <button type="button" id="google-register-btn" class="w-full border border-brand-border text-white font-semibold py-3 rounded-lg hover:bg-white/5 transition text-sm flex justify-center items-center gap-3">
+                    <i class="fab fa-google text-base"></i> Google-ээр бүртгүүлэх
+                </button>
+            </div>
+
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-has-account">Бүртгэлтэй хэрэглэгч үү?</span> <a data-i18n="link-login-now" href="main_login.html" class="text-brand-gold font-bold hover:underline ml-1">Нэвтрэх</a>
             </div>
@@ -158,6 +168,8 @@
         const errorDiv = document.getElementById('error-message');
         const registerForm = document.getElementById('register-form');
         const verificationForm = document.getElementById('verification-form');
+        const googleRegisterButton = document.getElementById('google-register-btn');
+        const googleRegisterContainer = document.getElementById('google-register-container');
         let pendingSignUp = null;
 
         window.loadClerk().then((clerk) => {
@@ -183,6 +195,7 @@
 
                 await pendingSignUp.prepareEmailAddressVerification({ strategy: 'email_code' });
                 registerForm.classList.add('hidden');
+                googleRegisterContainer.classList.add('hidden');
                 verificationForm.classList.remove('hidden');
             } catch (error) {
                 showRegisterError(error);
@@ -212,6 +225,22 @@
             }
         });
 
+        googleRegisterButton.addEventListener('click', async () => {
+            googleRegisterButton.disabled = true;
+            errorDiv.classList.add('hidden');
+            try {
+                const clerk = await window.loadClerk();
+                await clerk.client.signUp.authenticateWithRedirect({
+                    strategy: 'oauth_google',
+                    redirectUrl: new URL('/sso-callback.html', window.location.origin).href,
+                    redirectUrlComplete: new URL('/index.html', window.location.origin).href
+                });
+            } catch (error) {
+                showRegisterError(error);
+                googleRegisterButton.disabled = false;
+            }
+        });
+
         async function finishRegistration(clerk, sessionId) {
             await clerk.setActive({ session: sessionId });
             window.location.replace('index.html');
@@ -222,7 +251,7 @@
                 error?.errors?.[0]?.message ||
                 error.message ||
                 'Бүртгүүлэхэд алдаа гарлаа.';
-            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
+            errorDiv.className = "mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10";
             errorDiv.classList.remove('hidden');
         }
     </script>

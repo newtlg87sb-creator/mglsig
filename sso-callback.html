@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google нэвтрэлт - MGL Signal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: { brand: { gold: '#c5a059' } },
+                    fontFamily: { inter: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="/static/main_style.css">
+</head>
+<body class="min-h-screen bg-[#05070a] text-white flex items-center justify-center px-4">
+    <main class="w-full max-w-md text-center">
+        <i id="callback-spinner" class="fas fa-circle-notch fa-spin text-brand-gold text-3xl mb-5" aria-hidden="true"></i>
+        <h1 id="callback-title" class="text-xl font-bold mb-3">Google нэвтрэлтийг баталгаажуулж байна</h1>
+        <p id="callback-message" class="text-sm text-gray-400">Түр хүлээнэ үү...</p>
+        <div id="callback-links" class="hidden mt-6 text-sm">
+            <a href="/main_login.html" class="text-brand-gold hover:underline">Нэвтрэх хуудас</a>
+            <span class="mx-2 text-gray-600">|</span>
+            <a href="/main_register.html" class="text-brand-gold hover:underline">Бүртгүүлэх хуудас</a>
+        </div>
+    </main>
+
+    <script src="/static/js/header.js"></script>
+    <script>
+        const callbackMessage = document.getElementById('callback-message');
+        const callbackSpinner = document.getElementById('callback-spinner');
+        const callbackLinks = document.getElementById('callback-links');
+
+        window.loadClerk()
+            .then((clerk) => clerk.handleRedirectCallback({
+                signInUrl: '/main_login.html',
+                signUpUrl: '/main_register.html',
+                signInFallbackRedirectUrl: '/index.html',
+                signUpFallbackRedirectUrl: '/index.html'
+            }))
+            .then(async () => {
+                const clerk = await window.loadClerk();
+                if (clerk.session) {
+                    window.location.replace('/index.html');
+                    return;
+                }
+
+                throw new Error('Google нэвтрэлт бүрэн дууссангүй. Нэвтрэх эсвэл бүртгүүлэх хуудсаас дахин оролдоно уу.');
+            })
+            .catch((error) => {
+                callbackSpinner.classList.add('hidden');
+                callbackMessage.textContent = error?.errors?.[0]?.longMessage ||
+                    error?.errors?.[0]?.message ||
+                    error.message ||
+                    'Google нэвтрэлт амжилтгүй боллоо.';
+                callbackLinks.classList.remove('hidden');
+            });
+    </script>
+</body>
+</html>
