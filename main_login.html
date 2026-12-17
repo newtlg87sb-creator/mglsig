@@ -82,7 +82,7 @@
                 <p data-i18n="login-subtitle" class="text-xs text-gray-500">Арилжааны ертөнцөд тавтай морил</p>
             </div>
             
-            <form id="login-form" class="hidden space-y-5 relative z-10">
+            <form id="login-form" class="space-y-5 relative z-10">
                 <div class="space-y-1">
                     <label data-i18n="lbl-email" for="email" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Имэйл хаяг</label>
                     <div class="relative">
@@ -113,7 +113,6 @@
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
                 </button>
             </form>
-            <div id="clerk-sign-in" class="relative z-10"></div>
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-no-account">Бүртгэлгүй юу?</span> <a data-i18n="link-register-now" href="main_register.html" class="text-brand-gold font-bold hover:underline ml-1">Шинээр бүртгүүлэх</a>
             </div>
@@ -124,6 +123,10 @@
 
     <script>
         const errorDiv = document.getElementById('error-message');
+        const loginForm = document.getElementById('login-form');
+        const loginButton = document.getElementById('submit-btn');
+        const loginButtonText = document.getElementById('btn-text');
+        const loginSpinner = document.getElementById('btn-spinner');
         const protectedPages = new Set([
             '/data.html',
             '/main_chart.html',
@@ -147,22 +150,34 @@
         }
 
         window.loadClerk().then((clerk) => {
-            if (clerk.session) {
-                completeSignIn(clerk);
-            } else {
-                clerk.mountSignIn(document.getElementById('clerk-sign-in'), {
-                    routing: 'hash',
-                    signUpUrl: '/main_register.html',
-                    appearance: { variables: { colorPrimary: '#c5a059' } }
+            if (clerk.session) completeSignIn(clerk);
+        }).catch(showLoginError);
+
+        loginForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            errorDiv.classList.add('hidden');
+            loginButton.disabled = true;
+            loginButtonText.textContent = 'Уншиж байна...';
+            loginSpinner.classList.remove('hidden');
+
+            try {
+                const clerk = await window.loadClerk();
+                const signIn = await clerk.client.signIn.create({
+                    strategy: 'password',
+                    identifier: document.getElementById('email').value.trim(),
+                    password: document.getElementById('password').value
                 });
-                clerk.addListener(() => {
-                    if (clerk.session) completeSignIn(clerk);
-                });
+                if (signIn.status !== 'complete' || !signIn.createdSessionId) {
+                    throw new Error('Нэвтрэлтийг дуусгах нэмэлт баталгаажуулалт шаардлагатай.');
+                }
+                await clerk.setActive({ session: signIn.createdSessionId });
+                await completeSignIn(clerk);
+            } catch (error) {
+                showLoginError(error);
+                loginButton.disabled = false;
+                loginButtonText.textContent = 'Нэвтрэх';
+                loginSpinner.classList.add('hidden');
             }
-        }).catch((err) => {
-            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
-            errorDiv.textContent = err.message;
-            errorDiv.classList.remove('hidden');
         });
 
         async function completeSignIn(clerk) {
@@ -179,6 +194,15 @@
                 errorDiv.textContent = err.message;
                 errorDiv.classList.remove('hidden');
             }
+        }
+
+        function showLoginError(error) {
+            errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
+            errorDiv.textContent = error?.errors?.[0]?.longMessage ||
+                error?.errors?.[0]?.message ||
+                error.message ||
+                'Нэвтрэхэд алдаа гарлаа.';
+            errorDiv.classList.remove('hidden');
         }
     </script>
     <script src="/static/js/access_control.js"></script>

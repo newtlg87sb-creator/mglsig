@@ -91,7 +91,7 @@
                 <p data-i18n="reg-subtitle" class="text-xs text-gray-500">MGL Signal-д нэгдэж амжилтаа эхлүүл</p>
             </div>
             
-            <form id="register-form" class="hidden space-y-4 relative z-10">
+            <form id="register-form" class="space-y-4 relative z-10">
                 <div class="space-y-1">
                     <label data-i18n="lbl-username" for="username" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Хэрэглэгчийн нэр</label>
                     <div class="relative">
@@ -139,7 +139,12 @@
                     <i id="btn-spinner" class="fas fa-circle-notch fa-spin ml-2 hidden"></i>
                 </button>
             </form>
-            <div id="clerk-sign-up" class="relative z-10"></div>
+            <form id="verification-form" class="hidden space-y-4 relative z-10">
+                <p class="text-sm text-gray-300 text-center">Имэйлд илгээсэн баталгаажуулах кодыг оруулна уу.</p>
+                <input type="text" id="verification-code" inputmode="numeric" autocomplete="one-time-code" required class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 px-3 text-sm focus:border-brand-gold focus:outline-none text-white" aria-label="Баталгаажуулах код">
+                <div id="verification-error" class="hidden text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20"></div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-lg hover:bg-blue-500 transition uppercase text-xs tracking-widest">Баталгаажуулах</button>
+            </form>
             <div class="mt-8 text-center text-xs text-gray-500 relative z-10">
                 <span data-i18n="text-has-account">Бүртгэлтэй хэрэглэгч үү?</span> <a data-i18n="link-login-now" href="main_login.html" class="text-brand-gold font-bold hover:underline ml-1">Нэвтрэх</a>
             </div>
@@ -151,21 +156,75 @@
     <!-- Backend Integration Script -->
     <script>
         const errorDiv = document.getElementById('error-message');
+        const registerForm = document.getElementById('register-form');
+        const verificationForm = document.getElementById('verification-form');
+        let pendingSignUp = null;
 
         window.loadClerk().then((clerk) => {
-            clerk.mountSignUp(document.getElementById('clerk-sign-up'), {
-                routing: 'hash',
-                signInUrl: '/main_login.html',
-                appearance: { variables: { colorPrimary: '#c5a059' } }
-            });
-            clerk.addListener(() => {
-                if (clerk.session) window.location.replace('index.html');
-            });
-        }).catch((err) => {
-            errorDiv.textContent = err.message;
+            if (clerk.session) window.location.replace('index.html');
+        }).catch(showRegisterError);
+
+        registerForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            errorDiv.classList.add('hidden');
+
+            try {
+                const clerk = await window.loadClerk();
+                pendingSignUp = await clerk.client.signUp.create({
+                    username: document.getElementById('username').value.trim(),
+                    emailAddress: document.getElementById('email').value.trim(),
+                    password: document.getElementById('password').value
+                });
+
+                if (pendingSignUp.status === 'complete' && pendingSignUp.createdSessionId) {
+                    await finishRegistration(clerk, pendingSignUp.createdSessionId);
+                    return;
+                }
+
+                await pendingSignUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+                registerForm.classList.add('hidden');
+                verificationForm.classList.remove('hidden');
+            } catch (error) {
+                showRegisterError(error);
+            }
+        });
+
+        verificationForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const verificationError = document.getElementById('verification-error');
+            verificationError.classList.add('hidden');
+
+            try {
+                const clerk = await window.loadClerk();
+                const result = await pendingSignUp.attemptEmailAddressVerification({
+                    code: document.getElementById('verification-code').value.trim()
+                });
+                if (result.status !== 'complete' || !result.createdSessionId) {
+                    throw new Error('Бүртгэлийг дуусгахад нэмэлт мэдээлэл шаардлагатай.');
+                }
+                await finishRegistration(clerk, result.createdSessionId);
+            } catch (error) {
+                verificationError.textContent = error?.errors?.[0]?.longMessage ||
+                    error?.errors?.[0]?.message ||
+                    error.message ||
+                    'Баталгаажуулах кодыг шалгаж чадсангүй.';
+                verificationError.classList.remove('hidden');
+            }
+        });
+
+        async function finishRegistration(clerk, sessionId) {
+            await clerk.setActive({ session: sessionId });
+            window.location.replace('index.html');
+        }
+
+        function showRegisterError(error) {
+            errorDiv.textContent = error?.errors?.[0]?.longMessage ||
+                error?.errors?.[0]?.message ||
+                error.message ||
+                'Бүртгүүлэхэд алдаа гарлаа.';
             errorDiv.className = "text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20";
             errorDiv.classList.remove('hidden');
-        });
+        }
     </script>
     <script src="/static/js/access_control.js"></script>
 </body>
