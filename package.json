@@ -13,7 +13,11 @@
     "@supabase/supabase-js": "^2.103.0",
     "@vercel/functions": "^4.0.0"
   },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  },
   "scripts": {
+    "build:index-css": "tailwindcss -c ./tailwind.index.config.cjs -i ./static/tailwind.index.css -o ./static/index-tailwind.css --minify",
     "migrate:supabase-users": "node scripts/migrate-supabase-users.js"
   }
 }

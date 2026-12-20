@@ -83,7 +83,7 @@
         }
 
         .btc-invest-intro h1 span {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
         }
 
         .btc-invest-intro p {
@@ -118,7 +118,7 @@
             width: 14px;
             height: 14px;
             margin: 0 2px 0 0;
-            accent-color: #c5a059;
+            accent-color: var(--site-accent, #c5a059);
         }
 
         .btc-invest-legend-dot {
@@ -308,7 +308,7 @@
             border: 1px solid #263345;
             border-radius: 9px;
             background: #141d29;
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-size: 12px;
         }
 
@@ -346,8 +346,8 @@
         .invest-spinner {
             width: 15px;
             height: 15px;
-            border: 2px solid rgba(197, 160, 89, .2);
-            border-top-color: #c5a059;
+            border: 2px solid rgba(var(--site-accent-rgb, 197, 160, 89), .2);
+            border-top-color: var(--site-accent, #c5a059);
             border-radius: 50%;
             animation: invest-spin .7s linear infinite;
         }
@@ -431,7 +431,7 @@
 
         .invest-gauge-label {
             margin-top: 5px;
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-size: 10px;
             font-weight: 800;
             letter-spacing: .1em;
@@ -449,7 +449,7 @@
             height: 116px;
             place-items: center;
             border-radius: 50%;
-            background: conic-gradient(#c5a059 0 60%, #263140 60% 100%);
+            background: conic-gradient(var(--site-accent, #c5a059) 0 60%, #263140 60% 100%);
         }
 
         .invest-dom-ring strong {
@@ -484,8 +484,8 @@
         }
 
         .invest-pnl-card {
-            border-color: rgba(197, 160, 89, .23);
-            box-shadow: inset 0 0 40px rgba(197, 160, 89, .035);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), .23);
+            box-shadow: inset 0 0 40px rgba(var(--site-accent-rgb, 197, 160, 89), .035);
         }
 
         .invest-pnl-content {
@@ -1751,17 +1751,17 @@
                 const latest = candles[candles.length - 1][4];
                 const latestY = priceToY(latest);
                 ctx.setLineDash([4, 4]);
-                ctx.strokeStyle = "#c5a059";
+                ctx.strokeStyle = window.getSiteAccentColor();
                 ctx.beginPath();
                 ctx.moveTo(plotLeft, latestY);
                 ctx.lineTo(plotLeft + plotWidth, latestY);
                 ctx.stroke();
                 ctx.setLineDash([]);
-                ctx.fillStyle = "#c5a059";
+                ctx.fillStyle = window.getSiteAccentColor();
                 ctx.textAlign = "left";
                 ctx.font = "9px Inter, Arial, sans-serif";
                 ctx.fillRect(plotLeft + plotWidth + 2, latestY - 9, RIGHT - 4, 18);
-                ctx.fillStyle = "#080b10";
+                ctx.fillStyle = window.getSiteAccentButtonTextColor();
                 ctx.textBaseline = "middle";
                 ctx.fillText(formatPrice(latest), plotLeft + plotWidth + 5, latestY);
 
@@ -1799,9 +1799,9 @@
                     const crossPrice = maxPrice - ((hover.y - plotTop) / mainHeight) * (maxPrice - minPrice);
                     ctx.fillStyle = "#252014";
                     ctx.fillRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.strokeStyle = "#c5a059";
+                    ctx.strokeStyle = window.getSiteAccentColor();
                     ctx.strokeRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.fillStyle = "#f1d58f";
+                    ctx.fillStyle = window.getSiteAccentColor();
                     ctx.textAlign = "left";
                     ctx.textBaseline = "middle";
                     ctx.font = "9px Inter, Arial, sans-serif";
@@ -2062,6 +2062,7 @@
             } else {
                 window.addEventListener("resize", draw);
             }
+            window.addEventListener("mglaccentchange", draw);
 
             chartControls.ticker?.load?.(marketInput.value);
             loadHistory();
@@ -2263,6 +2264,7 @@
                 }
             }
 
+            let btcDominance = null;
             async function loadDominance() {
                 try {
                     const response = await fetch("https://api.coingecko.com/api/v3/global");
@@ -2273,16 +2275,24 @@
                     const eth = Number(percentages?.eth);
                     if (!Number.isFinite(btc)) throw new Error("BTC dominance өгөгдөл олдсонгүй.");
 
+                    btcDominance = btc;
                     get("invest-dom-value").textContent = `${btc.toFixed(2)}%`;
                     get("invest-dom-eth").textContent = Number.isFinite(eth) ? `${eth.toFixed(2)}%` : "—";
                     get("invest-dom-others").textContent = `${Math.max(0, 100 - btc - (Number.isFinite(eth) ? eth : 0)).toFixed(2)}%`;
                     get("invest-dom-ring").style.background =
-                        `conic-gradient(#c5a059 0 ${btc}%, #263140 ${btc}% 100%)`;
+                        `conic-gradient(${window.getSiteAccentColor()} 0 ${btc}%, #263140 ${btc}% 100%)`;
                     setLoadComplete("invest-dom-loading", "invest-dom-content");
                 } catch (error) {
                     setLoadError("invest-dom-loading", `BTC dominance ачаалж чадсангүй: ${error.message}`);
                 }
             }
+
+            window.addEventListener("mglaccentchange", () => {
+                if (btcDominance !== null) {
+                    get("invest-dom-ring").style.background =
+                        `conic-gradient(${window.getSiteAccentColor()} 0 ${btcDominance}%, #263140 ${btcDominance}% 100%)`;
+                }
+            });
 
             function tileColor(change) {
                 const amount = Math.min(1, Math.abs(change) / 8);

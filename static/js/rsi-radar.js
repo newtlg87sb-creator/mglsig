@@ -73,6 +73,8 @@
     cx = width / 2;
     cy = height / 2;
     maxRadius = Math.max(70, Math.min(cx, cy) - 52);
+    update(0);
+    draw();
   }
 
   window.addEventListener("resize", resize);
@@ -189,7 +191,7 @@
 
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#090d16";
-    ctx.strokeStyle = "#c5a059";
+    ctx.strokeStyle = window.getSiteAccentColor();
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(cx, cy, 16, 0, Math.PI * 2);
@@ -204,6 +206,8 @@
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
   }
+
+  window.addEventListener("mglaccentchange", draw);
 
   canvas.addEventListener("mousemove", (event) => {
     const rect = canvas.getBoundingClientRect();
@@ -223,15 +227,57 @@
     hoveredId = null;
   });
 
-  let lastTs = performance.now();
+  const frameInterval = 1000 / 30;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let isVisible = false;
+  let animationId = 0;
+  let lastTs = 0;
+  let lastFrameTs = 0;
+
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTs) / 1000);
-    lastTs = now;
-    update(dt);
-    draw();
-    requestAnimationFrame(loop);
+    animationId = 0;
+    if (!isVisible || document.hidden) return;
+
+    if (now - lastFrameTs >= frameInterval) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      lastFrameTs = now;
+      update(dt);
+      draw();
+    }
+
+    animationId = requestAnimationFrame(loop);
   }
 
-  update(0);
-  requestAnimationFrame(loop);
+  function startAnimation() {
+    if (reducedMotion || animationId || !isVisible || document.hidden) return;
+    lastTs = performance.now();
+    lastFrameTs = lastTs - frameInterval;
+    animationId = requestAnimationFrame(loop);
+  }
+
+  function stopAnimation() {
+    if (!animationId) return;
+    cancelAnimationFrame(animationId);
+    animationId = 0;
+  }
+
+  if (!reducedMotion) {
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        isVisible = entries.some((entry) => entry.isIntersecting);
+        if (isVisible) startAnimation();
+        else stopAnimation();
+      }, { rootMargin: "100px" });
+      observer.observe(container);
+    } else {
+      isVisible = true;
+      startAnimation();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopAnimation();
+      else startAnimation();
+    });
+  }
 })();

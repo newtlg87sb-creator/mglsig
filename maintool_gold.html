@@ -74,7 +74,7 @@
 
         .gold-kicker {
             margin: 0 0 7px;
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-size: 10px;
             font-weight: 800;
             letter-spacing: .16em;
@@ -139,7 +139,7 @@
         }
 
         .gold-toolbar button:hover {
-            border-color: #c5a059;
+            border-color: var(--site-accent, #c5a059);
             background: #1a2028;
         }
 
@@ -164,7 +164,7 @@
         }
 
         .gold-market-card {
-            border-top: 2px solid rgba(197, 160, 89, .78);
+            border-top: 2px solid rgba(var(--site-accent-rgb, 197, 160, 89), .78);
         }
 
         .paxg-market-card {
@@ -195,8 +195,8 @@
         }
 
         .gold-icon-xau {
-            border-color: rgba(197, 160, 89, .34);
-            background: rgba(197, 160, 89, .1);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), .34);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), .1);
             color: #e2bd73;
         }
 
@@ -262,13 +262,13 @@
         }
 
         .gold-feed-status[data-state="connecting"] {
-            border-color: rgba(197, 160, 89, .3);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), .3);
             color: #e2bd73;
         }
 
         .gold-feed-status[data-state="fallback"] {
-            border-color: rgba(197, 160, 89, .38);
-            background: rgba(197, 160, 89, .09);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), .38);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), .09);
             color: #e2bd73;
         }
 

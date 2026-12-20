@@ -258,10 +258,10 @@
         const visibleRight = Math.min(plotLeft + plotWidth, plotLeft + (selectedIndices[selectedIndices.length - 1] + 1) * barWidth);
         if (visibleRight <= visibleLeft) return;
         ctx.save();
-        ctx.fillStyle = "rgba(197, 160, 89, .08)";
+        ctx.fillStyle = window.getSiteAccentRgba(.08);
         ctx.fillRect(visibleLeft, plotTop, visibleRight - visibleLeft, mainHeight);
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "rgba(197, 160, 89, .65)";
+        ctx.strokeStyle = window.getSiteAccentRgba(.65);
         [visibleLeft, visibleRight].forEach(x => {
             ctx.beginPath();
             ctx.moveTo(x, plotTop);
@@ -291,7 +291,7 @@
             if (bottom <= top) return;
             const width = maxBarWidth * volume / maxVolume;
             ctx.fillStyle = index === profile.pocIndex
-                ? "rgba(197, 160, 89, .78)"
+                ? window.getSiteAccentRgba(.78)
                 : "rgba(90, 160, 195, .38)";
             ctx.fillRect(right - width, top, width, Math.max(1, bottom - top - 0.5));
         });

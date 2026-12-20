@@ -525,7 +525,7 @@
         }
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, bounds.width, bounds.height);
-        ctx.fillStyle = "#080b10";
+        ctx.fillStyle = window.getSiteAccentButtonTextColor();
         ctx.fillRect(0, 0, bounds.width, bounds.height);
 
         if (!state.candles.length) {
@@ -669,13 +669,13 @@
         const latest = candles[candles.length - 1][4];
         const latestY = priceToY(latest);
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = "#c5a059";
+        ctx.strokeStyle = window.getSiteAccentColor();
         ctx.beginPath();
         ctx.moveTo(plotLeft, latestY);
         ctx.lineTo(plotLeft + plotWidth, latestY);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = "#c5a059";
+        ctx.fillStyle = window.getSiteAccentColor();
         ctx.textAlign = "left";
         ctx.font = "9px Inter, Arial, sans-serif";
         ctx.fillRect(plotLeft + plotWidth + 2, latestY - 9, RIGHT - 4, 18);
@@ -717,9 +717,9 @@
             const crossPrice = maxPrice - ((hover.y - plotTop) / mainHeight) * (maxPrice - minPrice);
             ctx.fillStyle = "#252014";
             ctx.fillRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-            ctx.strokeStyle = "#c5a059";
+            ctx.strokeStyle = window.getSiteAccentColor();
             ctx.strokeRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-            ctx.fillStyle = "#f1d58f";
+            ctx.fillStyle = window.getSiteAccentColor();
             ctx.textAlign = "left";
             ctx.textBaseline = "middle";
             ctx.font = "9px Inter, Arial, sans-serif";
@@ -878,6 +878,7 @@
     showMa1Input?.addEventListener("change", draw);
     showMa2Input?.addEventListener("change", draw);
     window.addEventListener("candleColorsChanged", draw);
+    window.addEventListener("mglaccentchange", draw);
     tradeActionButtons.forEach(button => {
         button.addEventListener("click", () => {
             selectedTradeAction = button.dataset.action;

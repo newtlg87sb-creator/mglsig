@@ -3,28 +3,17 @@ const sharedTranslations = {
     mn: {
         "nav-home": "Нүүр", "nav-forex": "Форекс", "nav-crypto": "Крипто", "nav-news": "Мэдээ", "nav-more": "ЦЭС",
         "nav-alpha": "Alpha Сигналууд", "nav-projects": "Шинэ төслүүд", "nav-knowledge": "Мэдлэг", "nav-programs": "Програм",
-        "drop-alt": "Зах зээлийн хэрэгслүүд", "drop-live": "Live Tools (Амьд график)",
+        "drop-alt": "Зах зээлийн хэрэгслүүд",
         "sig-title": "Сигналууд",
-        "drop-major": "Гол хослолууд", "drop-minor": "Туслах хослолууд", 
-        "donate-bar-text": "Нийгэмлэгээ дэмжих: <span class=\"hidden sm:inline\">Хөгжүүлэлтийг дэмжих</span>", 
-        "donate-bar-btn": "Хандив өгөх", "update-info-btn": "Шинэчлэлтийн тухай", "btn-refresh": "Одоо шинэчлэх", 
-        "update-modal-title": "Сайтын Шинэчлэлт", 
-        "update-modal-desc": "Бид сайтыг өдөр бүр шинэчилж байна. Хэрэв та шинэ өөрчлөлтүүдийг харахгүй байгаа бол хуучин хувилбар хадгалагдсан (Cache) байж болзошгүй тул Refresh хийнэ үү.",
-        "last-update-prefix": "Сүүлийн шинэчлэлт:", "btn-login": "Нэвтрэх", "btn-reg": "Бүртгүүлэх",
-        "btn-logout": "Гарах",
-        "recommended-clear-cache": "Зөвлөмж: Кэшийг цэвэрлэх",
-        "ctrl-f5": "CTRL + F5"
+        "drop-major": "Гол хослолууд", "btn-login": "Нэвтрэх", "btn-reg": "Бүртгүүлэх",
+        "btn-logout": "Гарах"
     },
     en: {
         "nav-home": "Home", "nav-forex": "Forex", "nav-crypto": "Crypto", "nav-news": "News", "nav-more": "MENU",
         "nav-alpha": "Alpha Signals", "nav-projects": "Projects", "nav-knowledge": "Knowledge", "nav-programs": "Programs",
-        "drop-alt": "Market Tools", "drop-live": "Live Tools",
+        "drop-alt": "Market Tools",
         "sig-title": "Signals",
-        "drop-major": "Major Pairs", "drop-minor": "Minor Pairs",
-        "donate-bar-text": "Support the Community", "donate-bar-btn": "Donate Now",
-        "update-info-btn": "About Update", "btn-refresh": "REFRESH NOW", "update-modal-title": "Daily Updates",
-        "update-modal-desc": "We update the site daily. If you see old data, please clear your cache.",
-        "last-update-prefix": "Last Update:", "btn-login": "Login", "btn-reg": "Register",
+        "drop-major": "Major Pairs", "btn-login": "Login", "btn-reg": "Register",
         "btn-logout": "Logout"
     }
 };
@@ -42,208 +31,84 @@ Object.keys(sharedTranslations).forEach(lang => {
     };
 });
 
-const headerHTML = `    <style>
-        #site-primary-nav { top: 26px !important; }
-    </style>
-
-    <div class="fixed top-0 w-full z-[60] bg-brand-gold py-1 px-4 sm:px-6 border-b border-black/10">
-        <div class="max-w-7xl mx-auto flex justify-between items-center relative">
-            <div class="flex items-center space-x-2">
-                <span class="flex h-2 w-2 relative">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-black opacity-75"></span>
-                    <span class="relative inline-flex rounded-full h-2 w-2 bg-black"></span>
-                </span>
-                <p data-i18n="donate-bar-text" class="text-[9px] font-black uppercase tracking-[0.1em] text-black">
-                    Support the Community: <span class="hidden sm:inline">Хөгжүүлэлтийг дэмжих</span>
-                </p>
-            </div>
-
-            <!-- CENTER: UPDATE ALERT -->
-            <div class="hidden sm:block fixed left-1/2 transform -translate-x-1/2 cursor-pointer group" onclick="document.getElementById('update-modal').classList.remove('hidden')">
-                <div class="flex items-center space-x-1.5 bg-black/5 px-3 py-0.5 rounded-full hover:bg-black/10 transition border border-black/5">
-                    <i class="fas fa-info-circle text-[9px] text-black"></i>
-                    <span data-i18n="update-info-btn" class="text-[9px] font-black text-black uppercase tracking-tight">About Update</span>
-                    <span data-i18n="last-update-prefix" class="text-[9px] font-black text-black opacity-70 ml-1"></span>
-                    <span id="header-last-update-time" class="text-[9px] font-black text-black opacity-70"></span>
+const headerHTML = `
+<header id="site-header" class="site-header">
+    <nav class="site-nav" aria-label="Үндсэн цэс">
+        <a class="site-brand" href="/index.html" aria-label="MGL Signal нүүр">MGL<span>Signal</span></a>
+        <div class="site-nav-links">
+            <a href="/index.html" data-i18n="nav-home">Нүүр</a>
+            <div class="site-dropdown dropdown">
+                <button type="button"><span data-i18n="nav-forex">Форекс</span><span aria-hidden="true">⌄</span></button>
+                <div class="site-dropdown-menu dropdown-menu">
+                    <a href="/maintool_gold.html" data-i18n="drop-major">Гол хослолууд</a>
                 </div>
             </div>
-
-            <div class="flex items-center space-x-4">
-                <div class="hidden md:flex items-center space-x-2 border-r border-black/20 pr-4">
-                    <i class="fab fa-binance text-[10px] text-black"></i>
-                    <code class="text-[9px] font-bold text-black opacity-80 select-all">BEP20: 0xc7b56....c4f8c4</code>
+            <div class="site-dropdown dropdown">
+                <button type="button"><span data-i18n="nav-crypto">Крипто</span><span aria-hidden="true">⌄</span></button>
+                <div class="site-dropdown-menu dropdown-menu">
+                    <a href="/main_altcoin_tools.html" data-i18n="drop-alt">Зах зээлийн хэрэгслүүд</a>
+                    <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
+                    <a href="/main_alpha_signals.html" data-i18n="nav-alpha">Alpha Сигналууд</a>
                 </div>
-                <a href="main_about.html" data-i18n="donate-bar-btn" class="text-[9px] font-black bg-black text-white px-3 py-0.5 rounded-full hover:bg-gray-800 transition uppercase tracking-tighter">
-                    Donate Now
-                </a>
+            </div>
+            <a href="/main_news.html" data-i18n="nav-news">Мэдээ</a>
+            <div class="site-dropdown dropdown">
+                <button type="button" class="site-more-link"><span data-i18n="nav-more">Цэс</span><span aria-hidden="true">⌄</span></button>
+                <div class="site-dropdown-menu dropdown-menu">
+                    <a href="/main_about.html" data-i18n="foot-about">Бидний тухай</a>
+                    <a href="/main_contact.html" data-i18n="foot-contact">Холбоо барих</a>
+                    <a href="/main_New_projects.html" data-i18n="nav-projects">Шинэ төслүүд</a>
+                    <a href="/main_programs.html" data-i18n="nav-programs">Програм</a>
+                    <a href="/main_knowledge.html" data-i18n="nav-knowledge">Мэдлэг</a>
+                </div>
             </div>
         </div>
-    </div>
-
-    <!-- UPDATE MODAL -->
-    <div id="update-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/90 backdrop-blur-sm px-4">
-        <div class="bg-brand-dark-blue border border-brand-gold rounded-2xl p-6 md:p-8 max-w-sm w-full relative shadow-2xl transform scale-100 transition-all">
-            <button onclick="document.getElementById('update-modal').classList.add('hidden')" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
-                <i class="fas fa-times"></i>
+        <div class="site-nav-actions">
+            <button class="site-header-control site-accent-button" id="site-accent-toggle" type="button" aria-label="Өнгө солих" title="Өнгө солих">
+                <span class="accent-dot" aria-hidden="true"></span>
             </button>
-            
-            <div class="text-center mb-6">
-                <div class="w-14 h-14 bg-brand-gold/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-brand-gold/20 animate-pulse">
-                    <i class="fas fa-sync-alt text-brand-gold text-2xl"></i>
+            <button class="site-header-control" id="site-theme-toggle" type="button" aria-label="Гэрэлтэй theme рүү солих" title="Гэрэлтэй theme рүү солих">
+                <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path></svg>
+                <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.4A8.6 8.6 0 0 1 8.6 3.8 8.8 8.8 0 1 0 20.2 15.4Z"></path></svg>
+            </button>
+            <button class="site-header-control site-language-button" id="site-language-toggle" type="button" aria-label="Switch to English">MN</button>
+            <div class="site-auth-area">
+                <div id="desktop-guest" class="site-desktop-auth">
+                    <a class="site-login" href="/main_login.html"><span data-i18n="btn-login">Нэвтрэх</span></a>
+                    <a class="site-register" href="/main_register.html" data-i18n="btn-reg">Бүртгүүлэх</a>
                 </div>
-                <h3 data-i18n="update-modal-title" class="text-xl font-black text-white uppercase tracking-wider mb-2">Daily Updates</h3>
-                <p data-i18n="update-modal-desc" class="text-gray-400 text-xs leading-relaxed">
-                    We update the site daily. If you see old data, please clear your cache.
-                </p>
+                <div id="desktop-user" class="site-desktop-auth hidden">
+                    <span id="user-display-name" class="site-user-name">User</span>
+                    <button type="button" onclick="handleLogout()" data-i18n="btn-logout">Гарах</button>
+                </div>
             </div>
-
-            <div class="bg-black/40 p-4 rounded-xl border border-brand-border mb-6 text-center">
-                <p data-i18n="recommended-clear-cache" class="text-[10px] text-gray-500 font-bold uppercase mb-2">Recommended: Clear Cache</p>
-                <code data-i18n="ctrl-f5" class="text-brand-gold text-xs font-mono font-bold bg-brand-gold/10 px-2 py-1 rounded">CTRL + F5</code>
-            </div>
-
-            <button onclick="window.location.reload(true)" class="w-full bg-brand-gold text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest shadow-lg shadow-brand-gold/20 flex items-center justify-center">
-                <i class="fas fa-redo-alt mr-2"></i> <span data-i18n="btn-refresh">REFRESH NOW</span>
+            <button class="site-menu-button mobile-menu-button" type="button" aria-label="Цэс нээх" aria-expanded="false" aria-controls="site-mobile-menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
             </button>
         </div>
-    </div>
-
-    <nav id="site-primary-nav" class="bg-black/90 backdrop-blur-md fixed w-full z-50 border-b border-brand-border">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6">
-            <div class="flex justify-between items-center h-[34px]">
-                <a href="/index.html" class="flex items-center">
-                    <span class="text-lg md:text-xl font-black tracking-tighter text-white">MGL<span class="text-brand-gold">Signal</span></span>
-                </a>
-
-                <!-- DESKTOP MENU: ДАВХАРДАЛГҮЙ ТӨГС ГЭРЭЛТЭХ ХЭСЭГ -->
-                <div class="hidden md:flex items-center space-x-6 text-[11px] font-bold uppercase tracking-[0.15em]">
-                    <a href="/index.html" class="py-1 hover:text-white transition"><span data-i18n="nav-home" class="mgl-spotlight-text text-gray-400">Нүүр</span></a>
-                    
-                    <div class="relative dropdown group">
-                        <button class="flex items-center hover:text-white transition py-1 text-gray-400">
-                            <!-- Эффектийг зөвхөн үгэн дээр нь оноож, сумыг гадна нь үлдээв -->
-                            <span data-i18n="nav-forex" class="mgl-spotlight-text">Forex</span>
-                            <svg class="w-3 h-3 ml-1 text-gray-500 group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-width="3"></path></svg>
-                        </button>
-                        <div class="hidden dropdown-menu absolute left-0 mt-0 pt-4 w-44 z-50">
-                            <div class="bg-brand-dark-blue border border-brand-border shadow-2xl overflow-hidden">
-                                <a href="/maintool_gold.html" data-i18n="drop-major" class="block px-4 py-2.5 hover:bg-brand-gold hover:text-black transition">Major Pairs</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="relative dropdown group">
-                        <button class="flex items-center hover:text-white transition py-1 text-gray-400">
-                            <!-- Эффектийг зөвхөн үгэн дээр нь оноож, сумыг гадна нь үлдээв -->
-                            <span data-i18n="nav-crypto" class="mgl-spotlight-text">Crypto</span>
-                            <svg class="w-3 h-3 ml-1 text-gray-500 group-hover:text-white transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-width="3"></path></svg>
-                        </button>
-                        <div class="hidden dropdown-menu absolute left-0 mt-0 pt-4 w-52 z-50">
-                            <div class="bg-brand-dark-blue border border-brand-border shadow-2xl overflow-hidden">
-                                <a href="/main_altcoin_tools.html" data-i18n="drop-alt" class="block px-4 py-2.5 hover:bg-brand-gold hover:text-black transition">Market Tools</a>
-                                <a href="/main_signals.html" data-i18n="sig-title" class="block px-4 py-2.5 hover:bg-brand-gold hover:text-black transition border-t border-brand-border/50">Сигналууд</a>
-                                <a href="/main_alpha_signals.html" data-i18n="nav-alpha" class="block px-4 py-2.5 hover:bg-brand-gold hover:text-black transition border-t border-brand-border/50">Alpha Signals</a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <a href="/main_news.html" class="py-1 hover:text-white transition"><span data-i18n="nav-news" class="mgl-spotlight-text text-gray-400">Мэдээ</span></a>
-
-                    <div class="relative dropdown group">
-                        <button class="flex items-center hover:text-white transition py-1 text-brand-gold font-black">
-                            <span data-i18n="nav-more">ЦЭС</span>
-                            <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7" stroke-width="3"></path></svg>
-                        </button>
-                        <div class="hidden dropdown-menu absolute right-0 mt-0 pt-4 w-56 z-[100]">
-                            <div class="bg-brand-dark-blue border border-brand-border shadow-2xl overflow-hidden backdrop-blur-xl">
-                                <a href="/main_about.html" data-i18n="foot-about" class="block px-5 py-3 text-[10px] bg-brand-gold text-black border-b border-brand-border/50 font-bold">Бидний тухай</a>
-                                <a href="/main_contact.html" data-i18n="foot-contact" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Холбоо барих</a>
-                                <a href="/main_New_projects.html" data-i18n="nav-projects" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Шинэ төслүүд</a>
-                                <a href="/main_programs.html" data-i18n="nav-programs" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition border-b border-brand-border/50 font-bold">Програм</a>
-                                <a href="/main_knowledge.html" data-i18n="nav-knowledge" class="block px-5 py-3 text-[10px] hover:bg-brand-gold hover:text-black transition font-bold">Мэдлэг</a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex items-center space-x-4">
-                    <div class="hidden md:flex items-center space-x-3 border-r border-brand-border pr-4 mr-1">
-                        <!-- Guest View (Desktop) -->
-                        <div id="desktop-guest" class="flex items-center space-x-3">
-                            <a href="main_login.html" class="text-[10px] font-bold hover:text-white transition uppercase"><span data-i18n="btn-login" class="mgl-spotlight-text text-gray-400">Login</span></a>
-                            <a href="main_register.html" data-i18n="btn-reg" class="bg-brand-gold text-black px-3 py-1.5 rounded-sm text-[10px] font-black uppercase hover:bg-white transition">Register</a>
-                        </div>
-                        <!-- User View (Desktop) -->
-                        <div id="desktop-user" class="hidden flex items-center space-x-3">
-                            <span id="user-display-name" class="text-[10px] font-bold text-brand-gold uppercase tracking-wider">User</span>
-                            <button onclick="handleLogout()" data-i18n="btn-logout" class="text-[10px] font-bold text-gray-500 hover:text-white transition uppercase ml-2">Logout</button>
-                        </div>
-                    </div>
-
-                    <div class="flex bg-brand-dark-blue border border-brand-border rounded-full p-0.5 text-[9px] font-black">
-                        <button id="btn-mn" onclick="changeLang('mn')" class="px-2.5 py-1 rounded-full bg-brand-gold text-black transition">MN</button>
-                        <button id="btn-en" onclick="changeLang('en')" class="px-2.5 py-1 rounded-full text-gray-500 hover:text-white transition">EN</button>
-                    </div>
-                    
-                    <button class="md:hidden mobile-menu-button focus:outline-none">
-                        <svg class="w-6 h-6 text-brand-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16m-7 6h7"></path>
-                        </svg>
-                    </button>
-                </div>
+        <div id="site-mobile-menu" class="site-mobile-menu mobile-menu hidden">
+            <a href="/index.html" data-i18n="nav-home">Нүүр</a>
+            <a href="/maintool_gold.html" data-i18n="nav-forex">Форекс</a>
+            <a href="/main_altcoin_tools.html" data-i18n="drop-alt">Зах зээлийн хэрэгслүүд</a>
+            <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
+            <a href="/main_alpha_signals.html" data-i18n="nav-alpha">Alpha Сигналууд</a>
+            <a href="/main_news.html" data-i18n="nav-news">Мэдээ</a>
+            <a href="/main_New_projects.html" data-i18n="nav-projects">Шинэ төслүүд</a>
+            <a href="/main_programs.html" data-i18n="nav-programs">Програм</a>
+            <a href="/main_knowledge.html" data-i18n="nav-knowledge">Мэдлэг</a>
+            <a href="/main_about.html" data-i18n="foot-about">Бидний тухай</a>
+            <a href="/main_contact.html" data-i18n="foot-contact">Холбоо барих</a>
+            <div id="mobile-guest" class="site-mobile-auth">
+                <a href="/main_login.html" data-i18n="btn-login">Нэвтрэх</a>
+                <a href="/main_register.html" data-i18n="btn-reg">Бүртгүүлэх</a>
             </div>
-        </div>
-
-        <!-- Mobile Menu -->
-        <div class="mobile-menu hidden md:hidden bg-brand-dark-blue border-b border-brand-border px-6 py-4 space-y-3">
-            <a href="/index.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-home" class="mgl-spotlight-text text-gray-400">Нүүр</span></a>
-            
-            <!-- Forex Section -->
-            <div class="space-y-2">
-                <p data-i18n="nav-forex" class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Forex</p>
-                <div class="pl-4 space-y-2 border-l border-brand-border">
-                    <a href="#" class="block text-xs font-bold uppercase"><span data-i18n="drop-major" class="mgl-spotlight-text text-gray-400">Гол хослолууд</span></a>
-                    <a href="#" class="block text-xs font-bold uppercase"><span data-i18n="drop-minor" class="mgl-spotlight-text text-gray-400">Туслах хослолууд</span></a>
-                </div>
-            </div>
-
-            <!-- Crypto Section -->
-            <div class="space-y-2">
-                <p data-i18n="nav-crypto" class="text-[10px] text-gray-500 font-black uppercase tracking-widest">Crypto</p>
-                <div class="pl-4 space-y-2 border-l border-brand-border">
-                    <a href="/main_altcoin_tools.html" class="block text-xs font-bold uppercase"><span data-i18n="drop-alt" class="mgl-spotlight-text text-brand-gold">Market Tools</span></a>
-                    <a href="/main_signals.html" class="block text-xs font-bold uppercase"><span data-i18n="sig-title" class="mgl-spotlight-text text-gray-400">Сигналууд</span></a>
-                    <a href="/main_alpha_signals.html" data-i18n="nav-alpha" class="block text-brand-gold font-bold uppercase text-xs italic">Alpha Signals</a>
-                </div>
-            </div>
-
-            <a href="/main_news.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-news" class="mgl-spotlight-text text-gray-400">Мэдээ</span></a>
-            <a href="/main_New_projects.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-projects" class="mgl-spotlight-text text-gray-400">Шинэ төслүүд</span></a>
-            <a href="/main_programs.html" class="block font-bold uppercase text-xs"><span data-i18n="nav-programs" class="mgl-spotlight-text text-gray-400">Програм</span></a>
-            
-            <div class="grid grid-cols-2 gap-4">
-                <a href="/main_knowledge.html" class="font-bold uppercase text-[10px]"><span data-i18n="nav-knowledge" class="mgl-spotlight-text text-gray-400">Мэдлэг</span></a>
-                <a href="/main_about.html" class="font-bold uppercase text-[10px]"><span data-i18n="foot-about" class="mgl-spotlight-text text-gray-400">Бидний тухай</span></a>
-            </div>
-
-            <div class="pt-3 border-t border-brand-border flex flex-col space-y-3">
-                <!-- Guest View (Mobile) -->
-                <div id="mobile-guest" class="grid grid-cols-2 gap-4">
-                    <a href="main_login.html" class="text-center py-2 border border-brand-border rounded text-xs font-bold uppercase hover:border-brand-gold transition"><span data-i18n="btn-login" class="mgl-spotlight-text text-gray-400">Нэвтрэх</span></a>
-                    <a href="main_register.html" data-i18n="btn-reg" class="text-center py-2 bg-brand-gold rounded text-black text-xs font-bold uppercase hover:bg-white transition">Register</a>
-                </div>
-                <!-- User View (Mobile) -->
-                <div id="mobile-user" class="hidden flex flex-col space-y-3">
-                    <div class="flex items-center justify-center space-x-2">
-                        <i class="fas fa-user text-brand-gold"></i>
-                        <span id="mobile-user-name" class="text-white text-sm font-bold uppercase">User</span>
-                    </div>
-                    <button onclick="handleLogout()" data-i18n="btn-logout" class="text-center py-2 border border-brand-border rounded text-red-500 text-xs font-bold uppercase hover:bg-red-500/10 transition">Logout</button>
-                </div>
-                <a href="/main_contact.html" class="text-center text-[10px] font-bold uppercase pt-2"><span data-i18n="foot-contact" class="mgl-spotlight-text text-gray-500">Холбоо барих</span></a>
+            <div id="mobile-user" class="site-mobile-user hidden">
+                <span id="mobile-user-name">User</span>
+                <button type="button" onclick="handleLogout()" data-i18n="btn-logout">Гарах</button>
             </div>
         </div>
     </nav>
+</header>
 `;
 
 const SB_URL = "https://bsdkbxyjwjljximdxdst.supabase.co"; 
@@ -291,9 +156,116 @@ window.getClerkSessionToken = async function() {
     return clerk.session.getToken();
 };
 
+window.getSiteAccentColor = function() {
+    return getComputedStyle(document.body).getPropertyValue('--site-accent').trim() || '#c5a059';
+};
+
+window.getSiteAccentRgba = function(opacity) {
+    const rgb = getComputedStyle(document.body).getPropertyValue('--site-accent-rgb').trim() || '197, 160, 89';
+    const alpha = Math.min(1, Math.max(0, Number(opacity)));
+    return `rgba(${rgb}, ${alpha})`;
+};
+
+window.getSiteAccentButtonTextColor = function() {
+    return getComputedStyle(document.body).getPropertyValue('--site-accent-on-btn').trim() || '#141106';
+};
+
 if (document.currentScript) {
     document.currentScript.insertAdjacentHTML('beforebegin', headerHTML);
 }
+
+(function initializeSiteTheme() {
+    const themeKey = 'mgl-theme';
+    const accentKey = 'mgl-accent';
+    const themeButton = document.getElementById('site-theme-toggle');
+    const accentButton = document.getElementById('site-accent-toggle');
+    const accents = [
+        { id: 'emerald', label: 'Emerald' },
+        { id: 'blue', label: 'Blue' },
+        { id: 'violet', label: 'Violet' },
+        { id: 'cyan', label: 'Cyan' },
+        { id: 'gold', label: 'Gold' }
+    ];
+
+    function applyAccent(accent, persist) {
+        const selected = accents.find(option => option.id === accent) || accents[0];
+        document.body.dataset.accent = selected.id;
+        if (persist) localStorage.setItem(accentKey, selected.id);
+
+        if (accentButton) {
+            const language = localStorage.getItem('lang') === 'en' ? 'en' : 'mn';
+            const label = language === 'en' ? 'Change accent color' : 'Өнгө солих';
+            accentButton.title = `${label}: ${selected.label}`;
+            accentButton.setAttribute('aria-label', `${label} (${selected.label})`);
+        }
+
+        window.dispatchEvent(new Event('mglaccentchange'));
+    }
+
+    function applyTheme(theme, persist) {
+        const nextTheme = theme === 'light' ? 'light' : 'dark';
+        document.body.dataset.theme = nextTheme;
+        if (persist) localStorage.setItem(themeKey, nextTheme);
+
+        let themeColor = document.querySelector('meta[name="theme-color"]');
+        if (!themeColor) {
+            themeColor = document.createElement('meta');
+            themeColor.name = 'theme-color';
+            document.head.appendChild(themeColor);
+        }
+        themeColor.content = nextTheme === 'light' ? '#F1F5F9' : '#0B132B';
+
+        if (themeButton) {
+            const label = nextTheme === 'dark'
+                ? (localStorage.getItem('lang') === 'en' ? 'Switch to light theme' : 'Гэрэлтэй theme рүү солих')
+                : (localStorage.getItem('lang') === 'en' ? 'Switch to dark theme' : 'Харанхуй theme рүү солих');
+            themeButton.setAttribute('aria-label', label);
+            themeButton.title = label;
+        }
+    }
+
+    applyTheme(localStorage.getItem(themeKey), false);
+    applyAccent(localStorage.getItem(accentKey) || 'emerald', false);
+
+    if (themeButton) {
+        themeButton.addEventListener('click', () => {
+            applyTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark', true);
+        });
+    }
+
+    if (accentButton) {
+        accentButton.addEventListener('click', () => {
+            const currentIndex = accents.findIndex(option => option.id === document.body.dataset.accent);
+            const next = accents[(currentIndex + 1) % accents.length];
+            applyAccent(next.id, true);
+        });
+    }
+
+    const languageButton = document.getElementById('site-language-toggle');
+    if (languageButton) {
+        languageButton.addEventListener('click', () => {
+            const language = localStorage.getItem('lang') === 'en' ? 'mn' : 'en';
+            if (typeof window.changeLang === 'function') window.changeLang(language);
+            languageButton.textContent = language === 'en' ? 'EN' : 'MN';
+            languageButton.setAttribute('aria-label', language === 'en' ? 'Монгол хэл рүү солих' : 'Англи хэл рүү солих');
+            const menuButton = document.querySelector('.site-menu-button');
+            if (menuButton) {
+                const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+                menuButton.setAttribute('aria-label', language === 'en'
+                    ? (isOpen ? 'Close menu' : 'Open menu')
+                    : (isOpen ? 'Цэс хаах' : 'Цэс нээх'));
+            }
+            if (themeButton) {
+                const nextTheme = document.body.dataset.theme === 'dark'
+                    ? (language === 'en' ? 'Switch to light theme' : 'Гэрэлтэй theme рүү солих')
+                    : (language === 'en' ? 'Switch to dark theme' : 'Харанхуй theme рүү солих');
+                themeButton.setAttribute('aria-label', nextTheme);
+                themeButton.title = nextTheme;
+            }
+            if (accentButton) applyAccent(document.body.dataset.accent, false);
+        });
+    }
+})();
 
 window.handleLogout = async function() {
     try {
@@ -349,17 +321,26 @@ window.changeLang = function(lang) {
         });
     }
 
-    const btnMn = document.getElementById('btn-mn');
-    const btnEn = document.getElementById('btn-en');
+    const languageButton = document.getElementById('site-language-toggle');
+    if (languageButton) {
+        languageButton.textContent = lang === 'en' ? 'EN' : 'MN';
+        languageButton.setAttribute('aria-label', lang === 'en' ? 'Монгол хэл рүү солих' : 'Англи хэл рүү солих');
+    }
+    const menuButton = document.querySelector('.site-menu-button');
+    if (menuButton) {
+        const isOpen = menuButton.getAttribute('aria-expanded') === 'true';
+        menuButton.setAttribute('aria-label', lang === 'en'
+            ? (isOpen ? 'Close menu' : 'Open menu')
+            : (isOpen ? 'Цэс хаах' : 'Цэс нээх'));
+    }
 
-    if (btnMn && btnEn) {
-        if (lang === 'mn') {
-            btnMn.className = "px-2.5 py-1 rounded-full bg-brand-gold text-black transition";
-            btnEn.className = "px-2.5 py-1 rounded-full text-gray-500 hover:text-white transition";
-        } else {
-            btnEn.className = "px-2.5 py-1 rounded-full bg-brand-gold text-black transition";
-            btnMn.className = "px-2.5 py-1 rounded-full text-gray-500 hover:text-white transition";
-        }
+    const themeButton = document.getElementById('site-theme-toggle');
+    if (themeButton) {
+        const nextTheme = document.body.dataset.theme === 'dark'
+            ? (lang === 'en' ? 'Switch to light theme' : 'Гэрэлтэй theme рүү солих')
+            : (lang === 'en' ? 'Switch to dark theme' : 'Харанхуй theme рүү солих');
+        themeButton.setAttribute('aria-label', nextTheme);
+        themeButton.title = nextTheme;
     }
 
     // Хэл солигдоход толгой хэсгийн spotlight маскийг давхар шинэчлэх
@@ -479,41 +460,36 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileMenuButton = document.querySelector('.mobile-menu-button');
     const mobileMenu = document.querySelector('.mobile-menu');
     if (mobileMenuButton && mobileMenu) {
-        mobileMenuButton.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
+        mobileMenuButton.addEventListener('click', event => {
+            event.stopImmediatePropagation();
+            const isOpening = mobileMenu.classList.contains('hidden');
+            mobileMenu.classList.toggle('hidden', !isOpening);
+            mobileMenuButton.setAttribute('aria-expanded', String(isOpening));
+            const isEnglish = localStorage.getItem('lang') === 'en';
+            mobileMenuButton.setAttribute('aria-label', isEnglish
+                ? (isOpening ? 'Close menu' : 'Open menu')
+                : (isOpening ? 'Цэс хаах' : 'Цэс нээх'));
+        });
+        mobileMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+                mobileMenuButton.setAttribute('aria-expanded', 'false');
+            });
         });
     }
 
     const savedLang = localStorage.getItem('lang') || 'mn';
     changeLang(savedLang);
-    
-    async function autoDetectUpdateTime() {
-        const updateTimeSpan = document.getElementById('header-last-update-time');
-        if (!updateTimeSpan) return;
-        try {
-            const response = await fetch(window.location.origin + '/index.html', { method: 'HEAD' });
-            const lastModified = response.headers.get('Last-Modified');
-            if (lastModified) {
-                const date = new Date(lastModified);
-                const HH = String(date.getHours()).padStart(2, '0');
-                const mm = String(date.getMinutes()).padStart(2, '0');
-                const DD = String(date.getDate()).padStart(2, '0');
-                const MM = String(date.getMonth() + 1).padStart(2, '0');
-                const YY = String(date.getFullYear()).slice(-2);
-                updateTimeSpan.textContent = `${HH}:${mm} ${DD}/${MM}/${YY}`;
-            }
-        } catch (e) {
-            console.warn("Update check failed, keeping fallback time");
-        }
-    }
-    autoDetectUpdateTime();
-    setTimeout(checkUserLogin, 100);
 
-    window.loadClerk().then((clerk) => {
-        clerk.addListener(() => checkUserLogin());
-    }).catch((error) => {
-        console.error("Clerk authentication listener could not start:", error);
-    });
+    window.addEventListener('load', () => {
+        window.loadClerk().then((clerk) => {
+            clerk.addListener(() => checkUserLogin());
+            return checkUserLogin();
+        }).catch((error) => {
+            localStorage.removeItem('user');
+            console.error("Clerk authentication listener could not start:", error);
+        });
+    }, { once: true });
     
     // Анх ачаалагдахад маскийг гүйлгэх
     window.syncHeaderSpotlightText();

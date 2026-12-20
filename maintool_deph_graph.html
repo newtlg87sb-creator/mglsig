@@ -10,16 +10,16 @@
   body { margin: 0; background: #05070a; color: #e5e7eb; font-family: Inter, system-ui, -apple-system, sans-serif; display: grid; grid-template-columns: minmax(285px, 360px) minmax(0, 1fr); width: 100%; height: 100vh; height: 100dvh; min-height: 420px; overflow: hidden; }
   #sidebar { min-width: 0; background: linear-gradient(160deg, #10151c, #0b0e13); border-right: 1px solid #1f242d; display: flex; flex-direction: column; padding: 18px; gap: 12px; overflow: hidden; }
   .brand-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .eyebrow { color: #c5a059; font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
+  .eyebrow { color: var(--site-accent, #c5a059); font-size: 10px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
   h1 { margin: 3px 0 0; color: #f9fafb; font-size: 17px; line-height: 1.3; }
   .back-link { color: #9ca3af; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-  .back-link:hover { color: #c5a059; }
+  .back-link:hover { color: var(--site-accent, #c5a059); }
   .intro { margin: 0; color: #9ca3af; font-size: 12px; line-height: 1.55; }
-  .btn { background: #c5a059; color: #080a0d; border: 0; padding: 11px 14px; border-radius: 7px; font-weight: 800; font-size: 12px; cursor: pointer; text-align: center; display: block; transition: background .2s ease; }
+  .btn { background: var(--site-accent, #c5a059); color: #080a0d; border: 0; padding: 11px 14px; border-radius: 7px; font-weight: 800; font-size: 12px; cursor: pointer; text-align: center; display: block; transition: background .2s ease; }
   .btn:hover { background: #f2d891; }
   input[type="file"] { display: none; }
   input[type="text"] { width: 100%; padding: 9px 10px; background: #11161d; border: 1px solid #303741; border-radius: 6px; color: #fff; outline: none; }
-  input[type="text"]:focus { border-color: #c5a059; }
+  input[type="text"]:focus { border-color: var(--site-accent, #c5a059); }
   #stats { min-height: 28px; font-size: 11px; color: #a1a1aa; display: flex; gap: 6px; flex-wrap: wrap; }
   .badge { background: #151a21; padding: 4px 8px; border-radius: 5px; border: 1px solid #2b313a; }
   #details { flex: 1; min-height: 80px; overflow-y: auto; font-size: 12px; line-height: 1.55; border-top: 1px solid #272d35; padding-top: 10px; color: #d1d5db; }

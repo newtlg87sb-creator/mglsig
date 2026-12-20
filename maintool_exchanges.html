@@ -96,7 +96,7 @@
             white-space: nowrap;
         }
         .terminal-table tbody tr:hover {
-            background: rgba(197, 160, 89, 0.06);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), 0.06);
         }
     </style>
 </head>
@@ -325,13 +325,15 @@
                             button.textContent = reason ? `${exchange} N/A` :
                                 `${exchange} ${state.exchange === exchange ? "STOP" : "START"}`;
                             button.style.backgroundColor = reason ? "#10141a" :
-                                state.exchange === exchange ? "#c5a059" : "rgba(197, 160, 89, 0.08)";
+                                state.exchange === exchange ? window.getSiteAccentColor() : window.getSiteAccentRgba(0.08);
                             button.style.color = reason ? "#697586" :
-                                state.exchange === exchange ? "#080b10" : "#c5a059";
-                            button.style.borderColor = reason ? "#1f242d" : "rgba(197, 160, 89, 0.4)";
+                                state.exchange === exchange ? window.getSiteAccentButtonTextColor() : window.getSiteAccentColor();
+                            button.style.borderColor = reason ? "#1f242d" : window.getSiteAccentRgba(0.4);
                             button.style.opacity = reason ? "0.65" : "1";
                         });
                     }
+
+                    window.addEventListener("mglaccentchange", updateButtons);
 
                     function initButtons() {
                         buttonsContainer.replaceChildren();

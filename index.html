@@ -24,7 +24,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <link rel="icon" href="favicon.ico" sizes="any">
@@ -37,29 +36,17 @@
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
 
-    <meta name="theme-color" content="#05070a">
+    <meta name="theme-color" content="#0B132B">
+    <link rel="preload" as="image" href="/static/images/bull2.webp" fetchpriority="high">
 
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q1FKYGV6Z1"></script>
+    <script>
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         gtag('config', 'G-Q1FKYGV6Z1');
     </script>
     
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: { 'dark': '#05070a', 'dark-blue': '#0f1217', 'gold': '#c5a059', 'border': '#1f242d' }
-                    },
-                    fontFamily: { 'inter': ['Inter', 'sans-serif'] }
-                }
-            }
-        }
-    </script>
-
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -77,25 +64,9 @@
     }
     </script>
     
+    <link rel="stylesheet" href="/static/index-tailwind.css">
     <link rel="stylesheet" href="/static/main_style.css">
     <style>
-        .hero-rsi-box {
-            position: relative;
-            width: 100%;
-            max-width: 520px;
-            aspect-ratio: 1 / 1;
-            background: radial-gradient(circle at center, #0d1424 0%, #05070a 100%);
-            border: 1px solid #1f242d;
-            border-radius: 16px;
-            overflow: hidden;
-            box-shadow: 0 0 40px rgba(0, 188, 212, 0.08);
-        }
-
-        #rsiRadarCanvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
     </style>
 
 </head>
@@ -108,8 +79,6 @@
                 "hero-title1": "ИТГЭЛТЭЙГЭЭР",
                 "hero-title2": "АРИЛЖ",
                 "hero-desc": "Мэргэжлийн түвшний дата шинжилгээнд суурилсан Forex болон Crypto сигналууд.",
-                "paid-signals-title": "Төлбөрт сигналууд",
-                "paid-signals-image-label": "MGLSignal төлбөрт сигнал",
                 "paid-signals-badge": "Сарын эрх",
                 "paid-signals-heading": "Өөрт тохирох сигналаа бүтэн сарын турш аваарай",
                 "paid-signals-intro": "Төлбөрт сигналын эрхээр таалагдсан, өөрийн арилжааны хэв маягт тохирох сигналуудаа сарын турш хүлээн авч, зах зээлийн боломжуудыг цаг тухайд нь дагаарай.",
@@ -117,6 +86,7 @@
                 "paid-signals-feature-2": "Өөрт таалагдсан сигналуудаа сонгон бүтэн сарын турш хүлээн авна.",
                 "paid-signals-feature-3": "Сигнал бүрийн мэдээлэл, чиглэл болон төлөвийг дагаж арилжааны шийдвэрээ гаргаарай.",
                 "paid-signals-examples-title": "Төлбөрт сигналын харагдах байдал",
+                "paid-signals-example-output": "Төлбөрт сигналын интерфейс",
                 "paid-signals-example-1": "Нийт болон нээлттэй сигналын тойм",
                 "paid-signals-example-2": "Сигнал бүрийн оролт, гаралт, төлөвийн мэдээлэл",
                 "paid-signals-pricing": "Эрх болон үнийн мэдээлэл",
@@ -162,15 +132,12 @@
                 "feat-5-d": "Арилжааг хүн бүрт хүртээмжтэй болгодог энгийн, ойлгомжтой интерфейс.",
                 "feat-cta-t": "Арилжааны аялалаа эхлүүлэхэд бэлэн үү?",
                 "feat-cta-btn": "СИГНАЛРУУ ОРОХ",
-                "latest-news-title": "Сүүлийн үеийн мэдээ",
                 "all-news-link": "Бүх мэдээ"
             },
             en: {
                 "hero-title1": "TRADE WITH",
                 "hero-title2": "CONFIDENCE",
                 "hero-desc": "Professional data-driven Forex and Crypto signals.",
-                "paid-signals-title": "Paid Signals",
-                "paid-signals-image-label": "MGLSignal paid signals",
                 "paid-signals-badge": "Monthly access",
                 "paid-signals-heading": "Get the signals you prefer throughout the month",
                 "paid-signals-intro": "With paid signal access, follow the signals you like and that fit your trading style throughout the month, and keep up with market opportunities.",
@@ -178,6 +145,7 @@
                 "paid-signals-feature-2": "Choose the signals you prefer and receive them throughout the full month.",
                 "paid-signals-feature-3": "Follow each signal's details, direction, and status when making your trading decisions.",
                 "paid-signals-examples-title": "What paid signals look like",
+                "paid-signals-example-output": "Paid signals interface preview",
                 "paid-signals-example-1": "Overview of total and open signals",
                 "paid-signals-example-2": "Entry, exit, and status details for each signal",
                 "paid-signals-pricing": "Plans and pricing",
@@ -219,7 +187,6 @@
                 "feat-cta-t": "Ready to start your trading journey?", "feat-cta-btn": "GO TO SIGNALS",
                 "nav-home": "Home", "nav-forex": "Forex", "nav-crypto": "Crypto", "nav-news": "News", "nav-more": "MENU",
                 "drop-alt": "Market Tools", "drop-live": "Live Tools", "sig-title": "Signals", "nav-alpha": "Alpha Signals",
-                "latest-news-title": "Latest News",
                 "all-news-link": "All News",
                 "foot-about": "About", "foot-contact": "Contact", "nav-projects": "Projects", "nav-knowledge": "Knowledge",
                 "donate-bar-text": "Support the Community", "donate-bar-btn": "Donate Now",
@@ -231,7 +198,7 @@
 
     <script src="/static/js/header.js"></script>
 
-    <header class="hero-bg min-h-[50svh] md:min-h-screen flex flex-col justify-center items-center text-center pt-16 md:pt-24 px-4">
+    <header class="hero-bg flex flex-col justify-center items-center text-center pt-10 pb-4 md:pt-14 md:pb-6 px-4">
         <h1 class="text-4xl md:text-8xl font-extrabold mb-4 md:mb-8 tracking-tighter leading-tight text-white drop-shadow-lg">
             <span data-i18n="hero-title1">TRADE WITH</span> <br> 
             <span data-i18n="hero-title2" class="text-brand-gold italic">CONFIDENCE</span>
@@ -262,51 +229,36 @@
 
     <section class="py-16 bg-brand-dark border-b border-brand-border">
         <div class="max-w-7xl mx-auto px-6">
-            <div class="text-center mb-12">
-                <h2 data-i18n="paid-signals-title" class="text-3xl md:text-4xl font-black uppercase tracking-tight text-white mb-4">
-                    Санал болгох <span class="text-brand-gold italic">Төслүүд</span>
-                </h2>
-                <div class="w-20 h-1 bg-brand-gold mx-auto"></div>
-            </div>
-
             <!-- Paid Signals -->
             <div class="max-w-6xl mx-auto">
-                <div class="group bg-brand-dark-blue border border-brand-border rounded-2xl overflow-hidden flex flex-col md:flex-row shadow-2xl hover:border-brand-gold/30 transition-all duration-300">
-                    <div class="md:w-2/5 min-h-64 md:min-h-[380px] bg-[#05070a] border-b md:border-b-0 md:border-r border-brand-border relative overflow-hidden flex items-center justify-center shrink-0">
-                        <div class="hero-rsi-box" id="rsiRadarContainer" role="img" aria-label="100 койны RSI түвшний хөдөлгөөнт радар">
-                            <canvas id="rsiRadarCanvas"></canvas>
-                        </div>
-                        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
-                        <div class="absolute inset-x-0 bottom-0 z-10 px-5 py-4 text-brand-gold">
-                            <span data-i18n="paid-signals-image-label" class="text-[10px] font-black uppercase tracking-[0.3em]">MGLSignal төлбөрт сигнал</span>
-                        </div>
-                    </div>
-
-                    <div class="flex-1 p-6 md:p-10 flex flex-col justify-center">
+                <div class="group bg-brand-dark-blue border border-brand-border rounded-2xl overflow-hidden shadow-2xl hover:border-brand-gold/30 transition-all duration-300">
+                    <div class="p-6 md:p-10">
                         <div class="mb-6">
                             <span data-i18n="paid-signals-badge" class="inline-flex text-brand-gold text-[9px] font-black border border-brand-gold/30 px-3 py-1 rounded-full bg-brand-gold/5 uppercase tracking-widest mb-4">Сарын эрх</span>
                             <h3 data-i18n="paid-signals-heading" class="text-white text-2xl md:text-3xl font-black leading-tight mb-4">Өөрт тохирох сигналаа бүтэн сарын турш аваарай</h3>
                             <p data-i18n="paid-signals-intro" class="text-gray-400 text-sm leading-relaxed">Төлбөрт сигналын эрхээр таалагдсан, өөрийн арилжааны хэв маягт тохирох сигналуудаа сарын турш хүлээн авч, зах зээлийн боломжуудыг цаг тухайд нь дагаарай.</p>
                         </div>
 
-                        <ul class="space-y-3 mb-6">
+                        <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
                             <li class="flex items-start text-xs text-gray-300"><i class="fas fa-check-circle text-brand-gold mr-3 mt-0.5"></i><span data-i18n="paid-signals-feature-1">Төлбөрт сигнал авахад Alpha эрх заавал шаардлагагүй.</span></li>
                             <li class="flex items-start text-xs text-gray-300"><i class="fas fa-check-circle text-brand-gold mr-3 mt-0.5"></i><span data-i18n="paid-signals-feature-2">Өөрт таалагдсан сигналуудаа сонгон бүтэн сарын турш хүлээн авна.</span></li>
                             <li class="flex items-start text-xs text-gray-300"><i class="fas fa-check-circle text-brand-gold mr-3 mt-0.5"></i><span data-i18n="paid-signals-feature-3">Сигнал бүрийн мэдээлэл, чиглэл болон төлөвийг дагаж арилжааны шийдвэрээ гаргаарай.</span></li>
                         </ul>
 
-                        <div class="mb-6">
-                            <h4 data-i18n="paid-signals-examples-title" class="text-[10px] font-black uppercase tracking-[0.2em] text-brand-gold mb-3">Төлбөрт сигналын харагдах байдал</h4>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <figure class="overflow-hidden rounded-xl border border-brand-border bg-[#080b10] p-2">
-                                    <img src="/static/images/trade1.jpg" alt="MGL Signal-ийн нийт болон нээлттэй сигналын тойм" loading="lazy" decoding="async" class="block w-full aspect-video rounded-lg bg-white object-contain">
-                                    <figcaption data-i18n="paid-signals-example-1" class="px-1 pt-2 text-[10px] text-gray-400">Нийт болон нээлттэй сигналын тойм</figcaption>
-                                </figure>
-                                <figure class="overflow-hidden rounded-xl border border-brand-border bg-[#080b10] p-2">
-                                    <img src="/static/images/trade2.jpg" alt="MGL Signal-ийн сигнал бүрийн оролт, гаралт болон төлөв" loading="lazy" decoding="async" class="block w-full aspect-video rounded-lg bg-white object-contain">
-                                    <figcaption data-i18n="paid-signals-example-2" class="px-1 pt-2 text-[10px] text-gray-400">Сигнал бүрийн оролт, гаралт, төлөвийн мэдээлэл</figcaption>
-                                </figure>
-                            </div>
+                        <h4 data-i18n="paid-signals-examples-title" class="text-[10px] font-black uppercase tracking-[0.2em] text-brand-gold mb-3">Төлбөрт сигналын харагдах байдал</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+                            <figure class="overflow-hidden rounded-xl border border-brand-border bg-[#080b10] p-2">
+                                <img src="/output.webp" alt="MGL Signal төлбөрт сигналын интерфейсийн жишээ" loading="lazy" decoding="async" class="block w-full aspect-video rounded-lg bg-[#080b10] object-contain">
+                                <figcaption data-i18n="paid-signals-example-output" class="px-1 pt-2 text-[10px] text-gray-400">Төлбөрт сигналын интерфейс</figcaption>
+                            </figure>
+                            <figure class="overflow-hidden rounded-xl border border-brand-border bg-[#080b10] p-2">
+                                <img src="/static/images/trade1.jpg" alt="MGL Signal-ийн нийт болон нээлттэй сигналын тойм" loading="lazy" decoding="async" class="block w-full aspect-video rounded-lg bg-white object-contain">
+                                <figcaption data-i18n="paid-signals-example-1" class="px-1 pt-2 text-[10px] text-gray-400">Нийт болон нээлттэй сигналын тойм</figcaption>
+                            </figure>
+                            <figure class="overflow-hidden rounded-xl border border-brand-border bg-[#080b10] p-2">
+                                <img src="/static/images/trade2.jpg" alt="MGL Signal-ийн сигнал бүрийн оролт, гаралт болон төлөв" loading="lazy" decoding="async" class="block w-full aspect-video rounded-lg bg-white object-contain">
+                                <figcaption data-i18n="paid-signals-example-2" class="px-1 pt-2 text-[10px] text-gray-400">Сигнал бүрийн оролт, гаралт, төлөвийн мэдээлэл</figcaption>
+                            </figure>
                         </div>
 
                         <div class="flex flex-col sm:flex-row gap-3">
@@ -321,10 +273,6 @@
 
     <section class="py-16 bg-brand-dark border-b border-brand-border">
         <div class="max-w-7xl mx-auto px-6">
-            <div class="text-center mb-12">
-                <h2 data-i18n="latest-news-title" class="text-3xl md:text-4xl font-black uppercase tracking-tight text-white mb-4">Сүүлийн үеийн мэдээ</h2>
-                <div class="w-20 h-1 bg-brand-gold mx-auto"></div>
-            </div>
             <div class="max-w-6xl mx-auto">
                 <div class="flex items-center justify-end mb-4 px-2">
                     <a href="main_news.html" data-i18n="all-news-link" class="text-[9px] font-black text-gray-500 hover:text-brand-gold uppercase tracking-widest transition">Бүх мэдээ</a>
@@ -350,7 +298,7 @@
                 
                 <div class="relative z-10">
                     <div class="flex items-center justify-between mb-8">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/e/e8/Binance_Logo.svg" alt="Binance" class="h-7 opacity-90 group-hover:opacity-100 transition-opacity">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/e/e8/Binance_Logo.svg" alt="Binance" loading="lazy" decoding="async" class="h-7 opacity-90 group-hover:opacity-100 transition-opacity">
                         <span data-i18n="binance-badge" class="text-[9px] font-black bg-[#f3ba2f]/10 text-[#f3ba2f] px-3 py-1 rounded-full uppercase tracking-widest border border-[#f3ba2f]/20">World No. 1</span>
                     </div>
                     
@@ -648,7 +596,7 @@
             container.innerHTML = `
                 <a href="${url}" class="bg-brand-dark-blue border border-brand-border rounded-2xl overflow-hidden hover:border-brand-gold/50 transition-all duration-300 group flex flex-col md:flex-row shadow-2xl">
                     <div class="h-48 md:h-auto md:w-1/3 overflow-hidden relative bg-gray-800 shrink-0">
-                        <img src="${escapeNewsHtml(imageUrl)}" alt="News" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-80 group-hover:opacity-100" onerror="this.src='https://via.placeholder.com/400x225?text=Crypto+News'">
+                        <img src="${escapeNewsHtml(imageUrl)}" alt="News" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition duration-500 opacity-80 group-hover:opacity-100" onerror="this.src='https://via.placeholder.com/400x225?text=Crypto+News'">
                     </div>
                     <div class="flex-1 min-w-0 p-5 md:p-8 flex flex-col justify-center overflow-hidden">
                         <div class="flex items-center space-x-2 mb-3">
@@ -759,6 +707,5 @@
         setInterval(fetchMarketData, 30000);
     </script>
     <script src="/static/js/footer.js"></script>
-    <script src="/static/js/rsi-radar.js"></script>
 </body>
 </html>

@@ -248,7 +248,7 @@
 
         if (!password) {
           timeValueEl.textContent = t.strengthPrompt || 'Enter a password to check';
-          timeValueEl.style.color = '#c5a059';
+          timeValueEl.style.color = window.getSiteAccentColor();
           return;
         }
 

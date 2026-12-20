@@ -28,7 +28,7 @@
             background-image:
                 radial-gradient(circle at 8% 4%, rgba(16, 185, 129, 0.12), transparent 31rem),
                 radial-gradient(circle at 92% 0%, rgba(34, 211, 238, 0.08), transparent 28rem),
-                radial-gradient(circle at 50% 45%, rgba(197, 160, 89, 0.045), transparent 38rem),
+                radial-gradient(circle at 50% 45%, rgba(var(--site-accent-rgb, 197, 160, 89), 0.045), transparent 38rem),
                 linear-gradient(180deg, #080c11 0%, #05080b 60%, #080c11 100%);
             background-attachment: fixed;
         }
@@ -133,7 +133,7 @@
 
         .gem-title-accent {
             color: #e4c17f;
-            background: linear-gradient(110deg, #c5a059 8%, #f7e2b6 48%, #c5a059 86%);
+            background: linear-gradient(110deg, var(--site-accent, #c5a059) 8%, #f7e2b6 48%, var(--site-accent, #c5a059) 86%);
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -212,7 +212,7 @@
         }
 
         .gem-countdown {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
             font-weight: 800;
         }
@@ -265,7 +265,7 @@
         }
 
         .gem-button.primary {
-            border-color: #c5a059;
+            border-color: var(--site-accent, #c5a059);
             background: linear-gradient(145deg, #d5b475, #b48b46);
             color: #111319;
         }
@@ -652,7 +652,7 @@
         .gem-range {
             width: 100%;
             height: 4px;
-            accent-color: #c5a059;
+            accent-color: var(--site-accent, #c5a059);
             cursor: pointer;
         }
 
@@ -666,8 +666,8 @@
         }
 
         .gem-favorite-filter.active {
-            border-color: rgba(197, 160, 89, 0.4);
-            background: rgba(197, 160, 89, 0.08);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), 0.4);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), 0.08);
             color: #e4c17f;
         }
 
@@ -903,7 +903,7 @@
         }
 
         .gem-cached-badge {
-            border-color: rgba(197, 160, 89, 0.16);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), 0.16);
             color: #b99a60;
         }
 
@@ -923,8 +923,8 @@
 
         .gem-favorite-button:hover,
         .gem-favorite-button.active {
-            border-color: rgba(197, 160, 89, 0.3);
-            background: rgba(197, 160, 89, 0.07);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), 0.3);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), 0.07);
             color: #e4c17f;
         }
 
@@ -1143,8 +1143,8 @@
         }
 
         .gem-analyze:hover {
-            border-color: rgba(197, 160, 89, 0.35);
-            background: rgba(197, 160, 89, 0.06);
+            border-color: rgba(var(--site-accent-rgb, 197, 160, 89), 0.35);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), 0.06);
             color: #e4c17f;
         }
 
@@ -1214,9 +1214,9 @@
             justify-content: center;
             min-width: 2.2rem;
             height: 1.55rem;
-            border: 1px solid rgba(197, 160, 89, 0.2);
+            border: 1px solid rgba(var(--site-accent-rgb, 197, 160, 89), 0.2);
             border-radius: 6px;
-            background: rgba(197, 160, 89, 0.06);
+            background: rgba(var(--site-accent-rgb, 197, 160, 89), 0.06);
             color: #e4c17f;
             font-size: 0.62rem;
             font-weight: 900;
@@ -1353,7 +1353,7 @@
         }
 
         .gem-info-heading i {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
         }
 
         .gem-info-heading h2 {
@@ -1391,7 +1391,7 @@
         }
 
         .gem-weight-item strong {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-weight: 850;
         }
 

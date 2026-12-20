@@ -50,7 +50,7 @@
       --border: rgba(148, 163, 184, 0.16);
       --text: #e8edf5;
       --muted: #9aa8ba;
-      --gold: #c5a059;
+      --gold: var(--site-accent, #c5a059);
       --green: #37d39a;
       --blue: #71b7ff;
       --red: #ff6b78;
@@ -68,7 +68,7 @@
       padding: 0;
       color: var(--text);
       background:
-        radial-gradient(900px 500px at 12% -10%, rgba(197, 160, 89, 0.1), transparent 62%),
+        radial-gradient(900px 500px at 12% -10%, rgba(var(--site-accent-rgb, 197, 160, 89), 0.1), transparent 62%),
         radial-gradient(760px 420px at 95% 0%, rgba(74, 158, 255, 0.08), transparent 60%),
         var(--background);
       font-family: Inter, "Segoe UI", Arial, sans-serif;

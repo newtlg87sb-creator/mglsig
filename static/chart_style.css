@@ -209,7 +209,7 @@ body {
     width: 13px;
     min-height: 13px;
     margin: 0;
-    accent-color: #c5a059;
+    accent-color: var(--site-accent, #c5a059);
 }
 
 .indicator-period input {
@@ -266,7 +266,7 @@ body {
 }
 
 .chart-app .data-source-switch button[aria-pressed="true"] {
-    border-color: #c5a059;
+    border-color: var(--site-accent, #c5a059);
     background: #e0bd72;
     color: #080b10;
 }
@@ -472,9 +472,9 @@ body {
 }
 
 .chart-app .chart-panel-toggle.indicator-set-toggle[aria-expanded="true"] {
-    border-color: #c5a059;
+    border-color: var(--site-accent, #c5a059);
     background: #18212c;
-    color: #c5a059;
+    color: var(--site-accent, #c5a059);
     box-shadow: none;
 }
 
@@ -485,9 +485,9 @@ body {
 }
 
 .chart-app #toggle-chart-settings[aria-expanded="true"] {
-    border-color: #c5a059;
+    border-color: var(--site-accent, #c5a059);
     background: #18212c;
-    color: #c5a059;
+    color: var(--site-accent, #c5a059);
     box-shadow: none;
 }
 

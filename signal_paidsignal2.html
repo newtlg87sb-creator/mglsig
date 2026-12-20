@@ -281,7 +281,7 @@
             width: 13px;
             min-height: 13px;
             margin: 0;
-            accent-color: #c5a059;
+            accent-color: var(--site-accent, #c5a059);
         }
 
         .indicator-period input {
@@ -440,8 +440,8 @@
         }
 
         .chart-app .chart-panel-toggle.indicator-set-toggle {
-            border-color: #c5a059;
-            background: #c5a059;
+            border-color: var(--site-accent, #c5a059);
+            background: var(--site-accent, #c5a059);
             color: #080b10;
         }
 
@@ -1356,10 +1356,10 @@
                 const left = plotLeft + selectedIndices[0] * barWidth;
                 const right = plotLeft + (selectedIndices[selectedIndices.length - 1] + 1) * barWidth;
                 ctx.save();
-                ctx.fillStyle = "rgba(197, 160, 89, .08)";
+                ctx.fillStyle = window.getSiteAccentRgba(.08);
                 ctx.fillRect(left, plotTop, right - left, mainHeight);
                 ctx.setLineDash([4, 4]);
-                ctx.strokeStyle = "rgba(197, 160, 89, .65)";
+                ctx.strokeStyle = window.getSiteAccentRgba(.65);
                 [left, right].forEach(x => {
                     ctx.beginPath();
                     ctx.moveTo(x, plotTop);
@@ -1392,7 +1392,7 @@
 
                     const width = maxBarWidth * volume / maxVolume;
                     ctx.fillStyle = index === profile.pocIndex
-                        ? "rgba(197, 160, 89, .78)"
+                        ? window.getSiteAccentRgba(.78)
                         : "rgba(90, 160, 195, .38)";
                     ctx.fillRect(right - width, top, width, Math.max(1, bottom - top - 0.5));
                 });
@@ -1597,17 +1597,17 @@
                 const latest = candles[candles.length - 1][4];
                 const latestY = priceToY(latest);
                 ctx.setLineDash([4, 4]);
-                ctx.strokeStyle = "#c5a059";
+                ctx.strokeStyle = window.getSiteAccentColor();
                 ctx.beginPath();
                 ctx.moveTo(plotLeft, latestY);
                 ctx.lineTo(plotLeft + plotWidth, latestY);
                 ctx.stroke();
                 ctx.setLineDash([]);
-                ctx.fillStyle = "#c5a059";
+                ctx.fillStyle = window.getSiteAccentColor();
                 ctx.textAlign = "left";
                 ctx.font = "9px Inter, Arial, sans-serif";
                 ctx.fillRect(plotLeft + plotWidth + 2, latestY - 9, RIGHT - 4, 18);
-                ctx.fillStyle = "#080b10";
+                ctx.fillStyle = window.getSiteAccentButtonTextColor();
                 ctx.textBaseline = "middle";
                 ctx.fillText(formatPrice(latest), plotLeft + plotWidth + 5, latestY);
 
@@ -1640,9 +1640,9 @@
                     const crossPrice = maxPrice - ((hover.y - plotTop) / mainHeight) * (maxPrice - minPrice);
                     ctx.fillStyle = "#252014";
                     ctx.fillRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.strokeStyle = "#c5a059";
+                    ctx.strokeStyle = window.getSiteAccentColor();
                     ctx.strokeRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.fillStyle = "#f1d58f";
+                    ctx.fillStyle = window.getSiteAccentColor();
                     ctx.textAlign = "left";
                     ctx.textBaseline = "middle";
                     ctx.font = "9px Inter, Arial, sans-serif";
@@ -1882,6 +1882,7 @@
             } else {
                 window.addEventListener("resize", draw);
             }
+            window.addEventListener("mglaccentchange", draw);
 
             loadSymbolSuggestions();
             loadHistory();

@@ -51,7 +51,7 @@
   --muted:#8d9aad;
   --dim:#6b7a8d;
   --faint:#4a5768;
-  --gold:#c5a059;
+  --gold:var(--site-accent, #c5a059);
   --gold-2:#e0c48a;
   --green:#26c98b;
   --green-2:#3ddc97;
@@ -70,7 +70,7 @@ html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
   background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(197,160,89,.055), transparent 60%),
+    radial-gradient(1200px 600px at 15% -10%, rgba(var(--site-accent-rgb, 197, 160, 89), .055), transparent 60%),
     radial-gradient(900px 500px at 95% 0%, rgba(74,158,255,.045), transparent 55%),
     var(--bg);
   color:var(--text);
@@ -85,7 +85,7 @@ body{
 }
 img,canvas,svg{display:block;max-width:100%}
 button,select,input{font:inherit;color:inherit}
-::selection{background:rgba(197,160,89,.28)}
+::selection{background:rgba(var(--site-accent-rgb, 197, 160, 89), .28)}
 
 /* scrollbars */
 *::-webkit-scrollbar{width:8px;height:8px}
@@ -163,7 +163,7 @@ button,select,input{font:inherit;color:inherit}
 }
 .badge[data-state="connected"]{border-color:rgba(38,201,139,.4);color:var(--green-2)}
 .badge[data-state="connected"] i{background:var(--green-2);box-shadow:0 0 0 3px rgba(38,201,139,.16)}
-.badge[data-state="connecting"]{border-color:rgba(197,160,89,.4);color:var(--gold-2)}
+.badge[data-state="connecting"]{border-color:rgba(var(--site-accent-rgb, 197, 160, 89), .4);color:var(--gold-2)}
 .badge[data-state="connecting"] i{background:var(--gold);animation:pulse 1.4s ease-in-out infinite}
 .badge[data-state="error"],.badge[data-state="disconnected"]{border-color:rgba(240,93,104,.4);color:var(--red-2)}
 .badge[data-state="error"] i,.badge[data-state="disconnected"] i{background:var(--red-2)}
@@ -219,7 +219,7 @@ button,select,input{font:inherit;color:inherit}
 }
 .ctrl select:focus,.ctrl input:focus{
   border-color:var(--gold);
-  box-shadow:0 0 0 3px rgba(197,160,89,.13);
+  box-shadow:0 0 0 3px rgba(var(--site-accent-rgb, 197, 160, 89), .13);
 }
 .ctrl-actions{
   display:flex;
@@ -240,9 +240,9 @@ button,select,input{font:inherit;color:inherit}
   transition:border-color .14s,color .14s,background .14s;
   white-space:nowrap;
 }
-.btn:hover{border-color:var(--gold);color:var(--gold-2);background:rgba(197,160,89,.07)}
+.btn:hover{border-color:var(--gold);color:var(--gold-2);background:rgba(var(--site-accent-rgb, 197, 160, 89), .07)}
 .btn:active{transform:translateY(1px)}
-.btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-2);background:rgba(197,160,89,.12)}
+.btn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-2);background:rgba(var(--site-accent-rgb, 197, 160, 89), .12)}
 
 /* ---------- KPI cards ---------- */
 .kpis{
@@ -519,7 +519,7 @@ button,select,input{font:inherit;color:inherit}
   padding:0 11px;
   border-top:1px solid var(--border-2);
   border-bottom:1px solid var(--border-2);
-  background:rgba(197,160,89,.055);
+  background:rgba(var(--site-accent-rgb, 197, 160, 89), .055);
   color:var(--gold-2);
   font-family:var(--mono);
   font-size:10.5px;
@@ -583,7 +583,7 @@ button,select,input{font:inherit;color:inherit}
 }
 .alert.buy .a-tag{background:rgba(38,201,139,.15);color:var(--green-2);border:1px solid rgba(38,201,139,.32)}
 .alert.sell .a-tag{background:rgba(240,93,104,.15);color:var(--red-2);border:1px solid rgba(240,93,104,.32)}
-.alert.neutral .a-tag{background:rgba(197,160,89,.14);color:var(--gold-2);border:1px solid rgba(197,160,89,.3)}
+.alert.neutral .a-tag{background:rgba(var(--site-accent-rgb, 197, 160, 89), .14);color:var(--gold-2);border:1px solid rgba(var(--site-accent-rgb, 197, 160, 89), .3)}
 .alert .a-body{min-width:0}
 .alert .a-title{
   color:var(--text-2);
@@ -874,8 +874,8 @@ const C = {
   muted:   '#8d9aad',
   dim:     '#6b7a8d',
   faint:   '#4a5768',
-  gold:    '#c5a059',
-  gold2:   '#e0c48a',
+  gold: window.getSiteAccentColor(),
+  gold2:   window.getSiteAccentColor(),
   green:   '#26c98b',
   green2:  '#3ddc97',
   red:     '#f05d68',
@@ -1494,7 +1494,7 @@ function renderFootprint() {
     const bw = (node.vol / (vpMax || 1)) * vpW;
     const isPoc = key === vpPocKey;
     ctx.fillStyle = isPoc
-      ? 'rgba(197,160,89,.55)'
+      ? window.getSiteAccentRgba(.55)
       : node.delta > 0 ? 'rgba(38,201,139,.30)'
       : node.delta < 0 ? 'rgba(240,93,104,.30)'
       : 'rgba(141,154,173,.20)';
@@ -1618,7 +1618,7 @@ function renderFootprint() {
     /* last price marker */
     if (ci === lastIdx) {
       const y = yOf(candle.close);
-      ctx.strokeStyle = 'rgba(197,160,89,.55)';
+      ctx.strokeStyle = window.getSiteAccentRgba(.55);
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       hline(ctx, plotX0, plotX1, y);
@@ -1859,7 +1859,7 @@ function renderDepth() {
   ctx.stroke();
 
   /* mid line */
-  ctx.strokeStyle = 'rgba(197,160,89,.5)';
+  ctx.strokeStyle = window.getSiteAccentRgba(.5);
   ctx.lineWidth = 1;
   ctx.setLineDash([3, 3]);
   vline(ctx, xOf(mid), padT, padT + plotH);
@@ -1978,7 +1978,7 @@ function renderCvd() {
 
   /* zero line */
   const y0 = yOf(0);
-  ctx.strokeStyle = 'rgba(197,160,89,.55)';
+  ctx.strokeStyle = window.getSiteAccentRgba(.55);
   ctx.lineWidth = 1;
   ctx.setLineDash([4, 3]);
   hline(ctx, padL, w - padR, y0);
@@ -2017,7 +2017,7 @@ function renderCvd() {
     ctx.fillStyle = last ? C.gold : C.violet;
     ctx.fill();
     if (last) {
-      ctx.strokeStyle = 'rgba(197,160,89,.35)';
+      ctx.strokeStyle = window.getSiteAccentRgba(.35);
       ctx.lineWidth = 3;
       ctx.stroke();
     }
@@ -2229,6 +2229,13 @@ function renderAll() {
   renderKpis();
   detectAlerts();
 }
+
+window.addEventListener('mglaccentchange', () => {
+  C.gold = window.getSiteAccentColor();
+  C.gold2 = C.gold;
+  renderAll();
+  renderDepth();
+});
 
 /* ============================================================================
    EVENTS

@@ -69,7 +69,7 @@
         }
 
         .tunnel-kicker {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
             font-size: 10px;
             font-weight: 700;
             letter-spacing: .16em;
@@ -85,7 +85,7 @@
         }
 
         .tunnel-intro h1 span {
-            color: #c5a059;
+            color: var(--site-accent, #c5a059);
         }
 
         .tunnel-intro p {
@@ -130,11 +130,11 @@
         }
 
         .tunnel-period-control input:focus {
-            border-color: #c5a059;
+            border-color: var(--site-accent, #c5a059);
         }
 
         .tunnel-overlay-control input {
-            accent-color: #c5a059;
+            accent-color: var(--site-accent, #c5a059);
         }
 
         .tunnel-metrics {
@@ -718,7 +718,7 @@
                             ctx.lineTo(segment[index].x, segment[index].lowerY);
                         }
                         ctx.closePath();
-                        ctx.fillStyle = "rgba(197, 160, 89, .07)";
+                        ctx.fillStyle = window.getSiteAccentRgba(.07);
                         ctx.fill();
                     }
                     segment = [];
@@ -1289,17 +1289,17 @@
                 const latest = candles[candles.length - 1][4];
                 const latestY = priceToY(latest);
                 ctx.setLineDash([4, 4]);
-                ctx.strokeStyle = "#c5a059";
+                ctx.strokeStyle = window.getSiteAccentColor();
                 ctx.beginPath();
                 ctx.moveTo(plotLeft, latestY);
                 ctx.lineTo(plotLeft + plotWidth, latestY);
                 ctx.stroke();
                 ctx.setLineDash([]);
-                ctx.fillStyle = "#c5a059";
+                ctx.fillStyle = window.getSiteAccentColor();
                 ctx.textAlign = "left";
                 ctx.font = "9px Inter, Arial, sans-serif";
                 ctx.fillRect(plotLeft + plotWidth + 2, latestY - 9, RIGHT - 4, 18);
-                ctx.fillStyle = "#080b10";
+                ctx.fillStyle = window.getSiteAccentButtonTextColor();
                 ctx.textBaseline = "middle";
                 ctx.fillText(formatPrice(latest), plotLeft + plotWidth + 5, latestY);
 
@@ -1337,9 +1337,9 @@
                     const crossPrice = maxPrice - ((hover.y - plotTop) / mainHeight) * (maxPrice - minPrice);
                     ctx.fillStyle = "#252014";
                     ctx.fillRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.strokeStyle = "#c5a059";
+                    ctx.strokeStyle = window.getSiteAccentColor();
                     ctx.strokeRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
-                    ctx.fillStyle = "#f1d58f";
+                    ctx.fillStyle = window.getSiteAccentColor();
                     ctx.textAlign = "left";
                     ctx.textBaseline = "middle";
                     ctx.font = "9px Inter, Arial, sans-serif";
@@ -1557,6 +1557,7 @@
             } else {
                 window.addEventListener("resize", draw);
             }
+            window.addEventListener("mglaccentchange", draw);
 
             chartControls.ticker?.load?.(marketInput.value);
             loadHistory();
