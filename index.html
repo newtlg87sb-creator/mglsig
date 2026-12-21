@@ -293,30 +293,28 @@
         <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8">
             
             <!-- Improved Binance Card -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b0e11] to-[#1e2329] border border-[#f3ba2f]/10 p-8 md:p-10 group hover:border-[#f3ba2f]/30 transition-all duration-500 shadow-2xl">
-                <div class="absolute top-0 right-0 w-64 h-64 bg-[#f3ba2f] opacity-[0.03] blur-[100px] -mr-32 -mt-32 group-hover:opacity-[0.07] transition-opacity"></div>
-                
-                <div class="relative z-10">
-                    <div class="flex items-center justify-between mb-8">
+            <div class="exchange-card group">
+                <div class="exchange-card-content">
+                    <div class="exchange-card-header">
                         <img src="https://upload.wikimedia.org/wikipedia/commons/e/e8/Binance_Logo.svg" alt="Binance" loading="lazy" decoding="async" class="h-7 opacity-90 group-hover:opacity-100 transition-opacity">
-                        <span data-i18n="binance-badge" class="text-[9px] font-black bg-[#f3ba2f]/10 text-[#f3ba2f] px-3 py-1 rounded-full uppercase tracking-widest border border-[#f3ba2f]/20">World No. 1</span>
+                        <span data-i18n="binance-badge" class="exchange-card-badge">World No. 1</span>
                     </div>
                     
-                    <h2 class="text-2xl md:text-3xl font-black text-white mb-4 leading-tight">
-                        Binance - <span class="text-[#f3ba2f]" data-i18n="binance-title">Дэлхийн #1 Крипто бирж</span>
+                    <h2 class="exchange-card-title">
+                        Binance - <span class="exchange-card-accent" data-i18n="binance-title">Дэлхийн #1 Крипто бирж</span>
                     </h2>
-                    <p class="text-gray-400 text-sm leading-relaxed mb-8 max-w-md" data-i18n="binance-desc">
+                    <p class="exchange-card-description" data-i18n="binance-desc">
                         Binance-ээр криптог хялбар, аюулгүй, найдвартай арилжаалаарай. Дэлхий даяар сая сая хүн итгэдэг.
                     </p>
                     
-                    <div class="grid grid-cols-2 gap-4 mb-10">
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-shield-alt text-[#f3ba2f] mr-2"></i> <span data-i18n="feat-high-sec">Өндөр Аюулгүй Байдал</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-coins text-[#f3ba2f] mr-2"></i> <span data-i18n="feat-low-fee">Lowest Fees</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-bolt text-[#f3ba2f] mr-2"></i> <span data-i18n="feat-fast-trade">Fast Trading</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-globe text-[#f3ba2f] mr-2"></i> <span data-i18n="feat-p2p">P2P Support</span></div>
+                    <div class="exchange-card-features">
+                        <div class="exchange-card-feature"><i class="fas fa-shield-alt exchange-card-icon"></i><span data-i18n="feat-high-sec">Өндөр Аюулгүй Байдал</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-coins exchange-card-icon"></i><span data-i18n="feat-low-fee">Lowest Fees</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-bolt exchange-card-icon"></i><span data-i18n="feat-fast-trade">Fast Trading</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-globe exchange-card-icon"></i><span data-i18n="feat-p2p">P2P Support</span></div>
                     </div>
 
-                    <a href="https://www.binance.com/join?ref=I921NTOR" target="_blank" class="inline-flex w-full items-center justify-center bg-[#f3ba2f] text-black px-8 py-4 rounded-xl font-black text-sm hover:bg-white transition-all transform hover:scale-[1.02] shadow-xl shadow-[#f3ba2f]/10 uppercase tracking-widest">
+                    <a href="https://www.binance.com/join?ref=I921NTOR" target="_blank" rel="noopener noreferrer" class="exchange-card-button">
                         <span data-i18n="binance-btn">Арилжааг эхлүүлэх</span>
                         <i class="fas fa-arrow-right ml-3"></i>
                     </a>
@@ -324,35 +322,33 @@
             </div>
 
             <!-- New KuCoin Card -->
-            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b0e11] to-[#111c24] border border-[#24ae8f]/10 p-8 md:p-10 group hover:border-[#24ae8f]/30 transition-all duration-500 shadow-2xl">
-                <div class="absolute top-0 right-0 w-64 h-64 bg-[#24ae8f] opacity-[0.03] blur-[100px] -mr-32 -mt-32 group-hover:opacity-[0.07] transition-opacity"></div>
-                
-                <div class="relative z-10">
-                    <div class="flex items-center justify-between mb-8">
+            <div class="exchange-card exchange-card-kucoin group">
+                <div class="exchange-card-content">
+                    <div class="exchange-card-header">
                         <div class="flex items-center gap-2">
-                            <div class="w-8 h-8 bg-[#24ae8f] rounded-lg flex items-center justify-center">
-                                <i class="fas fa-coins text-white text-xs"></i>
+                            <div class="exchange-card-logo">
+                                <i class="fas fa-coins"></i>
                             </div>
-                            <span class="text-xl font-black text-white tracking-tighter uppercase">KuCoin</span>
+                            <span class="exchange-card-wordmark">KuCoin</span>
                         </div>
-                        <span data-i18n="kucoin-badge" class="text-[9px] font-black bg-[#24ae8f]/10 text-[#24ae8f] px-3 py-1 rounded-full uppercase tracking-widest border border-[#24ae8f]/20">People's Exchange</span>
+                        <span data-i18n="kucoin-badge" class="exchange-card-badge">People's Exchange</span>
                     </div>
                     
-                    <h2 class="text-2xl md:text-3xl font-black text-white mb-4 leading-tight">
-                        <span class="text-[#24ae8f]" data-i18n="kucoin-title">KuCoin - Эхлэгчдэд хамгийн ээлтэй</span>
+                    <h2 class="exchange-card-title">
+                        <span class="exchange-card-accent" data-i18n="kucoin-title">KuCoin - Эхлэгчдэд хамгийн ээлтэй</span>
                     </h2>
-                    <p class="text-gray-400 text-sm leading-relaxed mb-8 max-w-md" data-i18n="kucoin-desc">
+                    <p class="exchange-card-description" data-i18n="kucoin-desc">
                         Хамгийн бага дүнгээр ($1) арилжаа хийх боломж болон шинэ койнуудыг түрүүлж авах хамгийн том боломж.
                     </p>
 
-                    <div class="grid grid-cols-2 gap-4 mb-10">
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-leaf text-[#24ae8f] mr-2"></i> <span data-i18n="feat-min-entry">Бага дүнгээр эхлэх</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-gem text-[#24ae8f] mr-2"></i> <span data-i18n="feat-new-gems">Шинэ 'Gem' койнууд</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-robot text-[#24ae8f] mr-2"></i> <span data-i18n="feat-trading-bot">Trading Bots</span></div>
-                        <div class="flex items-center text-[11px] text-gray-300 font-bold"><i class="fas fa-user-graduate text-[#24ae8f] mr-2"></i> <span data-i18n="feat-easy-ui">Simple UI</span></div>
+                    <div class="exchange-card-features">
+                        <div class="exchange-card-feature"><i class="fas fa-leaf exchange-card-icon"></i><span data-i18n="feat-min-entry">Бага дүнгээр эхлэх</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-gem exchange-card-icon"></i><span data-i18n="feat-new-gems">Шинэ 'Gem' койнууд</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-robot exchange-card-icon"></i><span data-i18n="feat-trading-bot">Trading Bots</span></div>
+                        <div class="exchange-card-feature"><i class="fas fa-user-graduate exchange-card-icon"></i><span data-i18n="feat-easy-ui">Simple UI</span></div>
                     </div>
 
-                    <a href="https://www.kucoin.com/r/rf/CXE345F6" target="_blank" class="inline-flex w-full items-center justify-center bg-[#24ae8f] text-white px-8 py-4 rounded-xl font-black text-sm hover:bg-white hover:text-[#24ae8f] transition-all transform hover:scale-[1.02] shadow-xl shadow-[#24ae8f]/10 uppercase tracking-widest">
+                    <a href="https://www.kucoin.com/r/rf/CXE345F6" target="_blank" rel="noopener noreferrer" class="exchange-card-button">
                         <span data-i18n="kucoin-btn">KuCoin-д нэгдэх</span>
                         <i class="fas fa-rocket ml-3"></i>
                     </a>

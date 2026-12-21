@@ -43,21 +43,50 @@ export default async function handler(req, res) {
 
     let profile = null;
     if (supabaseUrl && supabaseApiKey) {
-      const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
-      profileUrl.search = new URLSearchParams({
-        select: 'username,membership_type,membership_expires_at',
-        id: `eq.${profileId}`
-      });
-      const response = await fetch(profileUrl, {
-        headers: {
-          apikey: supabaseApiKey,
-          Authorization: `Bearer ${supabaseApiKey}`
-        },
-        signal: AbortSignal.timeout(8000)
-      });
-      if (response.ok) {
-        const profiles = await response.json();
-        profile = Array.isArray(profiles) ? profiles[0] || null : null;
+      const profileIds = [...new Set([profileId, payload.sub].filter(Boolean))];
+      for (const id of profileIds) {
+        const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
+        profileUrl.search = new URLSearchParams({
+          select: 'username,membership_type,membership_expires_at',
+          id: `eq.${id}`
+        });
+        const response = await fetch(profileUrl, {
+          headers: {
+            apikey: supabaseApiKey,
+            Authorization: `Bearer ${supabaseApiKey}`
+          },
+          signal: AbortSignal.timeout(8000)
+        });
+        if (response.ok) {
+          const profiles = await response.json();
+          if (Array.isArray(profiles) && profiles[0]) {
+            profile = profiles[0];
+            break;
+          }
+        }
+      }
+    }
+
+    if (!profile) {
+      const metadata = user.publicMetadata || {};
+      profile = {
+        username:
+          user.username ||
+          user.firstName ||
+          (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
+        membership_type: metadata.membership_type || 'free',
+        membership_expires_at: metadata.membership_expires_at || null
+      };
+    } else {
+      const metadata = user.publicMetadata || {};
+      const metadataExpires = metadata.membership_expires_at
+        ? Date.parse(metadata.membership_expires_at)
+        : null;
+      const metadataActive = String(metadata.membership_type || '').toLowerCase().trim() === 'alpha' &&
+        (metadataExpires === null || (Number.isFinite(metadataExpires) && metadataExpires > Date.now()));
+      if (metadataActive && String(profile.membership_type || '').toLowerCase().trim() !== 'alpha') {
+        profile.membership_type = 'alpha';
+        profile.membership_expires_at = metadata.membership_expires_at || null;
       }
     }
 
