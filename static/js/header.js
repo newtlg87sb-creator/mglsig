@@ -1,7 +1,7 @@
 // Shared translations for Header, Footer and Navigation
 const sharedTranslations = {
     mn: {
-        "nav-home": "Нүүр", "nav-forex": "Форекс", "nav-crypto": "Крипто", "nav-news": "Мэдээ", "nav-more": "ЦЭС",
+        "nav-home": "Нүүр", "nav-trade": "Арилжаа", "nav-news": "Мэдээ", "nav-more": "ЦЭС",
         "nav-alpha": "Alpha Сигналууд", "nav-projects": "Шинэ төслүүд", "nav-knowledge": "Мэдлэг", "nav-programs": "Програм",
         "drop-alt": "Зах зээлийн хэрэгслүүд",
         "sig-title": "Сигналууд",
@@ -9,7 +9,7 @@ const sharedTranslations = {
         "btn-logout": "Гарах"
     },
     en: {
-        "nav-home": "Home", "nav-forex": "Forex", "nav-crypto": "Crypto", "nav-news": "News", "nav-more": "MENU",
+        "nav-home": "Home", "nav-trade": "Trade", "nav-news": "News", "nav-more": "MENU",
         "nav-alpha": "Alpha Signals", "nav-projects": "Projects", "nav-knowledge": "Knowledge", "nav-programs": "Programs",
         "drop-alt": "Market Tools",
         "sig-title": "Signals",
@@ -38,13 +38,7 @@ const headerHTML = `
         <div class="site-nav-links">
             <a href="/index.html" data-i18n="nav-home">Нүүр</a>
             <div class="site-dropdown dropdown">
-                <button type="button"><span data-i18n="nav-forex">Форекс</span><span aria-hidden="true">⌄</span></button>
-                <div class="site-dropdown-menu dropdown-menu">
-                    <a href="/maintool_gold.html" data-i18n="drop-major">Гол хослолууд</a>
-                </div>
-            </div>
-            <div class="site-dropdown dropdown">
-                <button type="button"><span data-i18n="nav-crypto">Крипто</span><span aria-hidden="true">⌄</span></button>
+                <button type="button"><span data-i18n="nav-trade">Арилжаа</span><span aria-hidden="true">⌄</span></button>
                 <div class="site-dropdown-menu dropdown-menu">
                     <a href="/main_altcoin_tools.html" data-i18n="drop-alt">Зах зээлийн хэрэгслүүд</a>
                     <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
@@ -88,8 +82,7 @@ const headerHTML = `
         </div>
         <div id="site-mobile-menu" class="site-mobile-menu mobile-menu hidden">
             <a href="/index.html" data-i18n="nav-home">Нүүр</a>
-            <a href="/maintool_gold.html" data-i18n="nav-forex">Форекс</a>
-            <a href="/main_altcoin_tools.html" data-i18n="drop-alt">Зах зээлийн хэрэгслүүд</a>
+            <a href="/main_altcoin_tools.html" data-i18n="nav-trade">Арилжаа</a>
             <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
             <a href="/main_alpha_signals.html" data-i18n="nav-alpha">Alpha Сигналууд</a>
             <a href="/main_news.html" data-i18n="nav-news">Мэдээ</a>
