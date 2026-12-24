@@ -3,7 +3,7 @@ body {
     position: relative;
     isolation: isolate;
     font-family: 'Inter', sans-serif;
-    background-color: #0B132B;
+    background-color: #05070a;
     background-image: none;
     background-attachment: fixed;
     color: #ffffff;
@@ -601,7 +601,7 @@ main > div > header.text-center.mb-16 > .w-12 {
 
 :root {
     color-scheme: dark;
-    --site-page: #0B132B;
+    --site-page: #05070a;
     --site-surface: #101722;
     --site-card: #101722;
     --site-text: #F1F5F9;

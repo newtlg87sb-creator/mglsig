@@ -213,7 +213,7 @@ if (document.currentScript) {
             themeColor.name = 'theme-color';
             document.head.appendChild(themeColor);
         }
-        themeColor.content = nextTheme === 'light' ? '#F1F5F9' : '#0B132B';
+        themeColor.content = nextTheme === 'light' ? '#F1F5F9' : '#05070a';
 
         if (themeButton) {
             const label = nextTheme === 'dark'

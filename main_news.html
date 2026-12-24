@@ -83,9 +83,18 @@
     </script>
     
     <link rel="stylesheet" href="/static/main_style.css">
+    <style>
+        body.main-news-page {
+            background-color: #05070a;
+        }
+        body.main-news-page[data-theme="dark"] {
+            --site-page: #05070a;
+            background-color: #05070a !important;
+        }
+    </style>
 
 </head>
-<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+<body class="main-news-page bg-brand-dark text-white font-inter flex flex-col min-h-screen">
 
     <script>
         const pageTranslations = {
