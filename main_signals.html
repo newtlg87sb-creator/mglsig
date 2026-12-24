@@ -95,8 +95,12 @@
                 "sig-coming-soon": "Тун удахгүй",
                 "sig-read-more": "Дэлгэрэнгүй...",
                 "signal-list": [
-                    { title: 'Фьючерс Сигнал', description: 'Тасралтгүй фьючерс арилжааны өндөр давтамжтай дохио. Мөнгө хэзээ ч унтдаггүй.', link: 'future.html' },
-                    { title: 'Спот Сигнал', description: 'Спот арилжаачид болон урт хугацааны хөрөнгө оруулагчдад зориулсан найдвартай дохио. Итгэлтэйгээр барь.', link: 'spot.html' }
+                    { title: 'Skynet Багцын Сигналууд', description: 'Хэрэглэгч сонгосон үндсэн крипто сигналуудыг вэб болон Skynet програмаар хүлээн авна.', link: 'main_signals.html', plan: 'Skynet · $100' },
+                    { title: 'Alpha Багцын Сигналууд', description: 'Alpha эрхтэй хэрэглэгчдийн VIP сигналууд болон онцгой арилжааны аналитик.', link: 'main_alpha_signals.html', plan: 'Alpha · $50' },
+                    { title: 'Beta Багцын Сигналууд', description: 'Beta эрхтэй хэрэглэгчдийн Iceberg интерактив арилжааны сигналууд.', link: 'signal_paidsignal1.html', plan: 'Beta · $10' },
+                    { title: 'Gamma Багцын Сигналууд', description: 'Gamma эрхтэй хэрэглэгчдийн Trendcatcher төлбөртэй арилжааны сигналууд.', link: 'signal_paidsignal2.html', plan: 'Gamma · $10' },
+                    { title: 'Delta Багцын Сигналууд', description: 'Delta багцын шинэ арилжааны эрх болон сигналууд тун удахгүй нээлттэй болно.', status: 'coming_soon', plan: 'Delta' },
+                    { title: 'Epsilon Багцын Сигналууд', description: 'Epsilon багцын онцгой арилжааны эрх болон сигналууд тун удахгүй нээлттэй болно.', status: 'coming_soon', plan: 'Epsilon' }
                 ]
             },
             en: {
@@ -105,8 +109,12 @@
                 "sig-coming-soon": "Coming Soon",
                 "sig-read-more": "Read More...",
                 "signal-list": [
-                    { title: 'Futures Signals', description: 'High-frequency signals for perpetual futures trading. Money never sleeps.', link: 'future.html' },
-                    { title: 'Spot Signals', description: 'Reliable signals for spot traders and long-term investors. Hold with confidence.', link: 'spot.html' }
+                    { title: 'Skynet Plan Signals', description: 'Receive selected basic crypto signals on the website and in the Skynet app.', link: 'main_signals.html', plan: 'Skynet · $100' },
+                    { title: 'Alpha Plan Signals', description: 'VIP trading signals and exclusive analytics for Alpha members.', link: 'main_alpha_signals.html', plan: 'Alpha · $50' },
+                    { title: 'Beta Plan Signals', description: 'Iceberg interactive trading signals for Beta members.', link: 'signal_paidsignal1.html', plan: 'Beta · $10' },
+                    { title: 'Gamma Plan Signals', description: 'Trendcatcher paid trading signals for Gamma members.', link: 'signal_paidsignal2.html', plan: 'Gamma · $10' },
+                    { title: 'Delta Plan Signals', description: 'New Delta plan trading access and signals are coming soon.', status: 'coming_soon', plan: 'Delta' },
+                    { title: 'Epsilon Plan Signals', description: 'Exclusive Epsilon plan trading access and signals are coming soon.', status: 'coming_soon', plan: 'Epsilon' }
                 ]
             }
         };
@@ -189,6 +197,7 @@
                 if (isComingSoon) {
                     return `
                     <div class="signal-card-new disabled bg-brand-dark-blue border border-brand-border rounded-xl p-6 relative overflow-hidden opacity-70">
+                        <div class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-3">${card.plan || ''}</div>
                         <h3 class="text-white font-bold text-lg mb-2">${card.title}</h3>
                         <p class="text-gray-400 text-sm">${card.description}</p>
                         <div class="status-badge absolute top-2 right-2 bg-yellow-500/20 text-yellow-500 text-[10px] font-bold px-2 py-1 rounded">${comingSoonText}</div>
@@ -197,6 +206,7 @@
                 } else {
                     return `
                     <a href="/${card.link}" class="signal-card-new bg-brand-dark-blue border border-brand-border rounded-xl p-6 flex flex-col h-full hover:border-brand-gold transition duration-300 transform hover:-translate-y-1 group">
+                        <div class="text-[10px] font-black uppercase tracking-widest text-brand-gold mb-3">${card.plan || ''}</div>
                         <h3 class="text-white font-bold text-lg mb-2 text-brand-gold">${card.title}</h3>
                         <p class="text-gray-400 text-sm flex-grow">${card.description}</p>
                         <span class="text-[10px] text-gray-500 mt-4 block italic group-hover:text-brand-gold transition">${readMoreText}</span>
