@@ -37,12 +37,12 @@
             mn: {
                 "pricing-title": "Үнийн Санал",
                 "pricing-subtitle": "Өөрт тохирох төлөвлөгөөг сонгож, арилжаагаа дараагийн түвшинд гарга.",
-                "plan-free-name": "Энгийн Багц",
-                "plan-free-desc": "Арилжааны ертөнцөд хөл тавихад тохиромжтой.",
+                "plan-free-name": "Skynet Багц",
+                "plan-free-desc": "Сигнал сонгож, вэб болон Skynet програмын аппликейшнээр хүлээн авна.",
                 "price-per-month": "/ сар",
-                "limited-time-offer": "ХЯЗГААРТАЙ ХУГАЦААНЫ САНАЛ",
-                "discount-80": "80% ХЯМДРАЛ",
                 "feat-basic-sig": "Үндсэн сигналууд",
+                "feat-skynet-app": "Skynet програмаар сигнал хүлээн авах",
+                "feat-skynet-select": "Хүссэн сигналуудаа сонгох",
                 "feat-news": "Зах зээлийн мэдээ",
                 "feat-projects": "Шинэ төслүүдийн мэдээлэл",
                 "feat-knowledge": "Мэдлэгийн сан",
@@ -67,7 +67,7 @@
                 "plan-epsilon-name": "Epsilon Багц",
                 "plan-coming-soon": "Тун удахгүй",
                 "plan-inactive": "Одоогоор идэвхгүй",
-                "modal-alpha-title": "Alpha эрх идэвхжүүлэх · $20",
+                "modal-alpha-title": "Alpha эрх идэвхжүүлэх · $50",
                 "modal-beta-title": "Beta эрх идэвхжүүлэх · $10",
                 "modal-gamma-title": "Gamma эрх идэвхжүүлэх · $10",
                 "badge-popular": "Хамгийн эрэлттэй",
@@ -77,12 +77,12 @@
             en: {
                 "pricing-title": "Pricing Plans",
                 "pricing-subtitle": "Choose the right plan to take your trading to the next level.",
-                "plan-free-name": "Free Plan",
-                "plan-free-desc": "Perfect for getting started in the trading world.",
+                "plan-free-name": "Skynet Plan",
+                "plan-free-desc": "Choose signals and receive them on the website and in the Skynet app.",
                 "price-per-month": "/ month",
-                "limited-time-offer": "LIMITED-TIME OFFER",
-                "discount-80": "80% OFF",
                 "feat-basic-sig": "Basic Signals",
+                "feat-skynet-app": "Receive signals in the Skynet app",
+                "feat-skynet-select": "Choose preferred signals",
                 "feat-news": "Market News",
                 "feat-projects": "New Projects Info",
                 "feat-knowledge": "Knowledge Base",
@@ -107,7 +107,7 @@
                 "plan-epsilon-name": "Epsilon Plan",
                 "plan-coming-soon": "Coming Soon",
                 "plan-inactive": "Not available yet",
-                "modal-alpha-title": "Activate Alpha Access · $20",
+                "modal-alpha-title": "Activate Alpha Access · $50",
                 "modal-beta-title": "Activate Beta Access · $10",
                 "modal-gamma-title": "Activate Gamma Access · $10",
                 "badge-popular": "Most Popular",
@@ -135,10 +135,10 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 max-w-6xl mx-auto">
 
-                <div class="bg-brand-dark-blue border border-brand-border rounded-2xl p-8 h-full flex flex-col hover:border-brand-gold/30 transition-all duration-300 relative overflow-hidden group">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-gray-600"></div>
+                <div class="bg-brand-dark-blue border border-yellow-400/60 rounded-2xl p-8 h-full flex flex-col hover:border-yellow-300 transition-all duration-300 relative overflow-hidden group shadow-2xl shadow-yellow-500/10">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-yellow-400"></div>
                     <div class="mb-6">
-                        <h3 data-i18n="plan-free-name" class="text-xl font-bold text-white uppercase tracking-wider mb-2">Энгийн Багц</h3>
+                        <h3 data-i18n="plan-free-name" class="text-xl font-bold text-yellow-300 uppercase tracking-wider mb-2">Skynet Багц</h3>
                         <div class="text-4xl font-black text-white mb-2">₮0<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></div>
                         <p data-i18n="plan-free-desc" class="text-xs text-gray-400"></p>
                     </div>
@@ -148,42 +148,39 @@
                         <li class="flex items-center text-xs"><i class="fas fa-check text-green-500 mr-3"></i><span data-i18n="feat-news"></span></li>
                         <li class="flex items-center text-xs"><i class="fas fa-check text-green-500 mr-3"></i><span data-i18n="feat-projects"></span></li>
                         <li class="flex items-center text-xs"><i class="fas fa-check text-green-500 mr-3"></i><span data-i18n="feat-knowledge"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-yellow-400 mr-3"></i><span data-i18n="feat-skynet-select"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-mobile-screen text-yellow-400 mr-3"></i><span data-i18n="feat-skynet-app"></span></li>
                         <li class="flex items-center text-xs opacity-50"><i class="fas fa-lock text-gray-500 mr-3"></i><span data-i18n="feat-alpha-lock"></span></li>
                     </ul>
                     
-                    <a href="#" id="free-plan-btn" data-i18n="btn-free-start" class="w-full block text-center border border-gray-600 text-white font-bold py-3 rounded-lg hover:bg-gray-800 transition uppercase text-xs tracking-widest">
-                        Үнэгүй эхлэх
+                    <a href="#" id="skynet-download-btn" aria-disabled="true" class="w-full block text-center bg-yellow-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest">
+                        <i class="fas fa-download mr-2"></i>Skynet програм татах
                     </a>
                 </div>
 
-                <div class="bg-brand-dark-blue border border-brand-gold rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-brand-gold/10 transform md:-translate-y-4">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-brand-gold"></div>
+                <div class="bg-brand-dark-blue border border-green-500 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-green-500/10 transform md:-translate-y-4">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-green-400"></div>
                     <div class="absolute top-4 right-4">
-                        <span data-i18n="badge-popular" class="bg-brand-gold text-black text-[10px] font-black uppercase px-2 py-1 rounded">Most Popular</span>
+                        <span data-i18n="badge-popular" class="bg-green-400 text-black text-[10px] font-black uppercase px-2 py-1 rounded">Most Popular</span>
                     </div>
                     
                     <div class="mb-6">
-                        <h3 data-i18n="plan-alpha-name" class="text-xl font-bold text-brand-gold uppercase tracking-wider mb-2">Alpha Багц</h3>
+                        <h3 data-i18n="plan-alpha-name" class="text-xl font-bold text-green-400 uppercase tracking-wider mb-2">Alpha Багц</h3>
                         <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <del class="text-lg font-bold text-gray-500">$100<span data-i18n="price-per-month" class="text-xs font-normal ml-1">/ сар</span></del>
-                            <span class="text-4xl font-black text-white">$20<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
-                        </div>
-                        <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <span data-i18n="limited-time-offer" class="rounded bg-brand-gold/15 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-brand-gold">ХЯЗГААРТАЙ ХУГАЦААНЫ САНАЛ</span>
-                            <span data-i18n="discount-80" class="text-[10px] font-black uppercase tracking-wide text-green-400">80% ХЯМДРАЛ</span>
+                            <span class="text-4xl font-black text-white">$50<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
                         </div>
                         <p data-i18n="plan-alpha-desc" class="text-xs text-gray-400"></p>
                     </div>
 
                     <ul class="space-y-3 text-gray-300 mb-8 flex-grow">
-                        <li class="flex items-center text-xs"><i class="fas fa-check text-brand-gold mr-3"></i><span data-i18n="feat-all-sig"></span></li>
-                        <li class="flex items-center text-xs"><i class="fas fa-check text-brand-gold mr-3"></i><span data-i18n="feat-news-proj"></span></li>
-                        <li class="flex items-center text-xs"><i class="fas fa-check text-brand-gold mr-3"></i><span data-i18n="feat-knowledge"></span></li>
-                        <li class="flex items-center text-xs bg-brand-gold/10 p-2 rounded border border-brand-gold/20"><i class="fas fa-star text-brand-gold mr-3"></i><span data-i18n="feat-alpha-unlock" class="font-bold text-brand-gold"></span></li>
-                        <li class="flex items-center text-xs"><i class="fas fa-check text-brand-gold mr-3"></i><span data-i18n="feat-exclusive"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-green-400 mr-3"></i><span data-i18n="feat-all-sig"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-green-400 mr-3"></i><span data-i18n="feat-news-proj"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-green-400 mr-3"></i><span data-i18n="feat-knowledge"></span></li>
+                        <li class="flex items-center text-xs bg-green-500/10 p-2 rounded border border-green-500/20"><i class="fas fa-star text-green-400 mr-3"></i><span data-i18n="feat-alpha-unlock" class="font-bold text-green-400"></span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-green-400 mr-3"></i><span data-i18n="feat-exclusive"></span></li>
                     </ul>
                     
-                    <button type="button" class="paid-plan-btn w-full block text-center bg-brand-gold text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest shadow-lg shadow-brand-gold/20" data-plan="alpha" data-i18n="btn-select-plan">
+                    <button type="button" class="paid-plan-btn w-full block text-center bg-green-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest shadow-lg shadow-green-500/20" data-plan="alpha" data-i18n="btn-select-plan">
                         Сонгох
                     </button>
                 </div>
@@ -193,12 +190,7 @@
                     <div class="mb-6">
                         <h3 data-i18n="plan-beta-name" class="text-xl font-bold text-cyan-300 uppercase tracking-wider mb-2">Beta Багц</h3>
                         <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <del class="text-lg font-bold text-gray-500">$50<span data-i18n="price-per-month" class="text-xs font-normal ml-1">/ сар</span></del>
                             <span class="text-4xl font-black text-white">$10<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
-                        </div>
-                        <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <span data-i18n="limited-time-offer" class="rounded bg-cyan-400/10 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-cyan-300">ХЯЗГААРТАЙ ХУГАЦААНЫ САНАЛ</span>
-                            <span data-i18n="discount-80" class="text-[10px] font-black uppercase tracking-wide text-green-400">80% ХЯМДРАЛ</span>
                         </div>
                         <p data-i18n="plan-beta-desc" class="text-xs text-gray-400">Iceberg сигнал болон үндсэн үйлчилгээнүүд.</p>
                     </div>
@@ -217,12 +209,7 @@
                     <div class="mb-6">
                         <h3 data-i18n="plan-gamma-name" class="text-xl font-bold text-purple-300 uppercase tracking-wider mb-2">Gamma Багц</h3>
                         <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                            <del class="text-lg font-bold text-gray-500">$50<span data-i18n="price-per-month" class="text-xs font-normal ml-1">/ сар</span></del>
                             <span class="text-4xl font-black text-white">$10<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
-                        </div>
-                        <div class="mb-3 flex flex-wrap items-center gap-2">
-                            <span data-i18n="limited-time-offer" class="rounded bg-purple-400/10 px-2 py-1 text-[10px] font-black uppercase tracking-wide text-purple-300">ХЯЗГААРТАЙ ХУГАЦААНЫ САНАЛ</span>
-                            <span data-i18n="discount-80" class="text-[10px] font-black uppercase tracking-wide text-green-400">80% ХЯМДРАЛ</span>
                         </div>
                         <p data-i18n="plan-gamma-desc" class="text-xs text-gray-400">paidsignal2 сигналын эрх.</p>
                     </div>
@@ -268,7 +255,7 @@
                 <div class="w-16 h-16 bg-brand-gold/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-brand-gold/20">
                     <i class="fas fa-crown text-brand-gold text-2xl"></i>
                 </div>
-                <h3 id="payment-modal-title" data-i18n="modal-alpha-title" class="text-2xl font-black text-white uppercase tracking-wider mb-1">Alpha эрх идэвхжүүлэх · $20</h3>
+                <h3 id="payment-modal-title" data-i18n="modal-alpha-title" class="text-2xl font-black text-white uppercase tracking-wider mb-1">Alpha эрх идэвхжүүлэх · $50</h3>
                 <p class="text-gray-400 text-xs font-medium">Төлбөрийн хэрэгслээ сонгоно уу</p>
             </div>
 
@@ -296,7 +283,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById('payment-modal');
             const paidPlanButtons = document.querySelectorAll('.paid-plan-btn');
-            const freeBtn = document.getElementById('free-plan-btn');
+            const skynetDownloadBtn = document.getElementById('skynet-download-btn');
             const close = document.getElementById('close-modal');
             const nowpaymentsBtn = document.getElementById('nowpayments-button');
             const modalTitle = document.getElementById('payment-modal-title');
@@ -323,12 +310,10 @@
                 updatePaymentModalTitle(language);
             };
 
-            if(freeBtn) {
-                freeBtn.addEventListener('click', (e) => {
+            if(skynetDownloadBtn) {
+                skynetDownloadBtn.addEventListener('click', (e) => {
                     e.preventDefault();
-                    if (!localStorage.getItem('user')) {
-                        window.location.href = '/main_login.html';
-                    }
+                    alert('Skynet програмын татаж авах линк түр хугацаанд бэлэн биш байна.');
                 });
             }
 

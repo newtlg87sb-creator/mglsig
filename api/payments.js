@@ -16,7 +16,7 @@ const supabase = supabaseUrl && serviceRoleKey
   : null;
 
 const plans = {
-  alpha: { price: 20, name: 'Alpha' },
+  alpha: { price: 50, name: 'Alpha' },
   beta: { price: 10, name: 'Beta' },
   gamma: { price: 10, name: 'Gamma' }
 };
