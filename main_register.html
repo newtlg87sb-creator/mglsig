@@ -118,7 +118,7 @@
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-lock text-gray-600 text-sm"></i>
                         </div>
-                        <input type="password" id="password" name="password" required data-i18n-placeholder="ph-password" placeholder="••••••••" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 pl-10 pr-3 text-sm focus:border-brand-gold focus:outline-none focus:ring-1 focus:ring-brand-gold transition text-white placeholder-gray-700">
+                        <input type="password" id="password" name="password" required minlength="8" data-i18n-placeholder="ph-password" placeholder="••••••••" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 pl-10 pr-3 text-sm focus:border-brand-gold focus:outline-none focus:ring-1 focus:ring-brand-gold transition text-white placeholder-gray-700">
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-lock text-gray-600 text-sm"></i>
                         </div>
-                        <input type="password" id="confirm-password" name="confirm-password" required data-i18n-placeholder="ph-password" placeholder="••••••••" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 pl-10 pr-3 text-sm focus:border-brand-gold focus:outline-none focus:ring-1 focus:ring-brand-gold transition text-white placeholder-gray-700">
+                        <input type="password" id="confirm-password" name="confirm-password" required minlength="8" data-i18n-placeholder="ph-password" placeholder="••••••••" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 pl-10 pr-3 text-sm focus:border-brand-gold focus:outline-none focus:ring-1 focus:ring-brand-gold transition text-white placeholder-gray-700">
                     </div>
                 </div>
 
@@ -179,6 +179,17 @@
         registerForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             errorDiv.classList.add('hidden');
+
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+            if (password.length < 8) {
+                showRegisterError({ message: 'Нууц үг хамгийн багадаа 8 тэмдэгт байх ёстой.' });
+                return;
+            }
+            if (password !== confirmPassword) {
+                showRegisterError({ message: 'Нууц үгс хоорондоо таарахгүй байна.' });
+                return;
+            }
 
             try {
                 const clerk = await window.loadClerk();
