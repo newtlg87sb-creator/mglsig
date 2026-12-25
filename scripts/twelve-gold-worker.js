@@ -41,7 +41,10 @@ async function persistCandles(rows) {
   const { error } = await supabase
     .from('xau_m1_candles')
     .upsert(rows, { onConflict: 'symbol,interval,open_time' });
-  if (error) throw new Error(`Supabase candle upsert failed: ${error.message}`);
+  if (error) {
+    if (error.code === 'PGRST205') return;
+    throw new Error(`Supabase candle upsert failed: ${error.message}`);
+  }
 
   const sorted = await supabase
     .from('xau_m1_candles')
@@ -123,7 +126,13 @@ async function loadCandlesFromDatabase() {
     .eq('interval', interval)
     .order('open_time', { ascending: true })
     .limit(maxCandles);
-  if (error) throw new Error(`Supabase history load failed: ${error.message}`);
+  if (error) {
+    if (error.code === 'PGRST205') {
+      candles = new Map();
+      return;
+    }
+    throw new Error(`Supabase history load failed: ${error.message}`);
+  }
   candles = new Map((data || []).map((row) => [
     row.open_time,
     [new Date(row.open_time).getTime(), Number(row.open), Number(row.high), Number(row.low), Number(row.close), Number(row.volume || 0)]
