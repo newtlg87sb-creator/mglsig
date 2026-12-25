@@ -302,14 +302,19 @@
             if (!Array.isArray(payload.candles)) {
                 throw new Error("Gold history response was invalid.");
             }
-            return payload.candles.map((candle) => [
+            const goldMap = new Map();
+            payload.candles.map((candle) => [
                 Number(candle[0]),
                 Number(candle[1]),
                 Number(candle[2]),
                 Number(candle[3]),
                 Number(candle[4]),
                 Number(candle[5] || 0)
-            ]).filter((candle) => candle.every(Number.isFinite)).slice(-HISTORY_LIMIT);
+            ]).filter((candle) => candle.every(Number.isFinite))
+                .forEach((candle) => goldMap.set(candle[0], candle));
+            return [...goldMap.values()]
+                .sort((a, b) => a[0] - b[0])
+                .slice(-HISTORY_LIMIT);
         }
 
         const candleMap = new Map();

@@ -38,9 +38,20 @@ function rowTime(row) {
 
 async function persistCandles(rows) {
   if (!rows.length) return;
+  const uniqueRows = new Map();
+  for (const row of rows) {
+    const openTime = new Date(row.open_time).toISOString();
+    uniqueRows.set(openTime, {
+      ...row,
+      open_time: openTime
+    });
+  }
+  const deduplicatedRows = [...uniqueRows.values()];
+  if (!deduplicatedRows.length) return;
+
   const { error } = await supabase
     .from('xau_m1_candles')
-    .upsert(rows, { onConflict: 'symbol,interval,open_time' });
+    .upsert(deduplicatedRows, { onConflict: 'symbol,interval,open_time' });
   if (error) {
     if (error.code === 'PGRST205') return;
     throw new Error(`Supabase candle upsert failed: ${error.message}`);
@@ -79,11 +90,24 @@ async function fetchRestBatch(endDate) {
     throw new Error(payload.message || `Twelve Data history failed (${response.status})`);
   }
   if (!Array.isArray(payload.values)) return [];
+  const parsed = payload.values.map((value) => ({
+    ...value,
+    parsedTime: new Date(`${value.datetime}Z`).getTime()
+  })).filter((value) => Number.isFinite(value.parsedTime));
 
-  return payload.values.map((value) => ({
+  if (!parsed.length) return [];
+
+  const latestRestTime = Math.max(...parsed.map((value) => value.parsedTime));
+  const nowTime = Date.now();
+  const futureOffset = latestRestTime - nowTime;
+  const normalizeOffset = futureOffset > 5 * 60000 && futureOffset < 24 * 3600000
+    ? Math.round(futureOffset / 1800000) * 1800000
+    : 0;
+
+  return parsed.map((value) => ({
     symbol,
     interval,
-    open_time: new Date(value.datetime).toISOString(),
+    open_time: new Date(value.parsedTime - normalizeOffset).toISOString(),
     open: Number(value.open),
     high: Number(value.high),
     low: Number(value.low),
@@ -91,6 +115,7 @@ async function fetchRestBatch(endDate) {
     volume: Number(value.volume || 0),
     updated_at: new Date().toISOString()
   })).filter((row) =>
+    new Date(row.open_time).getTime() <= nowTime + 60000 &&
     Number.isFinite(row.open) &&
     Number.isFinite(row.high) &&
     Number.isFinite(row.low) &&
@@ -100,47 +125,77 @@ async function fetchRestBatch(endDate) {
 
 async function loadInitialHistory() {
   await loadCandlesFromDatabase();
-  if (candles.size > 0) {
-    console.log(`Twelve Data cache restored: ${candles.size} M1 candles`);
-    return;
+  const cacheCutoff = Date.now() + 60000;
+  const existing = [...candles.entries()].map(([openTime, candle]) => ({
+    symbol,
+    interval,
+    open_time: openTime,
+    open: candle[1],
+    high: candle[2],
+    low: candle[3],
+    close: candle[4],
+    volume: candle[5],
+    updated_at: new Date().toISOString()
+  })).filter((row) => new Date(row.open_time).getTime() <= cacheCutoff);
+
+  try {
+    const firstBatch = await fetchRestBatch();
+    if (!firstBatch.length) throw new Error('Twelve Data returned no XAU/USD candles');
+
+    const secondBatch = await fetchRestBatch(firstBatch[firstBatch.length - 1].open_time);
+    const restRows = [...secondBatch, ...firstBatch];
+    const unique = new Map([
+      ...existing.map((row) => [row.open_time, row]),
+      ...restRows.map((row) => [row.open_time, row])
+    ]);
+    const latest = [...unique.values()].sort((a, b) => rowTime(a) - rowTime(b)).slice(-maxCandles);
+    await persistCandles(latest);
+  } catch (error) {
+    if (candles.size === 0) throw error;
+    console.error(`Twelve Data history refresh failed; using cache: ${error.message}`);
   }
 
-  const firstBatch = await fetchRestBatch();
-  if (!firstBatch.length) throw new Error('Twelve Data returned no XAU/USD candles');
-
-  const secondBatch = await fetchRestBatch(firstBatch[firstBatch.length - 1].open_time);
-  const rows = [...secondBatch, ...firstBatch];
-  const unique = new Map(rows.map((row) => [row.open_time, row]));
-  const latest = [...unique.values()].sort((a, b) => rowTime(a) - rowTime(b)).slice(-maxCandles);
-
-  await persistCandles(latest);
   await loadCandlesFromDatabase();
-  console.log(`Twelve Data history loaded: ${candles.size} M1 candles`);
+  console.log(`Twelve Data history ready: ${candles.size} M1 candles`);
 }
 
 async function loadCandlesFromDatabase() {
-  const { data, error } = await supabase
-    .from('xau_m1_candles')
-    .select('open_time,open,high,low,close,volume')
-    .eq('symbol', symbol)
-    .eq('interval', interval)
-    .order('open_time', { ascending: true })
-    .limit(maxCandles);
-  if (error) {
-    if (error.code === 'PGRST205') {
-      candles = new Map();
-      return;
+  const pageSize = 1000;
+  const rows = [];
+
+  for (let start = 0; start < maxCandles; start += pageSize) {
+    const { data, error } = await supabase
+      .from('xau_m1_candles')
+      .select('open_time,open,high,low,close,volume')
+      .eq('symbol', symbol)
+      .eq('interval', interval)
+      .order('open_time', { ascending: true })
+      .range(start, start + pageSize - 1);
+    if (error) {
+      if (error.code === 'PGRST205') {
+        candles = new Map();
+        return;
+      }
+      throw new Error(`Supabase history load failed: ${error.message}`);
     }
-    throw new Error(`Supabase history load failed: ${error.message}`);
+    if (!data?.length) break;
+    rows.push(...data);
+    if (data.length < pageSize) break;
   }
-  candles = new Map((data || []).map((row) => [
-    row.open_time,
-    [new Date(row.open_time).getTime(), Number(row.open), Number(row.high), Number(row.low), Number(row.close), Number(row.volume || 0)]
-  ]));
+
+  const cutoff = Date.now() + 60000;
+  candles = new Map(rows
+    .filter((row) => new Date(row.open_time).getTime() <= cutoff)
+    .map((row) => [
+      row.open_time,
+      [new Date(row.open_time).getTime(), Number(row.open), Number(row.high), Number(row.low), Number(row.close), Number(row.volume || 0)]
+    ]));
 }
 
 function history(limit = maxCandles) {
-  return [...candles.values()].slice(-Math.min(maxCandles, Math.max(1, limit)));
+  return [...candles.values()]
+    .sort((a, b) => a[0] - b[0])
+    .slice(-Math.min(maxCandles, Math.max(1, limit)));
 }
 
 function broadcast(payload) {
@@ -151,6 +206,7 @@ function broadcast(payload) {
 async function applyTick(price, timestamp) {
   if (!Number.isFinite(price)) return;
   const openTime = minuteStart(timestamp);
+  if (new Date(openTime).getTime() > Date.now() + 60000) return;
   let candle = candles.get(openTime);
 
   if (!candle) {

@@ -1178,6 +1178,8 @@
                             Number(row[0]), Number(row[1]), Number(row[2]),
                             Number(row[3]), Number(row[4]), Number(row[5] || 0)
                         ]).filter(row => row.every(Number.isFinite))
+                        .filter((row, index, rows) => rows.findIndex(item => item[0] === row[0]) === index)
+                        .sort((a, b) => a[0] - b[0])
                         : parseCandles(payload);
                     if (!candles.length) throw new Error("Энэ хослолд лааны өгөгдөл олдсонгүй.");
                     if (requestId !== state.requestId) return;
