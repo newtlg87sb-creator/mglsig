@@ -23,6 +23,53 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isUuid(value) {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+async function resolveSupabaseUserId(clerkUser, clerkId) {
+  const candidates = [clerkUser.externalId].filter(isUuid);
+  for (const candidate of candidates) {
+    const { data, error } = await supabase.auth.admin.getUserById(candidate);
+    if (!error && data?.user?.id === candidate) return candidate;
+  }
+
+  const primaryEmail =
+    clerkUser.primaryEmailAddressId
+      ? clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress
+      : clerkUser.emailAddresses[0]?.emailAddress;
+  if (!primaryEmail) {
+    throw new Error('Your account is missing an email address');
+  }
+
+  const { data: usersPage, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (!listError) {
+    const matchedUser = usersPage?.users?.find((user) =>
+      String(user.email || '').toLowerCase() === String(primaryEmail).toLowerCase()
+    );
+    if (matchedUser?.id) {
+      await clerk.users.updateUser(clerkId, { externalId: matchedUser.id });
+      return matchedUser.id;
+    }
+  }
+
+  const { data: created, error: createError } = await supabase.auth.admin.createUser({
+    email: primaryEmail,
+    email_confirm: true,
+    user_metadata: { clerk_id: clerkId }
+  });
+  if (createError) {
+    throw new Error(`Unable to link your account: ${createError.message}`);
+  }
+  if (!created?.user?.id) {
+    throw new Error('Unable to create your Supabase account');
+  }
+
+  await clerk.users.updateUser(clerkId, { externalId: created.user.id });
+  return created.user.id;
+}
+
 function markOrderCancelled(table, orderId) {
   return supabase
     .from(table)
@@ -73,7 +120,13 @@ async function createSubscriptionInvoice(req, res) {
     }
     const clerk = createClerkClient({ secretKey: clerkSecretKey });
     const clerkUser = await clerk.users.getUser(clerkPayload.sub);
-    const profileId = clerkUser.externalId || clerkPayload.sub;
+    let profileId;
+    try {
+      profileId = await resolveSupabaseUserId(clerkUser, clerkPayload.sub);
+    } catch (error) {
+      console.error('Failed to resolve Supabase user for subscription:', error.message);
+      return res.status(503).json({ error: error.message });
+    }
 
     const orderId = randomUUID();
     const { error: orderError } = await supabase
@@ -87,7 +140,12 @@ async function createSubscriptionInvoice(req, res) {
         pay_currency: 'usdtbsc'
       });
     if (orderError) {
-      console.error('Failed to record subscription order:', orderError.message);
+      console.error('Failed to record subscription order:', {
+        code: orderError.code,
+        message: orderError.message,
+        details: orderError.details,
+        hint: orderError.hint
+      });
       return res.status(503).json({ error: 'Unable to create a payment order right now' });
     }
 
