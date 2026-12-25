@@ -447,17 +447,3 @@
     <script src="/static/js/access_control.js"></script>
 </body>
 </html>
-
-<script>
-if (location.pathname.endsWith('main_pricing.html')) {
-  window.addEventListener('DOMContentLoaded', () => {
-    document.body.style.userSelect = 'auto';
-    document.body.style.webkitUserSelect = 'auto';
-    document.body.style.mozUserSelect = 'auto';
-    document.body.style.msUserSelect = 'auto';
-  }, true);
-
-  window.addEventListener('contextmenu', e => e.stopImmediatePropagation(), true);
-  window.addEventListener('keydown', e => e.stopImmediatePropagation(), true);
-}
-</script>
