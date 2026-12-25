@@ -54,19 +54,32 @@
         if (!profileResponse.ok) throw new Error('Unable to load membership profile');
         const profile = await profileResponse.json();
 
-        const membershipType = String(profile?.membership_type || '').toLowerCase();
-        const expiration = profile?.membership_expires_at
+        const membershipTypes = Array.isArray(profile?.membership_types)
+            ? profile.membership_types.map((plan) => String(plan).toLowerCase())
+            : [];
+        const currentType = String(profile?.membership_type || '').toLowerCase();
+        if (currentType !== 'free' && !membershipTypes.includes(currentType)) {
+            membershipTypes.push(currentType);
+        }
+        const planExpirations = profile?.plan_expires_at && typeof profile.plan_expires_at === 'object'
+            ? profile.plan_expires_at
+            : {};
+        const fallbackExpiration = profile?.membership_expires_at
             ? Date.parse(profile.membership_expires_at)
             : null;
-        const isExpired = expiration !== null &&
-            (!Number.isFinite(expiration) || expiration <= Date.now());
+        const now = Date.now();
+        const activeMemberships = allowedMemberships.filter((plan) => {
+            if (!membershipTypes.includes(plan)) return false;
+            const planExpiration = planExpirations[plan]
+                ? Date.parse(planExpirations[plan])
+                : fallbackExpiration;
+            return planExpiration === null || (Number.isFinite(planExpiration) && planExpiration > now);
+        });
 
-        if (!allowedMemberships.includes(membershipType) || isExpired) {
+        if (activeMemberships.length === 0) {
             denyAccess(
                 '/main_pricing.html',
-                isExpired
-                    ? 'Таны багцын эрхийн хугацаа дууссан байна.'
-                    : 'Энэ хуудсыг үзэхэд тохирох төлбөртэй багц шаардлагатай.'
+                'Энэ хуудсыг үзэхэд тохирох төлбөртэй багц шаардлагатай.'
             );
             return;
         }

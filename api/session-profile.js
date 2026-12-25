@@ -4,6 +4,10 @@ const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function getBearerToken(req) {
   const authorization = req.headers.authorization || '';
   return authorization.startsWith('Bearer ')
@@ -47,7 +51,7 @@ export default async function handler(req, res) {
       for (const id of profileIds) {
         const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
         profileUrl.search = new URLSearchParams({
-          select: 'username,membership_type,membership_expires_at',
+          select: 'username,membership_type,membership_expires_at,membership_types,plan_expires_at',
           id: `eq.${id}`
         });
         const response = await fetch(profileUrl, {
@@ -75,7 +79,9 @@ export default async function handler(req, res) {
           user.firstName ||
           (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
         membership_type: metadata.membership_type || 'free',
-        membership_expires_at: metadata.membership_expires_at || null
+        membership_expires_at: metadata.membership_expires_at || null,
+        membership_types: [],
+        plan_expires_at: {}
       };
     } else {
       const metadata = user.publicMetadata || {};
@@ -90,6 +96,16 @@ export default async function handler(req, res) {
       }
     }
 
+    const membershipTypes = Array.isArray(profile.membership_types)
+      ? profile.membership_types.map((plan) => String(plan).toLowerCase())
+      : [];
+    const currentType = String(profile.membership_type || '').toLowerCase();
+    if (currentType !== 'free' && !membershipTypes.includes(currentType)) {
+      membershipTypes.push(currentType);
+    }
+    profile.membership_types = [...new Set(membershipTypes)];
+    profile.plan_expires_at = isObject(profile.plan_expires_at) ? profile.plan_expires_at : {};
+
     return res.status(200).json({
       id: profileId,
       clerkId: payload.sub,
@@ -100,7 +116,9 @@ export default async function handler(req, res) {
         (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
       email: primaryEmail || '',
       membership_type: profile?.membership_type || 'free',
-      membership_expires_at: profile?.membership_expires_at || null
+      membership_expires_at: profile?.membership_expires_at || null,
+      membership_types: profile?.membership_types || [],
+      plan_expires_at: profile?.plan_expires_at || {}
     });
   } catch (error) {
     console.error('Clerk session profile lookup failed:', error.message);
