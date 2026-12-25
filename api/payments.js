@@ -70,46 +70,6 @@ async function resolveSupabaseUserId(clerkUser, clerkId) {
   return created.user.id;
 }
 
-async function ensureSupabaseProfile(clerkUser, profileId) {
-  const primaryEmail =
-    clerkUser.primaryEmailAddressId
-      ? clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress
-      : clerkUser.emailAddresses[0]?.emailAddress;
-  const username =
-    typeof clerkUser.username === 'string' && clerkUser.username.trim()
-      ? clerkUser.username.trim()
-      : primaryEmail
-        ? primaryEmail.split('@')[0]
-        : 'User';
-
-  const { data: existingProfiles, error: lookupError } = await supabase
-    .from('User control')
-    .select('id')
-    .eq('id', profileId)
-    .limit(1);
-
-  if (lookupError) {
-    throw new Error(`Unable to prepare your profile: ${lookupError.message}`);
-  }
-  if (Array.isArray(existingProfiles) && existingProfiles.length > 0) {
-    return;
-  }
-
-  const { error: insertError } = await supabase
-    .from('User control')
-    .insert({
-      id: profileId,
-      username,
-      membership_type: 'free',
-      membership_expires_at: null,
-      updated_at: new Date().toISOString()
-    });
-
-  if (insertError) {
-    throw new Error(`Unable to prepare your profile: ${insertError.message}`);
-  }
-}
-
 function markOrderCancelled(table, orderId) {
   return supabase
     .from(table)
@@ -163,7 +123,6 @@ async function createSubscriptionInvoice(req, res) {
     let profileId;
     try {
       profileId = await resolveSupabaseUserId(clerkUser, clerkPayload.sub);
-      await ensureSupabaseProfile(clerkUser, profileId);
     } catch (error) {
       console.error('Failed to resolve Supabase user for subscription:', error.message);
       return res.status(503).json({ error: error.message });

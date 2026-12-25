@@ -1,5 +1,35 @@
 begin;
 
+alter table public."User control"
+    add column if not exists updated_at timestamptz default pg_catalog.now();
+alter table public."User control"
+    add column if not exists membership_type text default 'free';
+alter table public."User control"
+    add column if not exists membership_expires_at timestamptz;
+alter table public."User control"
+    add column if not exists username text;
+
+notify pgrst, 'reload schema';
+
+create table if not exists public.subscription_orders (
+    order_id uuid primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    plan text not null,
+    price_amount numeric(12, 2) not null check (price_amount > 0),
+    price_currency text not null check (lower(price_currency) = 'usd'),
+    pay_currency text not null check (lower(pay_currency) = 'usdtbsc'),
+    invoice_id text unique,
+    payment_id text unique,
+    status text not null default 'pending'
+        check (status in ('pending', 'paid', 'cancelled')),
+    created_at timestamptz not null default pg_catalog.now(),
+    processed_at timestamptz
+);
+
+alter table public.subscription_orders enable row level security;
+revoke all on table public.subscription_orders from public, anon, authenticated;
+grant all on table public.subscription_orders to service_role;
+
 alter table public.subscription_orders
     drop constraint if exists subscription_orders_plan_check;
 alter table public.subscription_orders
@@ -20,10 +50,37 @@ create table if not exists public.epsilon_subscription_payments (
     processed_at timestamptz not null default now()
 );
 
+create table if not exists public.alpha_subscription_payments (
+    payment_id text primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    processed_at timestamptz not null default now()
+);
+
+create table if not exists public.beta_subscription_payments (
+    payment_id text primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    processed_at timestamptz not null default now()
+);
+
+create table if not exists public.gamma_subscription_payments (
+    payment_id text primary key,
+    user_id uuid not null references auth.users (id) on delete cascade,
+    processed_at timestamptz not null default now()
+);
+
+alter table public.alpha_subscription_payments enable row level security;
+alter table public.beta_subscription_payments enable row level security;
+alter table public.gamma_subscription_payments enable row level security;
 alter table public.delta_subscription_payments enable row level security;
 alter table public.epsilon_subscription_payments enable row level security;
+revoke all on table public.alpha_subscription_payments from public, anon, authenticated;
+revoke all on table public.beta_subscription_payments from public, anon, authenticated;
+revoke all on table public.gamma_subscription_payments from public, anon, authenticated;
 revoke all on table public.delta_subscription_payments from public, anon, authenticated;
 revoke all on table public.epsilon_subscription_payments from public, anon, authenticated;
+grant all on table public.alpha_subscription_payments to service_role;
+grant all on table public.beta_subscription_payments to service_role;
+grant all on table public.gamma_subscription_payments to service_role;
 grant all on table public.delta_subscription_payments to service_role;
 grant all on table public.epsilon_subscription_payments to service_role;
 
@@ -110,7 +167,18 @@ begin
     where id = subscription_order.user_id;
 
     if not found then
-        raise exception 'User profile not found';
+        insert into public."User control" (
+            id,
+            membership_type,
+            membership_expires_at,
+            updated_at
+        )
+        values (
+            subscription_order.user_id,
+            subscription_order.plan,
+            pg_catalog.now() + interval '30 days',
+            pg_catalog.now()
+        );
     end if;
 
     return true;
@@ -121,5 +189,7 @@ revoke all on function public.activate_subscription_order(uuid, text, text, nume
     from public, anon, authenticated;
 grant execute on function public.activate_subscription_order(uuid, text, text, numeric, text, text)
     to service_role;
+
+notify pgrst, 'reload schema';
 
 commit;
