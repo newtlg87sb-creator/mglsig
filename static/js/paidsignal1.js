@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    const HISTORY_LIMIT = 1000;
+    const HISTORY_LIMIT = 3000;
     const LIVE_POLL_MS = 1000;
     const MIN_VISIBLE = 20;
     const MAX_VISIBLE = 500;
@@ -76,8 +76,10 @@
         layout: null,
         loading: false,
         requestId: 0,
-        controller: null,    };
-    let selectedTradeAction = null;    let liveRenderScheduled = false;
+        controller: null,
+    };
+    let selectedTradeAction = null;
+    let liveRenderScheduled = false;
     const liveStream = {
         socket: null,
         retryTimer: null,
