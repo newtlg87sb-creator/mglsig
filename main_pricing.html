@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Үнийн санал - MGL Signal</title>
-    <meta name="description" content="MGL Signal-ийн Alpha, Beta, Gamma багцуудын үнэ, боломж болон крипто сигналын эрхийг харьцуулж, өөрт тохирох үйлчилгээг сонгоорой.">
+    <meta name="description" content="MGL Signal-ийн Alpha, Beta, Gamma, Delta болон Epsilon багцуудын үнэ, боломж болон крипто сигналын эрхийг харьцуулж, өөрт тохирох үйлчилгээг сонгоорой.">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://mglsignal.com/main_pricing.html">
     <link rel="icon" type="image/png" href="/static/images/logogo1.png">
@@ -26,7 +26,7 @@
     <link rel="stylesheet" href="/static/main_style.css">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Үнийн санал - MGL Signal">
-    <meta property="og:description" content="MGL Signal-ийн Alpha, Beta, Gamma багцуудын үнэ, боломж болон крипто сигналын эрхийг харьцуулж, өөрт тохирох үйлчилгээг сонгоорой.">
+    <meta property="og:description" content="MGL Signal-ийн Alpha, Beta, Gamma, Delta болон Epsilon багцуудын үнэ, боломж болон крипто сигналын эрхийг харьцуулж, өөрт тохирох үйлчилгээг сонгоорой.">
     <meta property="og:url" content="https://mglsignal.com/main_pricing.html">
     <meta property="og:image" content="https://mglsignal.com/static/images/logogo1.png">
 </head>
@@ -64,12 +64,21 @@
                 "plan-gamma-desc": "Trendcatcher сигналын эрх.",
                 "feat-gamma-paid-signal": "Trendcatcher төлбөртэй сигнал",
                 "plan-delta-name": "Delta Багц",
+                "plan-delta-desc": "Vanguard болон үндсэн үйлчилгээнүүд.",
+                "feat-delta-vanguard": "Vanguard интерактив сигнал",
+                "feat-delta-basic": "Үндсэн үйлчилгээ",
+                "feat-delta-external": "Бусад сигналууд үнийн саналд ороогүй",
+                "feat-delta-mgl-only": "Сигналыг зөвхөн mglsignal.com дээр дамжуулна",
+                "feat-delta-tools": "Туршиж таалагдавал нэмэлт төлбөртэй ухаалаг tools, автоматжуулалтын боломж",
                 "plan-epsilon-name": "Epsilon Багц",
+                "plan-epsilon-desc": "Нэмэлт үйлчилгээ ба ухаалаг tools.",
                 "plan-coming-soon": "Тун удахгүй",
                 "plan-inactive": "Одоогоор идэвхгүй",
                 "modal-alpha-title": "Alpha эрх идэвхжүүлэх · $50",
                 "modal-beta-title": "Beta эрх идэвхжүүлэх · $10",
                 "modal-gamma-title": "Gamma эрх идэвхжүүлэх · $10",
+                "modal-delta-title": "Delta эрх идэвхжүүлэх · $5",
+                "modal-epsilon-title": "Epsilon эрх идэвхжүүлэх · $5",
                 "badge-popular": "Хамгийн эрэлттэй",
                 "btn-messenger": "Админтой холбогдох",
                 "payment-pending-msg": "Төлбөрийн баталгааг хүлээж байна. NOWPayments баталгаажуулсны дараа сонгосон багцын эрх идэвхжинэ."
@@ -104,12 +113,21 @@
                 "plan-gamma-desc": "Access to the Trendcatcher signal.",
                 "feat-gamma-paid-signal": "Trendcatcher paid signal",
                 "plan-delta-name": "Delta Plan",
+                "plan-delta-desc": "Vanguard and essential services.",
+                "feat-delta-vanguard": "Vanguard interactive signal",
+                "feat-delta-basic": "Essential services",
+                "feat-delta-external": "Other signals are not included in this plan",
+                "feat-delta-mgl-only": "Signals are delivered only through mglsignal.com",
+                "feat-delta-tools": "Additional paid smart tools and automation options after you try and like it",
                 "plan-epsilon-name": "Epsilon Plan",
+                "plan-epsilon-desc": "Additional services and smart tools.",
                 "plan-coming-soon": "Coming Soon",
                 "plan-inactive": "Not available yet",
                 "modal-alpha-title": "Activate Alpha Access · $50",
                 "modal-beta-title": "Activate Beta Access · $10",
                 "modal-gamma-title": "Activate Gamma Access · $10",
+                "modal-delta-title": "Activate Delta Access · $5",
+                "modal-epsilon-title": "Activate Epsilon Access · $5",
                 "badge-popular": "Most Popular",
                 "btn-messenger": "Contact via Messenger",
                 "payment-pending-msg": "Payment confirmation is pending. Your selected plan will activate after NOWPayments confirms your payment."
@@ -221,23 +239,42 @@
                     </button>
                 </div>
 
-                <div class="bg-brand-dark-blue/60 border border-brand-border rounded-2xl p-8 h-full flex flex-col relative overflow-hidden opacity-70">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-gray-700"></div>
-                    <h3 data-i18n="plan-delta-name" class="text-xl font-bold text-gray-400 uppercase tracking-wider mb-2">Delta Багц</h3>
-                    <div class="text-4xl font-black text-gray-400 mb-6">—<span data-i18n="price-per-month" class="text-sm font-normal text-gray-600 ml-1">/ сар</span></div>
-                    <p data-i18n="plan-inactive" class="text-xs text-gray-500 flex-grow">Одоогоор идэвхгүй</p>
-                    <button type="button" disabled class="mt-8 w-full border border-gray-700 text-gray-600 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
-                        <span data-i18n="plan-coming-soon">Тун удахгүй</span>
+                <div id="plan-delta-card" class="bg-brand-dark-blue border border-amber-500/60 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-amber-500/10">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-amber-400"></div>
+                    <div class="mb-6">
+                        <h3 data-i18n="plan-delta-name" class="text-xl font-bold text-amber-300 uppercase tracking-wider mb-2">Delta Багц</h3>
+                        <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                            <span class="text-4xl font-black text-white">$5<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
+                        </div>
+                        <p data-i18n="plan-delta-desc" class="text-xs text-gray-400">Vanguard болон үндсэн үйлчилгээнүүд.</p>
+                    </div>
+                    <ul class="space-y-3 text-gray-300 mb-8 flex-grow">
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-amber-400 mr-3"></i><span data-i18n="feat-delta-vanguard">Vanguard интерактив сигнал</span></li>
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-amber-400 mr-3"></i><span data-i18n="feat-delta-basic">Үндсэн үйлчилгээ</span></li>
+                        <li class="flex items-start text-xs text-gray-400"><i class="fas fa-minus text-gray-600 mr-3 mt-0.5"></i><span data-i18n="feat-delta-external">Бусад сигналууд үнийн саналд ороогүй</span></li>
+                        <li class="flex items-start text-xs text-gray-400"><i class="fas fa-shield-halved text-amber-400 mr-3 mt-0.5"></i><span data-i18n="feat-delta-mgl-only">Сигналыг зөвхөн mglsignal.com дээр дамжуулна</span></li>
+                        <li class="flex items-start text-xs"><i class="fas fa-wand-magic-sparkles text-amber-400 mr-3 mt-0.5"></i><span data-i18n="feat-delta-tools">Туршиж таалагдавал нэмэлт төлбөртэй ухаалаг tools, автоматжуулалтын боломж</span></li>
+                    </ul>
+                    <button type="button" class="paid-plan-btn w-full block text-center bg-amber-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest" data-plan="delta" data-i18n="btn-select-plan">
+                        Сонгох
                     </button>
                 </div>
 
-                <div class="bg-brand-dark-blue/60 border border-brand-border rounded-2xl p-8 h-full flex flex-col relative overflow-hidden opacity-70">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-gray-700"></div>
-                    <h3 data-i18n="plan-epsilon-name" class="text-xl font-bold text-gray-400 uppercase tracking-wider mb-2">Epsilon Багц</h3>
-                    <div class="text-4xl font-black text-gray-400 mb-6">—<span data-i18n="price-per-month" class="text-sm font-normal text-gray-600 ml-1">/ сар</span></div>
-                    <p data-i18n="plan-inactive" class="text-xs text-gray-500 flex-grow">Одоогоор идэвхгүй</p>
-                    <button type="button" disabled class="mt-8 w-full border border-gray-700 text-gray-600 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
-                        <span data-i18n="plan-coming-soon">Тун удахгүй</span>
+                <div id="plan-epsilon-card" class="bg-brand-dark-blue border border-rose-500/60 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-rose-500/10">
+                    <div class="absolute top-0 left-0 w-full h-1 bg-rose-400"></div>
+                    <div class="mb-6">
+                        <h3 data-i18n="plan-epsilon-name" class="text-xl font-bold text-rose-300 uppercase tracking-wider mb-2">Epsilon Багц</h3>
+                        <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                            <span class="text-4xl font-black text-white">$5<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
+                        </div>
+                        <p data-i18n="plan-epsilon-desc" class="text-xs text-gray-400">Нэмэлт үйлчилгээ ба ухаалаг tools.</p>
+                    </div>
+                    <ul class="space-y-3 text-gray-300 mb-8 flex-grow">
+                        <li class="flex items-center text-xs"><i class="fas fa-check text-rose-400 mr-3"></i><span data-i18n="feat-delta-basic">Үндсэн үйлчилгээ</span></li>
+                        <li class="flex items-start text-xs"><i class="fas fa-wand-magic-sparkles text-rose-400 mr-3 mt-0.5"></i><span data-i18n="feat-delta-tools">Туршиж таалагдавал нэмэлт төлбөртэй ухаалаг tools, автоматжуулалтын боломж</span></li>
+                    </ul>
+                    <button type="button" class="paid-plan-btn w-full block text-center bg-rose-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest" data-plan="epsilon" data-i18n="btn-select-plan">
+                        Сонгох
                     </button>
                 </div>
 
@@ -289,8 +326,14 @@
             const modalTitle = document.getElementById('payment-modal-title');
             let selectedPlan = 'alpha';
             const requestedPlan = new URLSearchParams(window.location.search).get('plan');
-            if (requestedPlan === 'beta' || requestedPlan === 'gamma') {
-                const ringColor = requestedPlan === 'beta' ? 'ring-cyan-400' : 'ring-purple-400';
+            if (['beta', 'gamma', 'delta', 'epsilon'].includes(requestedPlan)) {
+                const ringColors = {
+                    beta: 'ring-cyan-400',
+                    gamma: 'ring-purple-400',
+                    delta: 'ring-amber-400',
+                    epsilon: 'ring-rose-400'
+                };
+                const ringColor = ringColors[requestedPlan];
                 document.getElementById(`plan-${requestedPlan}-card`)?.classList.add('ring-2', ringColor);
             }
 
