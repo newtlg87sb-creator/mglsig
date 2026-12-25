@@ -146,7 +146,13 @@ async function createSubscriptionInvoice(req, res) {
         details: orderError.details,
         hint: orderError.hint
       });
-      return res.status(503).json({ error: 'Unable to create a payment order right now' });
+      const reason = [orderError.code, orderError.message, orderError.details, orderError.hint]
+        .filter((value) => typeof value === 'string' && value.trim())
+        .join(' | ');
+      return res.status(503).json({
+        error: 'Unable to create a payment order right now',
+        reason
+      });
     }
 
     const response = await fetch('https://api.nowpayments.io/v1/invoice', {

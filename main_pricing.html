@@ -408,7 +408,10 @@
 
                         const data = await response.json();
 
-                        if (!response.ok) throw new Error(data.error || 'Invoice creation failed');
+                        if (!response.ok) {
+                            const reason = typeof data.reason === 'string' ? `\n${data.reason}` : '';
+                            throw new Error(`${data.error || 'Invoice creation failed'}${reason}`);
+                        }
                         if (data.invoiceUrl) {
                             window.location.href = data.invoiceUrl;
                         } else {
