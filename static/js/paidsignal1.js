@@ -83,6 +83,7 @@
     let liveRenderScheduled = false;
     const liveStream = {
         socket: null,
+        goldTimer: null,
         retryTimer: null,
         retryDelay: 1000,
         generation: 0
@@ -289,6 +290,28 @@
     }
 
     async function fetchHistory(controller) {
+        if (state.market === "gold") {
+            const response = await fetch("/api/twelve-gold?action=history&limit=10000", {
+                cache: "no-store",
+                signal: controller.signal
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                throw new Error(payload?.error || `Gold history request failed (HTTP ${response.status}).`);
+            }
+            if (!Array.isArray(payload.candles)) {
+                throw new Error("Gold history response was invalid.");
+            }
+            return payload.candles.map((candle) => [
+                Number(candle[0]),
+                Number(candle[1]),
+                Number(candle[2]),
+                Number(candle[3]),
+                Number(candle[4]),
+                Number(candle[5] || 0)
+            ]).filter((candle) => candle.every(Number.isFinite)).slice(-HISTORY_LIMIT);
+        }
+
         const candleMap = new Map();
         let endTime = null;
         let remaining = HISTORY_LIMIT;
@@ -437,6 +460,8 @@
 
     function disconnectLiveStream() {
         liveStream.generation += 1;
+        window.clearInterval(liveStream.goldTimer);
+        liveStream.goldTimer = null;
         window.clearTimeout(liveStream.retryTimer);
         liveStream.retryTimer = null;
         liveStream.retryDelay = 1000;
@@ -449,7 +474,53 @@
 
     function connectLiveStream() {
         disconnectLiveStream();
+        if (state.market === "gold") {
+            const generation = liveStream.generation;
+            liveStream.goldTimer = window.setInterval(() => pollGoldLatest(generation), 1000);
+            pollGoldLatest(generation);
+            setStatus(`${state.symbol} · Gold · ${state.interval} · Twelve Data live`, "live");
+            return;
+        }
         openLiveStream(liveStream.generation);
+    }
+
+    async function pollGoldLatest(generation) {
+        if (generation !== liveStream.generation || state.market !== "gold") return;
+        try {
+            const response = await fetch("/api/twelve-gold?action=latest", { cache: "no-store" });
+            const payload = await response.json();
+            if (!response.ok || !Array.isArray(payload.candle)) return;
+
+            const candle = payload.candle.map((value, index) =>
+                index === 0 ? Number(value) : Number(value)
+            );
+            if (!candle.every(Number.isFinite)) return;
+
+            const lastIndex = state.candles.length - 1;
+            const lastTime = state.candles[lastIndex]?.[0];
+            if (candle[0] < lastTime) return;
+            const added = candle[0] > lastTime;
+            if (added) {
+                state.candles.push(candle);
+                if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+            } else {
+                state.candles[lastIndex] = candle;
+            }
+            if (state.offset > 0 && added) {
+                state.offset = Math.min(state.offset + 1, Math.max(0, state.candles.length - state.visible));
+            }
+            if (!liveRenderScheduled) {
+                liveRenderScheduled = true;
+                window.requestAnimationFrame(() => {
+                    liveRenderScheduled = false;
+                    calculateIndicators();
+                    if (state.offset === 0) updateOhlc(state.candles[state.candles.length - 1]);
+                    draw();
+                });
+            }
+        } catch (error) {
+            console.error("Twelve Data Gold polling error:", error);
+        }
     }
 
     function scheduleLiveReconnect(generation) {

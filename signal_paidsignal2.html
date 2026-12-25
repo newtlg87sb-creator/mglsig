@@ -968,6 +968,9 @@
             }
 
             function endpoint(limit) {
+                if (state.market === "gold") {
+                    return `/api/twelve-gold?action=${limit === 2 ? "latest" : "history"}&limit=${limit === 2 ? 1 : 10000}`;
+                }
                 const base = state.market === "futures" || state.market === "gold"
                     ? "https://fapi.binance.com/fapi/v1/klines"
                     : "https://api.binance.com/api/v3/klines";
@@ -1167,10 +1170,15 @@
                     });
                     const payload = await response.json();
                     if (!response.ok) {
-                        throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
+                        throw new Error(payload?.error || payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
                     }
 
-                    const candles = parseCandles(payload);
+                    const candles = state.market === "gold"
+                        ? (Array.isArray(payload.candles) ? payload.candles : []).map(row => [
+                            Number(row[0]), Number(row[1]), Number(row[2]),
+                            Number(row[3]), Number(row[4]), Number(row[5] || 0)
+                        ]).filter(row => row.every(Number.isFinite))
+                        : parseCandles(payload);
                     if (!candles.length) throw new Error("Энэ хослолд лааны өгөгдөл олдсонгүй.");
                     if (requestId !== state.requestId) return;
 
@@ -1208,6 +1216,25 @@
                     const payload = await response.json();
                     if (!response.ok) {
                         throw new Error(payload?.msg || `HTTP ${response.status}`);
+                    }
+                    if (state.market === "gold") {
+                        if (!Array.isArray(payload.candle)) return;
+                        const candle = payload.candle.map(value => Number(value));
+                        if (!candle.every(Number.isFinite)) return;
+
+                        const lastIndex = state.candles.length - 1;
+                        const lastTime = state.candles[lastIndex][0];
+                        if (candle[0] < lastTime) return;
+                        if (candle[0] > lastTime) {
+                            state.candles.push(candle);
+                            if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+                        } else {
+                            state.candles[lastIndex] = candle;
+                        }
+                        calculateIndicators();
+                        if (state.offset === 0) updateOhlc(state.candles[state.candles.length - 1]);
+                        draw();
+                        return;
                     }
                     const updates = parseCandles(payload);
                     if (requestId !== state.requestId || !updates.length) return;

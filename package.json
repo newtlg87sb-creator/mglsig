@@ -11,13 +11,16 @@
     "@clerk/backend": "^3.40.0",
     "@clerk/clerk-js": "^6.50.6",
     "@supabase/supabase-js": "^2.103.0",
-    "@vercel/functions": "^4.0.0"
+    "@vercel/functions": "^4.0.0",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "tailwindcss": "^3.4.17"
   },
   "scripts": {
+    "start": "node scripts/twelve-gold-worker.js",
     "build:index-css": "tailwindcss -c ./tailwind.index.config.cjs -i ./static/tailwind.index.css -o ./static/index-tailwind.css --minify",
-    "migrate:supabase-users": "node scripts/migrate-supabase-users.js"
+    "migrate:supabase-users": "node scripts/migrate-supabase-users.js",
+    "worker:twelve-gold": "node scripts/twelve-gold-worker.js"
   }
 }
