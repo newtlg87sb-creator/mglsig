@@ -48,6 +48,8 @@
                 "feat-knowledge": "Мэдлэгийн сан",
                 "feat-alpha-lock": "Онцгой эрх & Давуу талууд",
                 "btn-free-start": "Үнэгүй эхлэх",
+                "plan-temporary-inactive": "Түр хугацаанд идэвхгүй",
+                "plan-temporary-interest": "Та Delta багцын сигналаар түр сонирхож байна уу?",
                 "plan-alpha-name": "Alpha Багц",
                 "plan-alpha-desc": "Мэргэжлийн түвшинд арилжаа хийхэд.",
                 "feat-all-sig": "<b>Бүх</b> үндсэн сигналууд",
@@ -97,6 +99,8 @@
                 "feat-knowledge": "Knowledge Base",
                 "feat-alpha-lock": "Exclusive Rights & Benefits",
                 "btn-free-start": "Start for Free",
+                "plan-temporary-inactive": "Temporarily inactive",
+                "plan-temporary-interest": "Are you interested in trying the Delta plan signals for now?",
                 "plan-alpha-name": "Alpha Plan",
                 "plan-alpha-desc": "For professional-level trading.",
                 "feat-all-sig": "<b>All</b> basic signals",
@@ -198,9 +202,10 @@
                         <li class="flex items-center text-xs"><i class="fas fa-check text-green-400 mr-3"></i><span data-i18n="feat-exclusive"></span></li>
                     </ul>
                     
-                    <button type="button" class="paid-plan-btn w-full block text-center bg-green-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest shadow-lg shadow-green-500/20" data-plan="alpha" data-i18n="btn-select-plan">
-                        Сонгох
+                    <button type="button" disabled class="w-full block text-center border border-gray-700 bg-gray-800/60 text-gray-500 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
+                        <span data-i18n="plan-temporary-inactive">Түр хугацаанд идэвхгүй</span>
                     </button>
+                    <p data-i18n="plan-temporary-interest" class="mt-3 text-[11px] leading-relaxed text-gray-400 text-center">Та Delta багцын сигналаар түр сонирхож байна уу?</p>
                 </div>
 
                 <div id="plan-beta-card" class="bg-brand-dark-blue border border-cyan-500/60 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-cyan-500/10">
@@ -217,9 +222,10 @@
                         <li class="flex items-start text-xs"><i class="fas fa-check text-cyan-400 mr-3 mt-0.5"></i><span data-i18n="feat-beta-free">Үндсэн сигнал, мэдээ, шинэ төслүүд, мэдлэгийн сан</span></li>
                         <li class="flex items-center text-xs text-gray-500"><i class="fas fa-minus text-gray-600 mr-3"></i><span data-i18n="feat-beta-no-alpha">Alpha сигналууд багтахгүй</span></li>
                     </ul>
-                    <button type="button" class="paid-plan-btn w-full block text-center bg-cyan-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest" data-plan="beta" data-i18n="btn-select-plan">
-                        Сонгох
+                    <button type="button" disabled class="w-full block text-center border border-gray-700 bg-gray-800/60 text-gray-500 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
+                        <span data-i18n="plan-temporary-inactive">Түр хугацаанд идэвхгүй</span>
                     </button>
+                    <p data-i18n="plan-temporary-interest" class="mt-3 text-[11px] leading-relaxed text-gray-400 text-center">Та Delta багцын сигналаар түр сонирхож байна уу?</p>
                 </div>
 
                 <div id="plan-gamma-card" class="bg-brand-dark-blue border border-purple-500/60 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-purple-500/10">
@@ -234,9 +240,10 @@
                     <ul class="space-y-3 text-gray-300 mb-8 flex-grow">
                         <li class="flex items-center text-xs"><i class="fas fa-check text-purple-400 mr-3"></i><span data-i18n="feat-gamma-paid-signal">paidsignal2.html төлбөртэй сигнал</span></li>
                     </ul>
-                    <button type="button" class="paid-plan-btn w-full block text-center bg-purple-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest" data-plan="gamma" data-i18n="btn-select-plan">
-                        Сонгох
+                    <button type="button" disabled class="w-full block text-center border border-gray-700 bg-gray-800/60 text-gray-500 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
+                        <span data-i18n="plan-temporary-inactive">Түр хугацаанд идэвхгүй</span>
                     </button>
+                    <p data-i18n="plan-temporary-interest" class="mt-3 text-[11px] leading-relaxed text-gray-400 text-center">Та Delta багцын сигналаар түр сонирхож байна уу?</p>
                 </div>
 
                 <div id="plan-delta-card" class="bg-brand-dark-blue border border-indigo-500/60 rounded-2xl p-8 h-full flex flex-col relative overflow-hidden shadow-2xl shadow-indigo-500/10">
@@ -273,9 +280,10 @@
                         <li class="flex items-center text-xs"><i class="fas fa-check text-rose-400 mr-3"></i><span data-i18n="feat-delta-basic">Үндсэн үйлчилгээ</span></li>
                         <li class="flex items-start text-xs"><i class="fas fa-wand-magic-sparkles text-rose-400 mr-3 mt-0.5"></i><span data-i18n="feat-delta-tools">Туршиж таалагдавал нэмэлт төлбөртэй ухаалаг tools, автоматжуулалтын боломж</span></li>
                     </ul>
-                    <button type="button" class="paid-plan-btn w-full block text-center bg-rose-400 text-black font-bold py-3 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest" data-plan="epsilon" data-i18n="btn-select-plan">
-                        Сонгох
+                    <button type="button" disabled class="w-full block text-center border border-gray-700 bg-gray-800/60 text-gray-500 font-bold py-3 rounded-lg uppercase text-xs tracking-widest cursor-not-allowed">
+                        <span data-i18n="plan-temporary-inactive">Түр хугацаанд идэвхгүй</span>
                     </button>
+                    <p data-i18n="plan-temporary-interest" class="mt-3 text-[11px] leading-relaxed text-gray-400 text-center">Та Delta багцын сигналаар түр сонирхож байна уу?</p>
                 </div>
 
             </div>
