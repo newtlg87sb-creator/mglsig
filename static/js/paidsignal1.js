@@ -2,9 +2,10 @@
     "use strict";
 
     const HISTORY_LIMIT = 3000;
+    const API_BATCH_LIMIT = 1500;
     const LIVE_POLL_MS = 1000;
     const MIN_VISIBLE = 20;
-    const MAX_VISIBLE = 500;
+    const MAX_VISIBLE = 3000;
     const LEFT = 12;
     const RIGHT = 60;
     const TOP = 28;
@@ -272,7 +273,7 @@
         });
     }
 
-    function endpoint(limit) {
+    function endpoint(limit, endTime = null) {
         const base = state.market === "futures" || state.market === "gold"
             ? "https://fapi.binance.com/fapi/v1/klines"
             : "https://api.binance.com/api/v3/klines";
@@ -281,7 +282,43 @@
             interval: state.interval,
             limit: String(limit)
         });
+        if (Number.isFinite(endTime)) {
+            params.set("endTime", String(endTime));
+        }
         return `${base}?${params}`;
+    }
+
+    async function fetchHistory(controller) {
+        const candleMap = new Map();
+        let endTime = null;
+        let remaining = HISTORY_LIMIT;
+
+        while (remaining > 0) {
+            const limit = Math.min(API_BATCH_LIMIT, remaining);
+            const response = await fetch(endpoint(limit, endTime), {
+                cache: "no-store",
+                signal: controller.signal
+            });
+            const payload = await response.json();
+            if (!response.ok) {
+                throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
+            }
+
+            const batch = parseCandles(payload);
+            if (!batch.length) break;
+
+            batch.forEach(candle => candleMap.set(candle[0], candle));
+            remaining = HISTORY_LIMIT - candleMap.size;
+            if (batch.length < limit) break;
+
+            const earliestTime = batch[0][0];
+            if (!Number.isFinite(earliestTime) || earliestTime === endTime) break;
+            endTime = earliestTime - 1;
+        }
+
+        return Array.from(candleMap.values())
+            .sort((a, b) => a[0] - b[0])
+            .slice(-HISTORY_LIMIT);
     }
 
     function calculateIndicators() {
@@ -366,16 +403,7 @@
         setStatus(`${state.symbol} · ${state.market} · ${state.interval} ачаалж байна...`);
 
         try {
-            const response = await fetch(endpoint(HISTORY_LIMIT), {
-                cache: "no-store",
-                signal: controller.signal
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.msg || `Биржийн хүсэлт амжилтгүй (HTTP ${response.status}).`);
-            }
-
-            const candles = parseCandles(payload);
+            const candles = await fetchHistory(controller);
             if (!candles.length) throw new Error("Энэ хослолд лааны өгөгдөл олдсонгүй.");
             if (requestId !== state.requestId) return;
 
