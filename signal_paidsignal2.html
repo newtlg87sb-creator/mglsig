@@ -549,6 +549,7 @@
             <select id="market" aria-label="Зах зээл" title="Зах зээл">
                 <option value="spot">Spot</option>
                 <option value="futures">Futures</option>
+                <option value="gold">Gold</option>
             </select>
             <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions" maxlength="20"
                 autocomplete="off" spellcheck="false" aria-label="Хослол" title="Хослол">
@@ -750,6 +751,7 @@
                 candles: [],
                 market: marketInput.value,
                 symbol: symbolInput.value,
+                feedSymbol: marketInput.value === "gold" ? "XAUUSDT" : symbolInput.value,
                 interval: intervalInput.value,
                 visible: 100,
                 offset: 0,
@@ -966,11 +968,11 @@
             }
 
             function endpoint(limit) {
-                const base = state.market === "futures"
+                const base = state.market === "futures" || state.market === "gold"
                     ? "https://fapi.binance.com/fapi/v1/klines"
                     : "https://api.binance.com/api/v3/klines";
                 const params = new URLSearchParams({
-                    symbol: state.symbol,
+                    symbol: state.feedSymbol,
                     interval: state.interval,
                     limit: String(limit)
                 });
@@ -996,6 +998,12 @@
                 const cached = symbolsCache.get(market);
                 if (cached) {
                     renderSymbolSuggestions(cached);
+                    return;
+                }
+
+                if (market === "gold") {
+                    symbolsCache.set("gold", ["XAUUSD"]);
+                    renderSymbolSuggestions(["XAUUSD"]);
                     return;
                 }
 
@@ -1125,6 +1133,9 @@
                     intervalInput.value !== state.interval;
                 state.symbol = symbol;
                 state.market = marketInput.value;
+                state.feedSymbol = state.market === "gold"
+                    ? "XAUUSDT"
+                    : state.symbol;
                 state.interval = intervalInput.value;
                 symbolInput.value = symbol;
 
@@ -1867,6 +1878,12 @@
             });
 
             marketInput.addEventListener("change", () => {
+                if (marketInput.value === "gold") {
+                    symbolInput.value = "XAUUSD";
+                } else if (marketInput.dataset.previousMarket === "gold") {
+                    symbolInput.value = "BTCUSDT";
+                }
+                marketInput.dataset.previousMarket = marketInput.value;
                 loadSymbolSuggestions();
                 loadHistory();
             });

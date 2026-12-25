@@ -62,6 +62,12 @@
             return;
         }
 
+        if (selectedMarket === "gold") {
+            cache.set("gold", ["XAUUSD"]);
+            render(["XAUUSD"]);
+            return;
+        }
+
         controller = new AbortController();
         if (status) status.textContent = "Хослолын жагсаалт...";
 
@@ -144,7 +150,9 @@
         if (market !== selectedMarket) {
             if (market === "forex") {
                 input.value = "GOLD";
-            } else if (selectedMarket === "forex") {
+            } else if (market === "gold") {
+                input.value = "XAUUSD";
+            } else if (selectedMarket === "forex" || selectedMarket === "gold") {
                 input.value = "BTCUSDT";
             }
             selectedMarket = market;

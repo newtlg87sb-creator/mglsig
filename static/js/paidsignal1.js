@@ -63,6 +63,7 @@
         candles: [],
         market: marketInput.value,
         symbol: symbolInput.value,
+        feedSymbol: marketInput.value === "gold" ? "XAUUSDT" : symbolInput.value,
         interval: intervalInput.value,
         visible: 100,
         offset: 0,
@@ -270,11 +271,11 @@
     }
 
     function endpoint(limit) {
-        const base = state.market === "futures"
+        const base = state.market === "futures" || state.market === "gold"
             ? "https://fapi.binance.com/fapi/v1/klines"
             : "https://api.binance.com/api/v3/klines";
         const params = new URLSearchParams({
-            symbol: state.symbol,
+            symbol: state.feedSymbol,
             interval: state.interval,
             limit: String(limit)
         });
@@ -335,6 +336,9 @@
             intervalInput.value !== state.interval;
         state.symbol = symbol;
         state.market = marketInput.value;
+        state.feedSymbol = state.market === "gold"
+            ? "XAUUSDT"
+            : state.symbol;
         state.interval = intervalInput.value;
         symbolInput.value = symbol;
 
@@ -395,10 +399,10 @@
     }
 
     function liveStreamUrl() {
-        const host = state.market === "futures"
+        const host = state.market === "futures" || state.market === "gold"
             ? "wss://fstream.binance.com/ws/"
             : "wss://stream.binance.com:9443/ws/";
-        return `${host}${state.symbol.toLowerCase()}@kline_${state.interval}`;
+        return `${host}${state.feedSymbol.toLowerCase()}@kline_${state.interval}`;
     }
 
     function disconnectLiveStream() {
