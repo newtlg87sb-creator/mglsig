@@ -68,6 +68,16 @@
             ? Date.parse(profile.membership_expires_at)
             : null;
         const now = Date.now();
+        const alphaExpiration = planExpirations.alpha
+            ? Date.parse(planExpirations.alpha)
+            : fallbackExpiration;
+        const alphaActive = membershipTypes.includes('alpha') &&
+            (alphaExpiration === null || (Number.isFinite(alphaExpiration) && alphaExpiration > now));
+        if (alphaActive) {
+            for (const plan of ['beta', 'gamma', 'delta', 'epsilon']) {
+                if (!membershipTypes.includes(plan)) membershipTypes.push(plan);
+            }
+        }
         const activeMemberships = allowedMemberships.filter((plan) => {
             if (!membershipTypes.includes(plan)) return false;
             const planExpiration = planExpirations[plan]

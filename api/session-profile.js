@@ -8,6 +8,17 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function getActivePlanExpiration(profile, plan, now) {
+  const planExpirations = isObject(profile?.plan_expires_at) ? profile.plan_expires_at : {};
+  const expiration = planExpirations[plan]
+    ? Date.parse(planExpirations[plan])
+    : profile?.membership_expires_at
+      ? Date.parse(profile.membership_expires_at)
+      : null;
+  if (expiration === null) return Infinity;
+  return Number.isFinite(expiration) && expiration > now ? expiration : null;
+}
+
 function getBearerToken(req) {
   const authorization = req.headers.authorization || '';
   return authorization.startsWith('Bearer ')
@@ -102,6 +113,23 @@ export default async function handler(req, res) {
     const currentType = String(profile.membership_type || '').toLowerCase();
     if (currentType !== 'free' && !membershipTypes.includes(currentType)) {
       membershipTypes.push(currentType);
+    }
+    const now = Date.now();
+    const alphaExpiration = getActivePlanExpiration(profile, 'alpha', now);
+    if (alphaExpiration !== null && membershipTypes.includes('alpha')) {
+      for (const plan of ['beta', 'gamma', 'delta', 'epsilon']) {
+        if (!membershipTypes.includes(plan)) membershipTypes.push(plan);
+      }
+      if (Number.isFinite(alphaExpiration)) {
+        const inheritedExpirations = isObject(profile.plan_expires_at)
+          ? { ...profile.plan_expires_at }
+          : {};
+        const alphaExpirationIso = new Date(alphaExpiration).toISOString();
+        for (const plan of ['beta', 'gamma', 'delta', 'epsilon']) {
+          inheritedExpirations[plan] = alphaExpirationIso;
+        }
+        profile.plan_expires_at = inheritedExpirations;
+      }
     }
     profile.membership_types = [...new Set(membershipTypes)];
     profile.plan_expires_at = isObject(profile.plan_expires_at) ? profile.plan_expires_at : {};
