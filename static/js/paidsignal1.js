@@ -30,6 +30,7 @@
     const toggleTradeSettingsButton = document.getElementById("toggle-trade-settings");
     const statusElement = document.getElementById("status");
     const countdownElement = document.getElementById("candle-countdown");
+    const goldMarketStatusElement = document.getElementById("gold-market-status");
     const volumeProfileStatusElement = document.getElementById("volume-profile-status");
     const showMacdInput = document.getElementById("showMACD");
     const showRsiInput = document.getElementById("showRSI");
@@ -210,6 +211,150 @@
         }).format(new Date(timestamp));
     }
 
+    function getEasternDateParts(now = new Date()) {
+        const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: "America/New_York",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            weekday: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23"
+        }).formatToParts(now);
+        const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+        return {
+            year: Number(values.year),
+            month: Number(values.month),
+            day: Number(values.day),
+            weekday: values.weekday,
+            hour: Number(values.hour),
+            minute: Number(values.minute)
+        };
+    }
+
+    function utcDateKey(year, month, day) {
+        return Date.UTC(year, month - 1, day);
+    }
+
+    function nthWeekdayDate(year, month, weekdayIndex, occurrence) {
+        const first = new Date(Date.UTC(year, month - 1, 1));
+        const firstWeekday = first.getUTCDay();
+        const day = 1 + ((weekdayIndex - firstWeekday + 7) % 7) + (occurrence - 1) * 7;
+        return day;
+    }
+
+    function lastWeekdayDate(year, month, weekdayIndex) {
+        const last = new Date(Date.UTC(year, month, 0));
+        return last.getUTCDate() - ((last.getUTCDay() - weekdayIndex + 7) % 7);
+    }
+
+    function observedHoliday(year, month, day) {
+        const date = new Date(utcDateKey(year, month, day));
+        if (date.getUTCDay() === 6) {
+            date.setUTCDate(date.getUTCDate() - 1);
+        } else if (date.getUTCDay() === 0) {
+            date.setUTCDate(date.getUTCDate() + 1);
+        }
+        return [date.getUTCMonth() + 1, date.getUTCDate()];
+    }
+
+    function easterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return [month, day];
+    }
+
+    function goldMarketStatus(now = new Date()) {
+        const eastern = getEasternDateParts(now);
+        const month = eastern.month;
+        const day = eastern.day;
+        const year = eastern.year;
+        const weekdayIndex = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(eastern.weekday);
+        const minutes = eastern.hour * 60 + eastern.minute;
+        const dateMatches = (holidayMonth, holidayDay) => month === holidayMonth && day === holidayDay;
+
+        const holidays = [
+            { name: "New Year's Day", date: observedHoliday(year, 1, 1) },
+            { name: "Martin Luther King Jr. Day", date: [1, nthWeekdayDate(year, 1, 1, 3)] },
+            { name: "Presidents' Day", date: [2, nthWeekdayDate(year, 2, 1, 3)] },
+            { name: "Memorial Day", date: [5, lastWeekdayDate(year, 5, 1)] },
+            { name: "Juneteenth", date: observedHoliday(year, 6, 19) },
+            { name: "Independence Day", date: observedHoliday(year, 7, 4) },
+            { name: "Labor Day", date: [9, nthWeekdayDate(year, 9, 1, 1)] },
+            { name: "Thanksgiving", date: [11, nthWeekdayDate(year, 11, 4, 4)] },
+            { name: "Christmas Day", date: observedHoliday(year, 12, 25) }
+        ];
+
+        const easter = easterSunday(year);
+        const easterSundayDate = new Date(utcDateKey(year, easter[0], easter[1]));
+        easterSundayDate.setUTCDate(easterSundayDate.getUTCDate() - 2);
+
+        if (weekdayIndex === 6) {
+            return { state: "closed", label: "Алтны зах зээл амарсан · Weekend" };
+        }
+        if (weekdayIndex === 0 && minutes < 18 * 60) {
+            return { state: "closed", label: "Алтны зах зээл амарсан · Sunday open 18:00 ET" };
+        }
+
+        const holiday = holidays.find(item => dateMatches(item.date[0], item.date[1]));
+        if (holiday) {
+            return { state: "closed", label: `Алтны зах зээл амарсан · ${holiday.name}` };
+        }
+        if (month === easterSundayDate.getUTCMonth() + 1 &&
+            day === easterSundayDate.getUTCDate()) {
+            return { state: "closed", label: "Алтны зах зээл амарсан · Good Friday" };
+        }
+
+        const thanksgivingDay = nthWeekdayDate(year, 11, 4, 4);
+        if (month === 11 && day === thanksgivingDay + 1 && minutes >= 13 * 60) {
+            return { state: "closed", label: "Алтны зах зээл багачилж хаагдсан · Early close" };
+        }
+        if (month === 7 && day === 3 && minutes >= 13 * 60) {
+            return { state: "closed", label: "Алтны зах зээл багачилж хаагдсан · Early close" };
+        }
+        if (month === 12 && day === 24 && minutes >= 13 * 60) {
+            return { state: "closed", label: "Алтны зах зээл багачилж хаагдсан · Early close" };
+        }
+
+        if (weekdayIndex >= 1 && weekdayIndex <= 5 && minutes >= 17 * 60 && minutes < 18 * 60) {
+            return { state: "maintenance", label: "Алтны зах зээл засварт · 17:00–18:00 ET" };
+        }
+        if (weekdayIndex === 5 && minutes >= 17 * 60) {
+            return { state: "closed", label: "Алтны зах зээл амарсан · Weekend" };
+        }
+
+        return {
+            state: "open",
+            label: "Алтны зах зээл нээлттэй · COMEX/XAU"
+        };
+    }
+
+    function updateGoldMarketStatus() {
+        if (!goldMarketStatusElement) return;
+        if (state.market !== "gold") {
+            goldMarketStatusElement.hidden = true;
+            goldMarketStatusElement.removeAttribute("data-state");
+            return;
+        }
+        const status = goldMarketStatus();
+        goldMarketStatusElement.textContent = status.label;
+        goldMarketStatusElement.dataset.state = status.state;
+        goldMarketStatusElement.hidden = false;
+    }
+
     function nextCandleTime(now = Date.now()) {
         const match = /^(\d+)([smhdwM])$/.exec(state.interval);
         if (!match) return now;
@@ -249,6 +394,7 @@
         countdownElement.textContent = hours > 0
             ? `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
             : `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        updateGoldMarketStatus();
     }
 
     function updateOhlc(candle) {
@@ -1038,6 +1184,7 @@
             timezoneInput.value = "Asia/Ulaanbaatar";
         }
         state.timezone = timezoneInput.value;
+        updateGoldMarketStatus();
     }
 
     timezoneInput?.addEventListener("change", () => {

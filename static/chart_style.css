@@ -374,6 +374,25 @@ body {
     white-space: nowrap;
 }
 
+.gold-market-status {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border: 1px solid rgba(240, 185, 11, .35);
+    border-radius: 999px;
+    background: rgba(240, 185, 11, .08);
+    color: #e4ba57;
+    font-size: 9px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.gold-market-status[data-state="closed"],
+.gold-market-status[data-state="maintenance"] {
+    border-color: rgba(240, 93, 104, .38);
+    background: rgba(240, 93, 104, .08);
+    color: #ff858d;
+}
+
 .countdown {
     flex: 0 0 auto;
     color: #64c8dc;
