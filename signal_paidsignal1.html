@@ -136,6 +136,7 @@
                             <option value="spot">Spot</option>
                             <option value="futures">Futures</option>
                             <option value="gold">Gold</option>
+                            <option value="forex">Forex (MT5)</option>
                         </select>
                         <input id="symbol" type="text" value="BTCUSDT" list="symbol-suggestions" maxlength="20"
                             autocomplete="off" spellcheck="false" aria-label="Хослол" title="Хослол">
@@ -154,6 +155,10 @@
                             <option value="1d">1d</option>
                             <option value="1w">1w</option>
                             <option value="1M">1M</option>
+                        </select>
+                        <select id="chart-timezone" aria-label="Графикийн цаг" title="MT5/Монгол цагийн бүс" hidden>
+                            <option value="UTC">MT5 · UTC</option>
+                            <option value="Asia/Ulaanbaatar">UBT · UTC+8</option>
                         </select>
                         <button id="reload" type="button" aria-label="Шинэчлэх" title="Шинэчлэх">↻</button>
                     </section>
