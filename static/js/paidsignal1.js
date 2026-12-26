@@ -86,7 +86,6 @@
     const liveStream = {
         socket: null,
         goldTimer: null,
-        forexTimer: null,
         retryTimer: null,
         retryDelay: 1000,
         generation: 0
@@ -293,23 +292,6 @@
     }
 
     async function fetchHistory(controller) {
-        if (state.market === "forex") {
-            const params = new URLSearchParams({
-                market: "forex",
-                symbol: state.symbol,
-                interval: state.interval
-            });
-            const response = await fetch(`/api/candles?${params}`, {
-                cache: "no-store",
-                signal: controller.signal
-            });
-            const payload = await response.json();
-            if (!response.ok) {
-                throw new Error(payload?.error || `MT5 history request failed (HTTP ${response.status}).`);
-            }
-            return parseCandles(payload?.candles).slice(-HISTORY_LIMIT);
-        }
-
         if (state.market === "gold") {
             const response = await fetch("/api/twelve-gold?action=history&limit=10000", {
                 cache: "no-store",
@@ -487,8 +469,6 @@
         liveStream.generation += 1;
         window.clearInterval(liveStream.goldTimer);
         liveStream.goldTimer = null;
-        window.clearInterval(liveStream.forexTimer);
-        liveStream.forexTimer = null;
         window.clearTimeout(liveStream.retryTimer);
         liveStream.retryTimer = null;
         liveStream.retryDelay = 1000;
@@ -508,36 +488,7 @@
             setStatus(`${state.symbol} · Gold · ${state.interval} · Twelve Data live`, "live");
             return;
         }
-        if (state.market === "forex") {
-            const generation = liveStream.generation;
-            liveStream.forexTimer = window.setInterval(() => pollForexLatest(generation), 5000);
-            pollForexLatest(generation);
-            setStatus(`${state.symbol} · Forex (MT5) · ${state.interval} · MT5 live`, "live");
-            return;
-        }
         openLiveStream(liveStream.generation);
-    }
-
-    async function pollForexLatest(generation) {
-        if (generation !== liveStream.generation || state.market !== "forex") return;
-        try {
-            const params = new URLSearchParams({
-                market: "forex",
-                symbol: state.symbol,
-                interval: state.interval
-            });
-            const response = await fetch(`/api/candles?${params}`, { cache: "no-store" });
-            const payload = await response.json();
-            if (!response.ok || !Array.isArray(payload?.candles)) return;
-            const candles = parseCandles(payload.candles);
-            if (!candles.length) return;
-            state.candles = candles.slice(-HISTORY_LIMIT);
-            calculateIndicators();
-            updateOhlc(state.candles[state.candles.length - 1]);
-            draw();
-        } catch (error) {
-            console.error("MT5 live candle poll failed:", error);
-        }
     }
 
     async function pollGoldLatest(generation) {
@@ -1078,8 +1029,8 @@
 
     function syncTimezoneForMarket(market, useDefault = false) {
         if (!timezoneInput) return;
-        timezoneInput.hidden = market !== "forex" && market !== "gold";
-        if (market === "forex" || market === "gold") {
+        timezoneInput.hidden = market !== "gold";
+        if (market === "gold") {
             if (useDefault || timezoneInput.dataset.selected !== "true") {
                 timezoneInput.value = "UTC";
             }
