@@ -318,6 +318,7 @@
                     stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
                     tp1,
                     tp2: null,
+                    endCandleIndex: candles.length - 1,
                     segmentStart: positiveSegment?.start ?? Math.max(0, candles.length - 1),
                     segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
                     waiting: false,
@@ -336,6 +337,7 @@
         if (activePosition) {
             if (Number.isFinite(latestValue) && latestValue < 0) {
                 activePosition.waiting = true;
+                activePosition.endCandleIndex = candles.length - 1;
             } else {
                 const positiveSegment = segments.filter((segment) => segment.active).at(-1)
                     || segments.at(-1);
@@ -403,14 +405,20 @@
 
             if (Number.isFinite(currentMax) && Number.isFinite(previousMax) &&
                 currentMax > previousMax) {
-                positionRecords.push({
+                const candleIndex = candles.findIndex((item) => Number(item[0]) === timestamp);
+                const isDuplicate = positionRecords.some((position) =>
+                    position.candleIndex === candleIndex ||
+                    (Number(position.entry).toFixed(6) === currentMax.toFixed(6))
+                );
+                if (!isDuplicate) positionRecords.push({
                     timestamp,
-                    candleIndex: candles.findIndex((item) => Number(item[0]) === timestamp),
+                    candleIndex,
                     entry: currentMax,
                     stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
                     tp1: currentMax,
                     tp2: null,
                     waiting: false,
+                    endCandleIndex: candleIndex,
                     signature: `${timestamp}-${currentMax}-${previousMax}-${stopLoss}`,
                 });
                 negativeSeen = false;
@@ -421,6 +429,13 @@
             if (Number.isFinite(closedMacd) && closedMacd < 0) {
                 position.waiting = true;
                 negativeSeen = true;
+                const negativeCandleIndex = candles.findIndex((item) =>
+                    Number(item[0]) === timestamp
+                );
+                if (position.endCandleIndex === position.candleIndex &&
+                    negativeCandleIndex >= position.candleIndex) {
+                    position.endCandleIndex = negativeCandleIndex;
+                }
             } else if (Number.isFinite(closedMacd) && closedMacd > 0) {
                 if (position.waiting && negativeSeen) {
                     position.waiting = false;
@@ -481,7 +496,12 @@
                     previousPeak = completedPeak;
                     completedPeak = activePeak;
                     if (completedPeak.segmentMaxPrice > (previousPeak?.segmentMaxPrice ?? -Infinity)) {
-                        records.push({
+                        const isDuplicate = records.some((position) =>
+                            position.candleIndex === completedPeak.klineIndex ||
+                            Number(position.entry).toFixed(6) ===
+                                completedPeak.segmentMaxPrice.toFixed(6)
+                        );
+                        if (!isDuplicate) records.push({
                             timestamp: completedPeak.timestamp,
                             candleIndex: completedPeak.klineIndex,
                             entry: completedPeak.segmentMaxPrice,
@@ -491,6 +511,7 @@
                                 : null,
                             tp1: completedPeak.segmentMaxPrice,
                             tp2: null,
+                            endCandleIndex: completedPeak.klineIndex,
                             waiting: false,
                             signature: `local-${completedPeak.timestamp}-${completedPeak.segmentMaxPrice}`,
                         });
@@ -554,6 +575,10 @@
                     }
                 }
             }
+
+            if (value < 0 && records.length) {
+                records[records.length - 1].endCandleIndex = klineIndex;
+            }
         }
 
         positionRecords = records;
@@ -611,6 +636,12 @@
             if (visibleIndex < start || visibleIndex >= start + candles.length) continue;
             const markerX = indexToX(visibleIndex);
             const entryY = priceToY(position.entry);
+            const endIndex = Number.isFinite(position.endCandleIndex)
+                ? position.endCandleIndex
+                : start + candles.length - 1;
+            const endX = endIndex >= start && endIndex < start + candles.length
+                ? indexToX(endIndex)
+                : plotLeft + plotWidth;
 
             positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
@@ -621,57 +652,57 @@
 
             if (Number.isFinite(position.stopLoss)) {
                 const stopY = priceToY(position.stopLoss);
-                positionContext.strokeStyle = "#ff6874";
-                positionContext.lineWidth = 1.1;
-                positionContext.setLineDash([5, 4]);
+                positionContext.fillStyle = "rgba(255, 104, 116, 0.10)";
+                positionContext.fillRect(markerX, stopY - 7, Math.max(12, endX - markerX), 14);
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.65)";
+                positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, stopY);
-                positionContext.lineTo(plotLeft + plotWidth, stopY);
+                positionContext.lineTo(endX, stopY);
                 positionContext.stroke();
-                positionContext.setLineDash([]);
                 positionContext.fillStyle = "#ff6874";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `SL ${position.stopLoss.toFixed(2)}`,
-                    plotLeft + plotWidth - 3,
+                    endX - 3,
                     stopY - 3,
                 );
             }
 
             if (Number.isFinite(position.tp1)) {
                 const tp1Y = priceToY(position.tp1);
-                positionContext.strokeStyle = "#38d996";
-                positionContext.lineWidth = 1.1;
-                positionContext.setLineDash([5, 4]);
+                positionContext.fillStyle = "rgba(56, 217, 150, 0.10)";
+                positionContext.fillRect(markerX, tp1Y - 7, Math.max(12, endX - markerX), 14);
+                positionContext.strokeStyle = "rgba(56, 217, 150, 0.72)";
+                positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, tp1Y);
-                positionContext.lineTo(plotLeft + plotWidth, tp1Y);
+                positionContext.lineTo(endX, tp1Y);
                 positionContext.stroke();
-                positionContext.setLineDash([]);
                 positionContext.fillStyle = "#38d996";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `TP1 ${position.tp1.toFixed(2)}`,
-                    plotLeft + plotWidth - 3,
+                    endX - 3,
                     tp1Y - 3,
                 );
             }
 
             if (Number.isFinite(position.tp2)) {
                 const tp2Y = priceToY(position.tp2);
-                positionContext.strokeStyle = "#56f0a5";
-                positionContext.lineWidth = 1.1;
-                positionContext.setLineDash([2, 3]);
+                positionContext.fillStyle = "rgba(86, 240, 165, 0.10)";
+                positionContext.fillRect(markerX, tp2Y - 7, Math.max(12, endX - markerX), 14);
+                positionContext.strokeStyle = "rgba(86, 240, 165, 0.78)";
+                positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, tp2Y);
-                positionContext.lineTo(plotLeft + plotWidth, tp2Y);
+                positionContext.lineTo(endX, tp2Y);
                 positionContext.stroke();
-                positionContext.setLineDash([]);
                 positionContext.fillStyle = "#56f0a5";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `TP2 ${position.tp2.toFixed(2)}`,
-                    plotLeft + plotWidth - 3,
+                    endX - 3,
                     tp2Y - 3,
                 );
             }
