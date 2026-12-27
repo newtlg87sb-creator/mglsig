@@ -1030,7 +1030,10 @@
         closeSocket("Settings changed");
         const id = connectionId;
         const market = marketInput.value;
-        const symbol = symbolInput.value.trim().toUpperCase();
+        const rawSymbol = symbolInput.value.trim().toUpperCase();
+        const symbol = market === "gold"
+            ? "XAUUSDT"
+            : rawSymbol;
         const interval = intervalInput.value;
 
         if (!symbol) {

@@ -355,6 +355,8 @@
         goldMarketStatusElement.hidden = false;
     }
 
+    window.MglGoldMarketStatus = goldMarketStatus;
+
     function nextCandleTime(now = Date.now()) {
         const match = /^(\d+)([smhdwM])$/.exec(state.interval);
         if (!match) return now;
@@ -1212,6 +1214,15 @@
         new ResizeObserver(draw).observe(canvas.parentElement);
     } else {
         window.addEventListener("resize", draw);
+    }
+
+    const initialGoldStatus = goldMarketStatus();
+    if (initialGoldStatus.state === "open") {
+        marketInput.value = "gold";
+        symbolInput.value = "XAUUSD";
+    } else {
+        marketInput.value = "futures";
+        symbolInput.value = "BTCUSDT";
     }
 
     chartControls.ticker?.load?.(marketInput.value);
