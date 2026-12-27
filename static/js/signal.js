@@ -59,6 +59,14 @@
         }
         .paid-live-signal-grid .signal-direction[data-direction="LONG"] strong { color: #38d996; }
         .paid-live-signal-grid .signal-direction[data-direction="SHORT"] strong { color: #ff6874; }
+        .paid-position-canvas {
+            position: absolute;
+            z-index: 3;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
         @media (max-width: 640px) {
             .paid-live-signal { width: 235px; }
         }
@@ -90,6 +98,12 @@
     `;
     chartFrame.appendChild(panel);
 
+    const positionCanvas = document.createElement("canvas");
+    positionCanvas.className = "paid-position-canvas";
+    positionCanvas.setAttribute("aria-hidden", "true");
+    chartFrame.appendChild(positionCanvas);
+    const positionContext = positionCanvas.getContext("2d");
+
     const statusElement = panel.querySelector(".signal-status");
     const peakElement = panel.querySelector("#paid-macd-peak");
     const peakPriceElement = panel.querySelector("#paid-macd-peak-price");
@@ -106,6 +120,8 @@
     let latestCandle = null;
     let previousOpenMatch = { LONG: false, SHORT: false };
     let permissionState = null;
+    let activePosition = null;
+    let positionCandles = [];
 
     function setStatus(message, stateName) {
         statusElement.textContent = message;
@@ -245,6 +261,195 @@
         }
     }
 
+    function calculatePositiveMacdSegments(klines, fast = 12, slow = 26, signalPeriod = 9) {
+        const [macdLine] = calculateMacdSeries(klines, fast, slow, signalPeriod);
+        const offset = klines.length - macdLine.length;
+        const segments = [];
+        let active = null;
+
+        macdLine.forEach((value, index) => {
+            const klineIndex = index + offset;
+            if (klineIndex < 0 || klineIndex >= klines.length) return;
+            const openPrice = Number(klines[klineIndex][1]);
+            if (value > 0) {
+                if (!active) active = { start: klineIndex, end: klineIndex, maxPrice: openPrice };
+                active.end = klineIndex;
+                active.maxPrice = Math.max(active.maxPrice, openPrice);
+            } else if (active) {
+                segments.push({ ...active });
+                active = null;
+            }
+        });
+
+        if (active) segments.push({ ...active, active: true });
+        return {
+            segments,
+            latestValue: macdLine.at(-1),
+        };
+    }
+
+    function updateActivePosition(peaks, candles) {
+        positionCandles = candles;
+        if (!peaks) {
+            drawActivePosition();
+            return;
+        }
+
+        const currentMax = Number(peaks.mpkpmax);
+        const previousMax = Number(peaks.pmpkpmax);
+        const stopLoss = Number(peaks.pmtrpmin);
+        const { segments, latestValue } = calculatePositiveMacdSegments(candles);
+
+        if (Number.isFinite(currentMax) && Number.isFinite(previousMax) &&
+            currentMax > previousMax) {
+            const signature = `${candles.at(-1)?.[0]}-${currentMax}-${previousMax}-${stopLoss}`;
+            if (!activePosition || activePosition.signature !== signature) {
+                const positiveSegment = segments.filter((segment) => segment.active).at(-1)
+                    || segments.at(-1);
+                const tp1 = positiveSegment ? positiveSegment.maxPrice : currentMax;
+                activePosition = {
+                    signature,
+                    entry: currentMax,
+                    stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
+                    tp1,
+                    tp2: null,
+                    segmentStart: positiveSegment?.start ?? Math.max(0, candles.length - 1),
+                    segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
+                    waiting: false,
+                };
+            }
+        }
+
+        if (activePosition) {
+            if (Number.isFinite(latestValue) && latestValue < 0) {
+                activePosition.waiting = true;
+            } else {
+                const positiveSegment = segments.filter((segment) => segment.active).at(-1)
+                    || segments.at(-1);
+                if (positiveSegment) {
+                    activePosition.waiting = false;
+                    activePosition.segmentStart = positiveSegment.start;
+                    activePosition.segmentEnd = positiveSegment.end;
+                    if (positiveSegment.maxPrice > activePosition.tp1) {
+                        activePosition.tp2 = positiveSegment.maxPrice;
+                    } else {
+                        activePosition.tp2 = Number.isFinite(activePosition.tp2)
+                            ? activePosition.tp2
+                            : null;
+                    }
+                }
+            }
+        }
+
+        drawActivePosition();
+    }
+
+    function resizePositionCanvas() {
+        if (!positionContext) return;
+        const rect = positionCanvas.getBoundingClientRect();
+        const ratio = window.devicePixelRatio || 1;
+        positionCanvas.width = Math.max(1, Math.round(rect.width * ratio));
+        positionCanvas.height = Math.max(1, Math.round(rect.height * ratio));
+        positionContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawActivePosition();
+    }
+
+    function drawActivePosition() {
+        if (!positionContext) return;
+        const rect = positionCanvas.getBoundingClientRect();
+        positionContext.clearRect(0, 0, rect.width, rect.height);
+        if (!activePosition || !positionCandles.length) return;
+
+        const visibleCandles = positionCandles.slice(-100);
+        if (!visibleCandles.length) return;
+        const plotLeft = 12;
+        const plotRight = rect.width - 60;
+        const plotTop = 28;
+        const plotBottom = rect.height - 30;
+        const prices = visibleCandles.flatMap((candle) =>
+            [Number(candle[2]), Number(candle[3])].filter(Number.isFinite)
+        );
+        const extraPrices = [
+            activePosition.entry,
+            activePosition.stopLoss,
+            activePosition.tp1,
+            activePosition.tp2,
+        ].filter((value) => Number.isFinite(value));
+        prices.push(...extraPrices);
+        let minPrice = Math.min(...prices);
+        let maxPrice = Math.max(...prices);
+        if (maxPrice <= minPrice) maxPrice = minPrice + 1;
+
+        const priceToY = (price) =>
+            plotBottom - ((price - minPrice) / (maxPrice - minPrice)) * (plotBottom - plotTop);
+        const timestamps = visibleCandles.map((candle) => Number(candle[0]));
+        const startTime = timestamps[0];
+        const endTime = timestamps[timestamps.length - 1];
+        const timeSpan = endTime - startTime;
+        const timeToX = (timestamp) => timeSpan > 0
+            ? plotLeft + ((timestamp - startTime) / timeSpan) * (plotRight - plotLeft)
+            : plotRight;
+
+        const segmentCandle = positionCandles[activePosition.segmentEnd]
+            || positionCandles.at(-1);
+        const markerX = timeToX(Number(segmentCandle[0]));
+        const entryY = priceToY(activePosition.entry);
+
+        positionContext.save();
+        positionContext.lineWidth = 1.2;
+        positionContext.setLineDash([5, 4]);
+
+        if (Number.isFinite(activePosition.stopLoss)) {
+            const stopY = priceToY(activePosition.stopLoss);
+            positionContext.strokeStyle = "#ff6874";
+            positionContext.beginPath();
+            positionContext.moveTo(plotLeft, stopY);
+            positionContext.lineTo(plotRight, stopY);
+            positionContext.stroke();
+            positionContext.setLineDash([]);
+            positionContext.fillStyle = "#ff6874";
+            positionContext.font = "9px ui-monospace, Consolas, monospace";
+            positionContext.textAlign = "right";
+            positionContext.fillText(`SL ${activePosition.stopLoss.toFixed(2)}`, plotRight - 3, stopY - 3);
+        }
+
+        positionContext.strokeStyle = "#38d996";
+        positionContext.setLineDash([5, 4]);
+        const tp1Y = priceToY(activePosition.tp1);
+        positionContext.beginPath();
+        positionContext.moveTo(markerX, tp1Y);
+        positionContext.lineTo(plotRight, tp1Y);
+        positionContext.stroke();
+        positionContext.setLineDash([]);
+        positionContext.fillStyle = "#38d996";
+        positionContext.textAlign = "right";
+        positionContext.fillText(`TP1 ${activePosition.tp1.toFixed(2)}`, plotRight - 3, tp1Y - 3);
+
+        if (Number.isFinite(activePosition.tp2)) {
+            positionContext.strokeStyle = "#56f0a5";
+            positionContext.setLineDash([2, 3]);
+            const tp2Y = priceToY(activePosition.tp2);
+            positionContext.beginPath();
+            positionContext.moveTo(markerX, tp2Y);
+            positionContext.lineTo(plotRight, tp2Y);
+            positionContext.stroke();
+            positionContext.setLineDash([]);
+            positionContext.fillStyle = "#56f0a5";
+            positionContext.fillText(`TP2 ${activePosition.tp2.toFixed(2)}`, plotRight - 3, tp2Y - 3);
+        }
+
+        positionContext.fillStyle = "#38d996";
+        positionContext.beginPath();
+        positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
+        positionContext.fill();
+        positionContext.fillText(
+            activePosition.waiting ? "LONG WAIT" : "LONG",
+            markerX + 7,
+            entryY - 7,
+        );
+        positionContext.restore();
+    }
+
     function evaluateSnapshot(indicators, candle) {
         if (!conditionEngine || !indicators) return;
         let config;
@@ -320,6 +525,9 @@
         previousOpenMatch = { LONG: false, SHORT: false };
         permissionState = null;
         latestCandle = null;
+        activePosition = null;
+        positionCandles = [];
+        drawActivePosition();
 
         const url = new URL(BRIDGE_URL);
         url.searchParams.set("market", market);
@@ -356,9 +564,12 @@
                         .filter((candle) => candle.every(Number.isFinite));
                     latestCandle = candles.at(-1) || null;
                     const localPeaks = calculateMacdPeaks(candles);
-                    displayPeaks(payload.indicators?.macdPeaks || localPeaks, payload.indicators);
+                    const peaks = payload.indicators?.macdPeaks || localPeaks;
+                    displayPeaks(peaks, payload.indicators);
+                    updateActivePosition(peaks, candles);
                 } else {
                     displayPeaks(payload.indicators?.macdPeaks, payload.indicators);
+                    updateActivePosition(payload.indicators?.macdPeaks, positionCandles);
                 }
                 if (payload.indicators) evaluateSnapshot(payload.indicators, latestCandle);
                 setStatus("LIVE", "live");
@@ -366,6 +577,13 @@
                 latestCandle = payload.candle.map(Number);
                 if (payload.indicators) {
                     displayPeaks(payload.indicators.macdPeaks, payload.indicators);
+                    if (positionCandles.length) {
+                        const timestamp = latestCandle[0];
+                        const index = positionCandles.findIndex((candle) => candle[0] === timestamp);
+                        if (index >= 0) positionCandles[index] = latestCandle;
+                        else positionCandles = [...positionCandles, latestCandle].slice(-3000);
+                        updateActivePosition(payload.indicators.macdPeaks, positionCandles);
+                    }
                     evaluateSnapshot(payload.indicators, latestCandle);
                 }
                 setStatus("LIVE", "live");
@@ -389,6 +607,7 @@
     intervalInput.addEventListener("change", connect);
     reloadButton?.addEventListener("click", () => window.setTimeout(connect, 100));
     window.addEventListener("beforeunload", () => closeSocket("Page unload"));
+    window.addEventListener("resize", resizePositionCanvas);
 
     let lastSelection = "";
     window.setInterval(() => {
@@ -399,5 +618,6 @@
         }
     }, 500);
 
+    window.requestAnimationFrame(resizePositionCanvas);
     connect();
 })();
