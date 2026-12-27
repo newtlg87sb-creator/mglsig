@@ -358,17 +358,6 @@
                     position.closedCandleIndex = index;
                     position.closedAtPrice = openPrice;
                     position.endCandleIndex = index;
-                    const tpLevels = Array.isArray(position.tpLevels)
-                        ? [...position.tpLevels].sort((left, right) => left - right)
-                        : [position.tp1, position.tp2, position.tp3, position.tp4]
-                            .filter((value) => Number.isFinite(value))
-                            .sort((left, right) => left - right);
-                    position.closedMaxProfit = tpLevels.length
-                        ? tpLevels.at(-1)
-                        : null;
-                    position.closedMaxProfitLevel = tpLevels.length
-                        ? tpLevels.length
-                        : null;
                     break;
                 }
             }
@@ -505,8 +494,6 @@
                 closed: position.closed === true,
                 closedCandleIndex: position.closedCandleIndex ?? null,
                 closedAtPrice: position.closedAtPrice ?? null,
-                closedMaxProfit: position.closedMaxProfit ?? null,
-                closedMaxProfitLevel: position.closedMaxProfitLevel ?? null,
             })),
         };
         drawActivePosition();
@@ -865,7 +852,7 @@
                 .filter((value) => value > 0)
                 .sort((left, right) => left - right);
 
-            if (uniqueTpLevels.length) {
+            if (!position.closed && uniqueTpLevels.length) {
                 const targetPrice = uniqueTpLevels.at(-1);
                 const targetY = priceToY(targetPrice);
                 const topY = Math.min(entryY, targetY);
@@ -890,55 +877,64 @@
                         levelY - 4,
                     );
                 });
+            }
 
-                if (position.closed) {
-                    const boxLeft = markerX;
-                    const boxRight = endX;
-                    const boxTop = topY;
-                    const boxBottom = Math.max(entryY, targetY);
-                    const boxWidth = Math.max(0, boxRight - boxLeft);
-                    const boxHeight = Math.max(1, boxBottom - boxTop);
+            if (position.closed) {
+                const boxTop = entryY;
+                const boxBottom = Number.isFinite(position.stopLoss)
+                    ? priceToY(position.stopLoss)
+                    : entryY;
+                const boxHeight = Math.max(1, Math.abs(boxBottom - boxTop));
+                const boxLeft = markerX;
+                const boxRight = endX;
+                const boxWidth = Math.max(0, boxRight - boxLeft);
 
-                    positionContext.save();
+                positionContext.save();
+                positionContext.beginPath();
+                positionContext.rect(
+                    boxLeft,
+                    Math.min(boxTop, boxBottom),
+                    boxWidth,
+                    boxHeight,
+                );
+                positionContext.clip();
+                positionContext.fillStyle = "rgba(255, 104, 116, 0.14)";
+                positionContext.fillRect(
+                    boxLeft,
+                    Math.min(boxTop, boxBottom),
+                    boxWidth,
+                    boxHeight,
+                );
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.72)";
+                positionContext.lineWidth = 1;
+                for (let offset = -boxHeight; offset < boxWidth + boxHeight; offset += 9) {
                     positionContext.beginPath();
-                    positionContext.rect(boxLeft, boxTop, boxWidth, boxHeight);
-                    positionContext.clip();
-                    positionContext.fillStyle = "rgba(255, 104, 116, 0.14)";
-                    positionContext.fillRect(boxLeft, boxTop, boxWidth, boxHeight);
-                    positionContext.strokeStyle = "rgba(255, 104, 116, 0.72)";
-                    positionContext.lineWidth = 1;
-                    for (let offset = -boxHeight; offset < boxWidth + boxHeight; offset += 9) {
-                        positionContext.beginPath();
-                        positionContext.moveTo(boxLeft + offset, boxBottom);
-                        positionContext.lineTo(boxLeft + offset + boxHeight, boxTop);
-                        positionContext.stroke();
-                    }
-                    positionContext.restore();
-
-                    positionContext.strokeStyle = "rgba(255, 104, 116, 0.95)";
-                    positionContext.lineWidth = 1.3;
-                    positionContext.strokeRect(boxLeft, boxTop, boxWidth, boxHeight);
-                    positionContext.fillStyle = "#ff6874";
-                    positionContext.textAlign = "center";
-                    positionContext.font = "800 10px ui-monospace, Consolas, monospace";
-                    positionContext.fillText(
-                        "CLOSED",
-                        boxLeft + boxWidth / 2,
-                        boxTop + 10,
+                    positionContext.moveTo(boxLeft + offset, Math.max(boxTop, boxBottom));
+                    positionContext.lineTo(
+                        boxLeft + offset + boxHeight,
+                        Math.min(boxTop, boxBottom),
                     );
-                    if (Number.isFinite(position.closedMaxProfit)) {
-                        positionContext.fillStyle = "#ff6874";
-                        positionContext.textAlign = "center";
-                        positionContext.font = "800 9px ui-monospace, Consolas, monospace";
-                        positionContext.fillText(
-                            `MAX PROFIT TP${position.closedMaxProfitLevel ?? ""} ${position.closedMaxProfit.toFixed(2)}`,
-                            boxLeft + boxWidth / 2,
-                            boxTop + 22,
-                        );
-                        positionContext.font = "9px ui-monospace, Consolas, monospace";
-                    }
-                    positionContext.font = "9px ui-monospace, Consolas, monospace";
+                    positionContext.stroke();
                 }
+                positionContext.restore();
+
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.95)";
+                positionContext.lineWidth = 1.3;
+                positionContext.strokeRect(
+                    boxLeft,
+                    Math.min(boxTop, boxBottom),
+                    boxWidth,
+                    boxHeight,
+                );
+                positionContext.fillStyle = "#ff6874";
+                positionContext.textAlign = "center";
+                positionContext.font = "800 10px ui-monospace, Consolas, monospace";
+                positionContext.fillText(
+                    "CLOSED",
+                    boxLeft + boxWidth / 2,
+                    Math.min(boxTop, boxBottom) + 10,
+                );
+                positionContext.font = "9px ui-monospace, Consolas, monospace";
             }
 
             if (Number.isFinite(position.stopLoss)) {
