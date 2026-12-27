@@ -362,6 +362,35 @@
                 }
             }
         }
+
+        function ensureTakeProfitLevels(position, price, candleIndex) {
+            if (!position || position.closed || !Number.isFinite(Number(price))) return;
+            const nextPrice = Number(price);
+            if (nextPrice <= 0) return;
+
+            if (!Array.isArray(position.tpLevels)) {
+                const initial = [Number(position.tp1)];
+                if (Number.isFinite(Number(position.tp2))) initial.push(Number(position.tp2));
+                position.tpLevels = initial.filter((value, index, values) =>
+                    Number.isFinite(value) && value > 0 && values.indexOf(value) === index
+                ).sort((left, right) => left - right);
+            }
+
+            const highest = position.tpLevels.at(-1);
+            if (!highest || nextPrice > highest) {
+                position.tpLevels.push(nextPrice);
+                position.tpLevels.sort((left, right) => left - right);
+            }
+
+            position.tp1 = position.tpLevels[0] ?? position.tp1;
+            position.tp2 = position.tpLevels[1] ?? null;
+            position.tp3 = position.tpLevels[2] ?? null;
+            position.tp4 = position.tpLevels[3] ?? null;
+            position.tpLevelCandleIndex = position.tpLevelCandleIndex || {};
+            position.tpLevelCandleIndex[String(nextPrice)] = Number.isFinite(candleIndex)
+                ? candleIndex
+                : position.segmentEnd ?? position.candleIndex;
+        }
     }
 
     function updateActivePosition(peaks, candles) {
@@ -397,6 +426,7 @@
                         ?? (Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null),
                     tp1,
                     tp2: null,
+                    tpLevels: [tp1].filter((value) => Number.isFinite(value) && value > 0),
                     endCandleIndex: candles.length - 1,
                     segmentStart: positiveSegment?.start ?? Math.max(0, candles.length - 1),
                     segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
@@ -417,6 +447,11 @@
         if (activePosition) {
             activePosition.endCandleIndex =
                 findNextMacdNegativeIndex(candles, activePosition.candleIndex);
+            ensureTakeProfitLevels(
+                activePosition,
+                currentMax,
+                activePosition.segmentEnd ?? activePosition.candleIndex,
+            );
             if (Number.isFinite(latestValue) && latestValue < 0) {
                 activePosition.waiting = true;
                 if (!activePosition.negativeStarted) {
@@ -429,13 +464,11 @@
                     activePosition.waiting = false;
                     activePosition.segmentStart = positiveSegment.start;
                     activePosition.segmentEnd = positiveSegment.end;
-                    if (positiveSegment.maxPrice > activePosition.tp1) {
-                        activePosition.tp2 = positiveSegment.maxPrice;
-                    } else {
-                        activePosition.tp2 = Number.isFinite(activePosition.tp2)
-                            ? activePosition.tp2
-                            : null;
-                    }
+                    ensureTakeProfitLevels(
+                        activePosition,
+                        positiveSegment.maxPrice,
+                        positiveSegment.end,
+                    );
                 }
             }
             const recordIndex = positionRecords.findIndex((position) =>
@@ -455,6 +488,9 @@
                 stopLoss: position.stopLoss,
                 tp1: position.tp1,
                 tp2: position.tp2,
+                tp3: position.tp3 ?? null,
+                tp4: position.tp4 ?? null,
+                tpLevels: position.tpLevels ?? [],
                 closed: position.closed === true,
                 closedCandleIndex: position.closedCandleIndex ?? null,
                 closedAtPrice: position.closedAtPrice ?? null,
@@ -533,16 +569,18 @@
             } else if (Number.isFinite(closedMacd) && closedMacd > 0) {
                 if (position.waiting && negativeSeen) {
                     position.waiting = false;
-                    if (currentMax > position.tp1) {
-                        position.tp2 = position.tp2
-                            ? Math.max(position.tp2, currentMax)
-                            : currentMax;
-                    }
                 }
                 position.tp1 = Math.max(
                     position.tp1,
                     Number(candle[1]),
                     Number.isFinite(currentMax) ? currentMax : 0,
+                );
+                ensureTakeProfitLevels(
+                    position,
+                    currentMax,
+                    candleByTimestamp.get(timestamp)
+                        ? candles.findIndex((item) => Number(item[0]) === timestamp)
+                        : position.candleIndex,
                 );
             }
         }
@@ -598,6 +636,18 @@
                     previousPeak = completedPeak;
                     completedPeak = activePeak;
                     if (completedPeak.segmentMaxPrice > (previousPeak?.segmentMaxPrice ?? -Infinity)) {
+                        for (const openPosition of records) {
+                            if (openPosition.closed) continue;
+                            const openEntryIndex = openPosition.entryCandleIndex
+                                ?? openPosition.candleIndex;
+                            if (openEntryIndex <= klineIndex) {
+                                ensureTakeProfitLevels(
+                                    openPosition,
+                                    completedPeak.segmentMaxPrice,
+                                    klineIndex,
+                                );
+                            }
+                        }
                         const isDuplicate = records.some((position) =>
                             position.candleIndex === completedPeak.klineIndex ||
                             Number(position.entry).toFixed(6) ===
@@ -617,6 +667,9 @@
                                 : null,
                             tp1: completedPeak.segmentMaxPrice,
                             tp2: null,
+                            tpLevels: [completedPeak.segmentMaxPrice].filter(
+                                (value) => Number.isFinite(value) && value > 0,
+                            ),
                             endCandleIndex: completedPeak.klineIndex,
                             waiting: false,
                             negativeStarted: false,
@@ -791,27 +844,39 @@
             positionContext.textAlign = "left";
             positionContext.fillText("ENTRY", markerX + 7, entryY - 7);
 
-            const targetPrice = Number.isFinite(position.tp2)
-                ? position.tp2
-                : position.tp1;
-            if (Number.isFinite(targetPrice)) {
+            const tpLevels = Array.isArray(position.tpLevels) && position.tpLevels.length
+                ? position.tpLevels
+                : [position.tp1, position.tp2, position.tp3, position.tp4]
+                    .filter((value) => Number.isFinite(value));
+            const uniqueTpLevels = [...new Set(tpLevels.map(Number))]
+                .filter((value) => value > 0)
+                .sort((left, right) => left - right);
+
+            if (uniqueTpLevels.length) {
+                const targetPrice = uniqueTpLevels.at(-1);
                 const targetY = priceToY(targetPrice);
                 const topY = Math.min(entryY, targetY);
                 positionContext.fillStyle = "rgba(56, 217, 150, 0.12)";
                 positionContext.fillRect(markerX, topY, endX - markerX, Math.abs(entryY - targetY));
-                positionContext.strokeStyle = "rgba(56, 217, 150, 0.90)";
-                positionContext.lineWidth = 1.1;
-                positionContext.beginPath();
-                positionContext.moveTo(markerX, targetY);
-                positionContext.lineTo(endX, targetY);
-                positionContext.stroke();
-                positionContext.fillStyle = "#38d996";
-                positionContext.textAlign = "right";
-                positionContext.fillText(
-                    `${Number.isFinite(position.tp2) ? "TP2" : "TP"} ${targetPrice.toFixed(2)}`,
-                    endX - 3,
-                    targetY - 4,
-                );
+
+                uniqueTpLevels.forEach((levelPrice, levelIndex) => {
+                    const levelY = priceToY(levelPrice);
+                    positionContext.strokeStyle = levelIndex === uniqueTpLevels.length - 1
+                        ? "rgba(56, 217, 150, 0.95)"
+                        : "rgba(56, 217, 150, 0.58)";
+                    positionContext.lineWidth = levelIndex === uniqueTpLevels.length - 1 ? 1.3 : 1;
+                    positionContext.beginPath();
+                    positionContext.moveTo(markerX, levelY);
+                    positionContext.lineTo(endX, levelY);
+                    positionContext.stroke();
+                    positionContext.fillStyle = "#38d996";
+                    positionContext.textAlign = "right";
+                    positionContext.fillText(
+                        `TP${levelIndex + 1} ${levelPrice.toFixed(2)}`,
+                        endX - 3,
+                        levelY - 4,
+                    );
+                });
 
                 if (position.closed) {
                     const boxLeft = markerX;
