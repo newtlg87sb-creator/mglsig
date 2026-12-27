@@ -124,6 +124,7 @@
     let positionCandles = [];
     let positionRecords = [];
     let chartLayout = null;
+    let localPositionSignature = "";
 
     function setStatus(message, stateName) {
         statusElement.textContent = message;
@@ -454,6 +455,126 @@
         drawActivePosition();
     }
 
+    function rebuildLocalPositions(candles) {
+        if (!Array.isArray(candles) || candles.length < 35) return;
+        positionCandles = candles;
+
+        const [macdLine] = calculateMacdSeries(candles, 12, 26, 9);
+        const offset = candles.length - macdLine.length;
+        let completedPeak = null;
+        let previousPeak = null;
+        let completedTrough = null;
+        let previousTrough = null;
+        let activePeak = null;
+        let activeTrough = null;
+        const records = [];
+
+        for (let index = 0; index < macdLine.length - 1; index += 1) {
+            const value = macdLine[index];
+            const previous = index ? macdLine[index - 1] : 0;
+            const klineIndex = index + offset;
+            if (klineIndex < 0 || klineIndex >= candles.length) continue;
+            const openPrice = Number(candles[klineIndex][1]);
+
+            if (previous >= 0 && value < 0) {
+                if (activePeak) {
+                    previousPeak = completedPeak;
+                    completedPeak = activePeak;
+                    if (completedPeak.segmentMaxPrice > (previousPeak?.segmentMaxPrice ?? -Infinity)) {
+                        records.push({
+                            timestamp: completedPeak.timestamp,
+                            candleIndex: completedPeak.klineIndex,
+                            entry: completedPeak.segmentMaxPrice,
+                            stopLoss: Number.isFinite(completedTrough?.segmentMinPrice)
+                                && completedTrough.segmentMinPrice > 0
+                                ? completedTrough.segmentMinPrice
+                                : null,
+                            tp1: completedPeak.segmentMaxPrice,
+                            tp2: null,
+                            waiting: false,
+                            signature: `local-${completedPeak.timestamp}-${completedPeak.segmentMaxPrice}`,
+                        });
+                    }
+                }
+                activePeak = null;
+                activeTrough = {
+                    macdValue: value,
+                    klineIndex,
+                    timestamp: Number(candles[klineIndex][0]),
+                    segmentMinPrice: openPrice,
+                };
+            } else if (previous <= 0 && value > 0) {
+                if (activeTrough) {
+                    previousTrough = completedTrough;
+                    completedTrough = activeTrough;
+                }
+                activeTrough = null;
+                activePeak = {
+                    macdValue: value,
+                    klineIndex,
+                    timestamp: Number(candles[klineIndex][0]),
+                    segmentMaxPrice: openPrice,
+                };
+            } else if (value > 0) {
+                if (!activePeak) {
+                    activePeak = {
+                        macdValue: value,
+                        klineIndex,
+                        timestamp: Number(candles[klineIndex][0]),
+                        segmentMaxPrice: openPrice,
+                    };
+                } else {
+                    activePeak.segmentMaxPrice = Math.max(activePeak.segmentMaxPrice, openPrice);
+                    if (value > activePeak.macdValue) {
+                        activePeak = {
+                            macdValue: value,
+                            klineIndex,
+                            timestamp: Number(candles[klineIndex][0]),
+                            segmentMaxPrice: activePeak.segmentMaxPrice,
+                        };
+                    }
+                }
+            } else if (value < 0) {
+                if (!activeTrough) {
+                    activeTrough = {
+                        macdValue: value,
+                        klineIndex,
+                        timestamp: Number(candles[klineIndex][0]),
+                        segmentMinPrice: openPrice,
+                    };
+                } else {
+                    activeTrough.segmentMinPrice = Math.min(activeTrough.segmentMinPrice, openPrice);
+                    if (value < activeTrough.macdValue) {
+                        activeTrough = {
+                            macdValue: value,
+                            klineIndex,
+                            timestamp: Number(candles[klineIndex][0]),
+                            segmentMinPrice: activeTrough.segmentMinPrice,
+                        };
+                    }
+                }
+            }
+        }
+
+        positionRecords = records;
+        activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
+        window.__paidSignalDebug = {
+            source: "local-chart",
+            candleCount: candles.length,
+            signalCount: positionRecords.length,
+            records: positionRecords.map((position) => ({
+                timestamp: position.timestamp,
+                candleIndex: position.candleIndex,
+                entry: position.entry,
+                stopLoss: position.stopLoss,
+                tp1: position.tp1,
+                tp2: position.tp2,
+            })),
+        };
+        if (positionRecords.length) setStatus(`LIVE · ${positionRecords.length} SIGNAL`, "live");
+        drawActivePosition();
+    }
+
     function resizePositionCanvas() {
         if (!positionContext) return;
         const rect = positionCanvas.getBoundingClientRect();
@@ -735,6 +856,15 @@
     window.addEventListener("paidSignalLayout", (event) => {
         chartLayout = event.detail;
         resizePositionCanvas();
+        const allCandles = event.detail.allCandles;
+        if (Array.isArray(allCandles) && allCandles.length) {
+            const last = allCandles.at(-1);
+            const signature = `${allCandles.length}-${last?.[0]}-${last?.[4]}`;
+            if (signature !== localPositionSignature) {
+                localPositionSignature = signature;
+                rebuildLocalPositions(allCandles);
+            }
+        }
     });
 
     let lastSelection = "";

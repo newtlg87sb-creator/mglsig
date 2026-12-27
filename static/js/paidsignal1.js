@@ -859,7 +859,11 @@
             minPrice, maxPrice, baseMidpoint, baseRange
         };
         window.dispatchEvent(new CustomEvent("paidSignalLayout", {
-            detail: { ...state.layout, visibleCandles: candles }
+            detail: {
+                ...state.layout,
+                visibleCandles: candles,
+                allCandles: state.candles.slice()
+            }
         }));
 
         ctx.font = "10px Inter, Arial, sans-serif";
