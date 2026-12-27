@@ -311,6 +311,8 @@
                 const tp1 = positiveSegment ? positiveSegment.maxPrice : currentMax;
                 activePosition = {
                     signature,
+                    timestamp: Number(candles.at(-1)?.[0]),
+                    candleIndex: candles.length - 1,
                     entry: currentMax,
                     stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
                     tp1,
@@ -319,6 +321,14 @@
                     segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
                     waiting: false,
                 };
+                const existingIndex = positionRecords.findIndex((position) =>
+                    position.signature === activePosition.signature
+                );
+                if (existingIndex >= 0) {
+                    positionRecords[existingIndex] = activePosition;
+                } else {
+                    positionRecords.push(activePosition);
+                }
             }
         }
 
@@ -341,8 +351,24 @@
                     }
                 }
             }
+            const recordIndex = positionRecords.findIndex((position) =>
+                position.signature === activePosition.signature
+            );
+            if (recordIndex >= 0) positionRecords[recordIndex] = activePosition;
         }
 
+        window.__paidSignalDebug = {
+            historyCount: 0,
+            signalCount: positionRecords.length,
+            records: positionRecords.map((position) => ({
+                timestamp: position.timestamp,
+                candleIndex: position.candleIndex,
+                entry: position.entry,
+                stopLoss: position.stopLoss,
+                tp1: position.tp1,
+                tp2: position.tp2,
+            })),
+        };
         drawActivePosition();
     }
 
@@ -384,6 +410,7 @@
                     tp1: currentMax,
                     tp2: null,
                     waiting: false,
+                    signature: `${timestamp}-${currentMax}-${previousMax}-${stopLoss}`,
                 });
                 negativeSeen = false;
             }
@@ -411,6 +438,19 @@
         }
 
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
+        window.__paidSignalDebug = {
+            historyCount: indicatorHistory.length,
+            signalCount: positionRecords.length,
+            records: positionRecords.map((position) => ({
+                timestamp: position.timestamp,
+                candleIndex: position.candleIndex,
+                entry: position.entry,
+                stopLoss: position.stopLoss,
+                tp1: position.tp1,
+                tp2: position.tp2,
+            })),
+        };
+        setStatus(`LIVE · ${positionRecords.length} SIGNAL`, "live");
         drawActivePosition();
     }
 
