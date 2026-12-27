@@ -884,70 +884,44 @@
             }
 
             if (position.closed) {
-                const boxTop = entryY;
-                const boxBottom = Number.isFinite(position.stopLoss)
-                    ? priceToY(position.stopLoss)
-                    : entryY;
-                const boxHeight = Math.max(1, Math.abs(boxBottom - boxTop));
                 const boxLeft = markerX;
                 const boxRight = endX;
                 const boxWidth = Math.max(0, boxRight - boxLeft);
+                const reachedLevels = Array.isArray(position.tpLevels)
+                    ? position.tpLevels
+                    : [position.tp1, position.tp2, position.tp3, position.tp4]
+                        .filter((value) => Number.isFinite(value));
+                const reachedTp = [...new Set(reachedLevels.map(Number))]
+                    .filter((value) => value > 0)
+                    .sort((left, right) => left - right)
+                    .at(-1);
+                const maxReachedTp = Number.isFinite(reachedTp)
+                    ? reachedTp
+                    : Number.isFinite(position.maxReachedTp)
+                        ? position.maxReachedTp
+                        : null;
+                let closedLabelY = entryY + 10;
 
-                positionContext.save();
-                positionContext.beginPath();
-                positionContext.rect(
-                    boxLeft,
-                    Math.min(boxTop, boxBottom),
-                    boxWidth,
-                    boxHeight,
-                );
-                positionContext.clip();
-                positionContext.fillStyle = "rgba(255, 104, 116, 0.14)";
-                positionContext.fillRect(
-                    boxLeft,
-                    Math.min(boxTop, boxBottom),
-                    boxWidth,
-                    boxHeight,
-                );
-                positionContext.strokeStyle = "rgba(255, 104, 116, 0.72)";
-                positionContext.lineWidth = 1;
-                for (let offset = -boxHeight; offset < boxWidth + boxHeight; offset += 9) {
-                    positionContext.beginPath();
-                    positionContext.moveTo(boxLeft + offset, Math.max(boxTop, boxBottom));
-                    positionContext.lineTo(
-                        boxLeft + offset + boxHeight,
-                        Math.min(boxTop, boxBottom),
-                    );
-                    positionContext.stroke();
+                if (Number.isFinite(maxReachedTp)) {
+                    const maxReachedY = priceToY(maxReachedTp);
+                    const greenTop = Math.min(entryY, maxReachedY);
+                    const greenHeight = Math.max(1, Math.abs(entryY - maxReachedY));
+                    positionContext.fillStyle = "rgba(56, 217, 150, 0.12)";
+                    positionContext.fillRect(boxLeft, greenTop, boxWidth, greenHeight);
+                    positionContext.strokeStyle = "rgba(56, 217, 150, 0.90)";
+                    positionContext.lineWidth = 1.1;
+                    positionContext.strokeRect(boxLeft, greenTop, boxWidth, greenHeight);
+                    closedLabelY = greenTop + 10;
                 }
-                positionContext.restore();
 
-                positionContext.strokeStyle = "rgba(255, 104, 116, 0.95)";
-                positionContext.lineWidth = 1.3;
-                positionContext.strokeRect(
-                    boxLeft,
-                    Math.min(boxTop, boxBottom),
-                    boxWidth,
-                    boxHeight,
-                );
                 positionContext.fillStyle = "#ff6874";
                 positionContext.textAlign = "center";
                 positionContext.font = "800 10px ui-monospace, Consolas, monospace";
                 positionContext.fillText(
                     "CLOSED",
                     boxLeft + boxWidth / 2,
-                    Math.min(boxTop, boxBottom) + 10,
+                    closedLabelY,
                 );
-                if (Number.isFinite(position.maxReachedTp)) {
-                    positionContext.fillStyle = "#38d996";
-                    positionContext.textAlign = "center";
-                    positionContext.font = "800 9px ui-monospace, Consolas, monospace";
-                    positionContext.fillText(
-                        `MAX TP${position.maxReachedTpLevel ?? ""} ${position.maxReachedTp.toFixed(2)}`,
-                        boxLeft + boxWidth / 2,
-                        Math.min(boxTop, boxBottom) + 22,
-                    );
-                }
                 positionContext.font = "9px ui-monospace, Consolas, monospace";
             }
 
