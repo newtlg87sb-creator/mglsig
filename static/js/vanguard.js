@@ -1,125 +1,97 @@
 (() => {
   "use strict";
 
-  const canvas = document.getElementById("chart");
+  const chartFrame = document.querySelector(".chart-frame");
+  if (!chartFrame) return;
+
   const marketInput = document.getElementById("market");
   const symbolInput = document.getElementById("symbol");
   const intervalInput = document.getElementById("interval");
-  const reloadButton = document.getElementById("reload");
-  const statusElement = document.getElementById("status");
-  if (!canvas || !marketInput || !symbolInput || !intervalInput) return;
+  if (!marketInput || !symbolInput || !intervalInput) return;
 
-  const context = canvas.getContext("2d");
+  const overlay = document.createElement("canvas");
+  overlay.className = "vanguard-position-canvas";
+  overlay.setAttribute("aria-hidden", "true");
+  chartFrame.appendChild(overlay);
+
+  const context = overlay.getContext("2d");
   if (!context) return;
 
-  let candles = [];
+  let chartLayout = null;
   let positions = [];
-  let visibleCount = 100;
-  let offset = 0;
-  let timer = null;
   let requestId = 0;
+  let timer = null;
+  let lastRequestKey = "";
 
-  function setStatus(message) {
-    if (statusElement) statusElement.textContent = message;
-  }
+  const style = document.createElement("style");
+  style.textContent = `
+    .vanguard-position-canvas {
+      position:absolute;
+      z-index:3;
+      inset:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+    }
+  `;
+  document.head.appendChild(style);
 
-  function calculateLayout() {
-    const rect = canvas.getBoundingClientRect();
+  function resize() {
+    const rect = overlay.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.max(1, Math.round(rect.width * ratio));
-    canvas.height = Math.max(1, Math.round(rect.height * ratio));
+    overlay.width = Math.max(1, Math.round(rect.width * ratio));
+    overlay.height = Math.max(1, Math.round(rect.height * ratio));
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-    const left = 12;
-    const right = 64;
-    const top = 24;
-    const bottom = 28;
-    const start = Math.max(0, candles.length - visibleCount - offset);
-    const end = Math.min(candles.length, start + visibleCount);
-    const visible = candles.slice(start, end);
-    if (!visible.length) return null;
-
-    const width = rect.width - left - right;
-    const height = rect.height - top - bottom;
-    const maxPrice = Math.max(...visible.map(candle => Number(candle[2])));
-    const minPrice = Math.min(...visible.map(candle => Number(candle[3])));
-    const range = maxPrice - minPrice || 1;
-    return { rect, left, right, top, bottom, width, height, start, end, visible, maxPrice, minPrice, range };
+    draw();
   }
 
-  function priceToY(price, layout) {
-    return layout.top + ((layout.maxPrice - price) / layout.range) * layout.height;
+  function indexToX(layout, globalIndex) {
+    return layout.plotLeft +
+      (globalIndex - layout.start + 0.5) * layout.barWidth;
+  }
+
+  function priceToY(layout, price) {
+    return layout.plotTop +
+      ((layout.maxPrice - price) / (layout.maxPrice - layout.minPrice)) *
+      layout.mainHeight;
   }
 
   function draw() {
-    const rect = canvas.getBoundingClientRect();
+    const rect = overlay.getBoundingClientRect();
     context.clearRect(0, 0, rect.width, rect.height);
-    const layout = calculateLayout();
-    if (!layout) return;
+    if (!chartLayout || !positions.length) return;
 
+    const layout = chartLayout;
     context.save();
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
-    const barWidth = layout.width / Math.max(1, layout.visible.length);
-    layout.visible.forEach((candle, visibleIndex) => {
-      const open = Number(candle[1]);
-      const high = Number(candle[2]);
-      const low = Number(candle[3]);
-      const close = Number(candle[4]);
-      const rising = close >= open;
-      const x = layout.left + (visibleIndex + 0.5) * barWidth;
-      const openY = priceToY(open, layout);
-      const closeY = priceToY(close, layout);
-      const highY = priceToY(high, layout);
-      const lowY = priceToY(low, layout);
-
-      context.strokeStyle = rising ? "#38d996" : "#ff6874";
-      context.fillStyle = rising ? "#38d996" : "#ff6874";
-      context.lineWidth = 1;
-      context.beginPath();
-      context.moveTo(x, highY);
-      context.lineTo(x, lowY);
-      context.stroke();
-      const bodyWidth = Math.max(2, barWidth * 0.58);
-      context.fillRect(
-        x - bodyWidth / 2,
-        Math.min(openY, closeY),
-        bodyWidth,
-        Math.max(1, Math.abs(closeY - openY))
-      );
-    });
-
-    const indexToX = globalIndex => {
-      const visibleIndex = globalIndex - layout.start;
-      return layout.left + (visibleIndex + 0.5) * barWidth;
-    };
-    const endX = (position) => {
-      const endIndex = Number.isFinite(position.endIndex)
-        ? position.endIndex
-        : layout.end - 1;
-      if (endIndex < layout.start) return layout.left;
-      if (endIndex >= layout.end) return layout.left + layout.width;
-      return indexToX(endIndex);
-    };
-
     for (const position of positions) {
       const entryIndex = Number(position.entryIndex);
-      if (entryIndex < layout.start || entryIndex >= layout.end) continue;
-      const markerX = indexToX(entryIndex);
-      const entryY = priceToY(position.entry, layout);
-      const rightX = endX(position);
+      if (!Number.isFinite(entryIndex)) continue;
+      if (entryIndex < layout.start || entryIndex >= layout.start + layout.candles.length) continue;
+
+      const markerX = indexToX(layout, entryIndex);
+      const entryY = priceToY(layout, Number(position.entry));
+      const endIndex = Number.isFinite(position.endIndex)
+        ? position.endIndex
+        : layout.start + layout.candles.length - 1;
+      const endX = endIndex >= layout.start && endIndex < layout.start + layout.candles.length
+        ? indexToX(layout, endIndex)
+        : layout.plotLeft + layout.plotWidth;
 
       context.fillStyle = "#38d996";
       context.beginPath();
       context.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
       context.fill();
+
       context.strokeStyle = "rgba(56, 217, 150, 0.72)";
       context.lineWidth = 0.8;
       context.beginPath();
       context.moveTo(markerX, entryY);
-      context.lineTo(rightX, entryY);
+      context.lineTo(endX, entryY);
       context.stroke();
+
       context.fillStyle = "#38d996";
       context.textAlign = "left";
       context.font = "8px ui-monospace, Consolas, monospace";
@@ -127,18 +99,23 @@
 
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
-          const levelY = priceToY(Number(levelPrice), layout);
+          const levelY = priceToY(layout, Number(levelPrice));
           context.strokeStyle = levelIndex === position.tpLevels.length - 1
             ? "rgba(56, 217, 150, 0.95)"
             : "rgba(56, 217, 150, 0.58)";
           context.lineWidth = levelIndex === position.tpLevels.length - 1 ? 0.9 : 0.7;
           context.beginPath();
           context.moveTo(markerX, levelY);
-          context.lineTo(rightX, levelY);
+          context.lineTo(endX, levelY);
           context.stroke();
           context.fillStyle = "#38d996";
           context.textAlign = "right";
-          context.fillText(`TP${levelIndex + 1} ${Number(levelPrice).toFixed(2)}`, rightX - 3, levelY - 4);
+          context.font = "9px ui-monospace, Consolas, monospace";
+          context.fillText(
+            `TP${levelIndex + 1} ${Number(levelPrice).toFixed(2)}`,
+            endX - 3,
+            levelY - 4,
+          );
         });
       }
 
@@ -146,81 +123,94 @@
         const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
         const maxReached = tpLevels.length ? Math.max(...tpLevels.map(Number)) : null;
         if (Number.isFinite(maxReached)) {
-          const maxY = priceToY(maxReached, layout);
+          const maxY = priceToY(layout, maxReached);
           const greenTop = Math.min(entryY, maxY);
           context.fillStyle = "rgba(56, 217, 150, 0.035)";
-          context.fillRect(markerX, greenTop, rightX - markerX, Math.max(1, Math.abs(entryY - maxY)));
+          context.fillRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - maxY)));
+          context.strokeStyle = "rgba(56, 217, 150, 0.72)";
+          context.lineWidth = 0.8;
+          context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - maxY)));
         }
         context.fillStyle = "#ff6874";
         context.textAlign = "center";
         context.font = "800 8px ui-monospace, Consolas, monospace";
-        context.fillText("CLOSED", markerX + (rightX - markerX) / 2, entryY + 10);
+        context.fillText("CLOSED", markerX + (endX - markerX) / 2, entryY + 10);
       }
 
       if (Number.isFinite(position.stopLoss)) {
-        const stopY = priceToY(position.stopLoss, layout);
+        const stopY = priceToY(layout, Number(position.stopLoss));
         const topY = Math.min(entryY, stopY);
         context.fillStyle = "rgba(255, 104, 116, 0.12)";
-        context.fillRect(markerX, topY, rightX - markerX, Math.max(1, Math.abs(entryY - stopY)));
+        context.fillRect(markerX, topY, endX - markerX, Math.max(1, Math.abs(entryY - stopY)));
         context.strokeStyle = "rgba(255, 104, 116, 0.90)";
         context.lineWidth = 1;
         context.beginPath();
         context.moveTo(markerX, stopY);
-        context.lineTo(rightX, stopY);
+        context.lineTo(endX, stopY);
         context.stroke();
         context.fillStyle = "#ff6874";
         context.textAlign = "right";
         context.font = "9px ui-monospace, Consolas, monospace";
-        context.fillText(`SL ${position.stopLoss.toFixed(2)}`, rightX - 3, stopY + 12);
+        context.fillText(
+          `SL ${Number(position.stopLoss).toFixed(2)}`,
+          endX - 3,
+          stopY + 12,
+        );
       }
     }
 
     context.restore();
   }
 
-  async function loadSignal() {
+  async function loadPositions() {
+    const key = `${marketInput.value}|${symbolInput.value.trim().toUpperCase()}|${intervalInput.value}`;
+    if (key === lastRequestKey) return;
+    lastRequestKey = key;
     const id = ++requestId;
     const accessToken = await window.getClerkSessionToken();
-    if (!accessToken) {
-      setStatus("Нэвтрэх шаардлагатай");
-      return;
-    }
+    if (!accessToken) return;
+
     const selectedMarket = marketInput.value === "gold" ? "futures" : marketInput.value;
     const params = new URLSearchParams({
       market: selectedMarket,
       symbol: symbolInput.value.trim().toUpperCase(),
-      interval: intervalInput.value
+      interval: intervalInput.value,
     });
+
     try {
-      setStatus("Vanguard signal ачаалж байна...");
       const response = await fetch(`/api/vanguard-signal?${params}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store"
+        cache: "no-store",
       });
-      if (id !== requestId) return;
       const payload = await response.json();
+      if (id !== requestId) return;
       if (!response.ok) throw new Error(payload.error || "Vanguard signal unavailable");
-      candles = Array.isArray(payload.candles) ? payload.candles : [];
       positions = Array.isArray(payload.positions) ? payload.positions : [];
-      setStatus(`${payload.symbol} · ${payload.market} · ${payload.interval} · Vanguard LIVE`);
       draw();
     } catch (error) {
-      setStatus(error.message);
+      console.error("[VANGUARD SIGNAL]", error.message);
     }
   }
 
-  marketInput.addEventListener("change", loadSignal);
-  symbolInput.addEventListener("change", loadSignal);
-  intervalInput.addEventListener("change", loadSignal);
-  reloadButton?.addEventListener("click", loadSignal);
-  window.addEventListener("resize", draw);
-  canvas.addEventListener("wheel", event => {
-    event.preventDefault();
-    visibleCount = Math.max(20, Math.min(300, visibleCount + (event.deltaY > 0 ? 10 : -10)));
-    draw();
-  }, { passive: false });
+  window.addEventListener("paidSignalLayout", event => {
+    chartLayout = event.detail;
+    resize();
+  });
+  marketInput.addEventListener("change", () => {
+    lastRequestKey = "";
+    loadPositions();
+  });
+  symbolInput.addEventListener("change", () => {
+    lastRequestKey = "";
+    loadPositions();
+  });
+  intervalInput.addEventListener("change", () => {
+    lastRequestKey = "";
+    loadPositions();
+  });
+  window.addEventListener("resize", resize);
 
-  timer = window.setInterval(loadSignal, 10000);
+  timer = window.setInterval(loadPositions, 10000);
   window.addEventListener("beforeunload", () => window.clearInterval(timer));
-  loadSignal();
+  loadPositions();
 })();
