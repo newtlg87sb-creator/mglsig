@@ -358,6 +358,17 @@
                     position.closedCandleIndex = index;
                     position.closedAtPrice = openPrice;
                     position.endCandleIndex = index;
+                    const tpLevels = Array.isArray(position.tpLevels)
+                        ? [...position.tpLevels].sort((left, right) => left - right)
+                        : [position.tp1, position.tp2, position.tp3, position.tp4]
+                            .filter((value) => Number.isFinite(value))
+                            .sort((left, right) => left - right);
+                    position.closedMaxProfit = tpLevels.length
+                        ? tpLevels.at(-1)
+                        : null;
+                    position.closedMaxProfitLevel = tpLevels.length
+                        ? tpLevels.length
+                        : null;
                     break;
                 }
             }
@@ -494,6 +505,8 @@
                 closed: position.closed === true,
                 closedCandleIndex: position.closedCandleIndex ?? null,
                 closedAtPrice: position.closedAtPrice ?? null,
+                closedMaxProfit: position.closedMaxProfit ?? null,
+                closedMaxProfitLevel: position.closedMaxProfitLevel ?? null,
             })),
         };
         drawActivePosition();
@@ -913,6 +926,17 @@
                         boxLeft + boxWidth / 2,
                         boxTop + 10,
                     );
+                    if (Number.isFinite(position.closedMaxProfit)) {
+                        positionContext.fillStyle = "#ff6874";
+                        positionContext.textAlign = "center";
+                        positionContext.font = "800 9px ui-monospace, Consolas, monospace";
+                        positionContext.fillText(
+                            `MAX PROFIT TP${position.closedMaxProfitLevel ?? ""} ${position.closedMaxProfit.toFixed(2)}`,
+                            boxLeft + boxWidth / 2,
+                            boxTop + 22,
+                        );
+                        positionContext.font = "9px ui-monospace, Consolas, monospace";
+                    }
                     positionContext.font = "9px ui-monospace, Consolas, monospace";
                 }
             }
@@ -1090,6 +1114,9 @@
                                     activePosition.tp1,
                                 ),
                                 tp2: activePosition.tp2,
+                                tp3: activePosition.tp3 ?? null,
+                                tp4: activePosition.tp4 ?? null,
+                                tpLevels: activePosition.tpLevels ?? [],
                                 waiting: activePosition.waiting,
                             };
                             drawActivePosition();
