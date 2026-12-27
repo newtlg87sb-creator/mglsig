@@ -322,6 +322,7 @@
                     segmentStart: positiveSegment?.start ?? Math.max(0, candles.length - 1),
                     segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
                     waiting: false,
+                    negativeStarted: false,
                 };
                 const existingIndex = positionRecords.findIndex((position) =>
                     position.signature === activePosition.signature
@@ -337,7 +338,10 @@
         if (activePosition) {
             if (Number.isFinite(latestValue) && latestValue < 0) {
                 activePosition.waiting = true;
-                activePosition.endCandleIndex = candles.length - 1;
+                if (!activePosition.negativeStarted) {
+                    activePosition.negativeStarted = true;
+                    activePosition.endCandleIndex = candles.length - 1;
+                }
             } else {
                 const positiveSegment = segments.filter((segment) => segment.active).at(-1)
                     || segments.at(-1);
@@ -420,6 +424,7 @@
                     waiting: false,
                     endCandleIndex: candleIndex,
                     signature: `${timestamp}-${currentMax}-${previousMax}-${stopLoss}`,
+                    negativeStarted: false,
                 });
                 negativeSeen = false;
             }
@@ -435,6 +440,7 @@
                 if (position.endCandleIndex === position.candleIndex &&
                     negativeCandleIndex >= position.candleIndex) {
                     position.endCandleIndex = negativeCandleIndex;
+                    position.negativeStarted = true;
                 }
             } else if (Number.isFinite(closedMacd) && closedMacd > 0) {
                 if (position.waiting && negativeSeen) {
@@ -513,8 +519,13 @@
                             tp2: null,
                             endCandleIndex: completedPeak.klineIndex,
                             waiting: false,
+                            negativeStarted: false,
                             signature: `local-${completedPeak.timestamp}-${completedPeak.segmentMaxPrice}`,
                         });
+                        if (records.length) {
+                            records[records.length - 1].endCandleIndex = klineIndex;
+                            records[records.length - 1].negativeStarted = true;
+                        }
                     }
                 }
                 activePeak = null;
@@ -576,9 +587,6 @@
                 }
             }
 
-            if (value < 0 && records.length) {
-                records[records.length - 1].endCandleIndex = klineIndex;
-            }
         }
 
         positionRecords = records;
@@ -639,9 +647,14 @@
             const endIndex = Number.isFinite(position.endCandleIndex)
                 ? position.endCandleIndex
                 : start + candles.length - 1;
-            const endX = endIndex >= start && endIndex < start + candles.length
+            let endX = endIndex >= start && endIndex < start + candles.length
                 ? indexToX(endIndex)
                 : plotLeft + plotWidth;
+            const minimumLabelWidth = 120;
+            endX = Math.min(
+                plotLeft + plotWidth,
+                Math.max(endX, markerX + minimumLabelWidth),
+            );
 
             positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
