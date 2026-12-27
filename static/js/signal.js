@@ -13,18 +13,7 @@
     const style = document.createElement("style");
     style.textContent = `
         .paid-live-signal {
-            position: absolute;
-            z-index: 4;
-            right: 12px;
-            bottom: 12px;
-            width: min(280px, calc(100% - 24px));
-            border: 1px solid #293443;
-            border-radius: 8px;
-            background: rgba(8, 11, 16, .94);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, .28);
-            color: #dce5ef;
-            font: 10px/1.45 ui-monospace, Consolas, monospace;
-            backdrop-filter: blur(8px);
+            display: none !important;
         }
         .paid-live-signal header {
             display: flex;
@@ -97,6 +86,7 @@
         </div>
     `;
     chartFrame.appendChild(panel);
+    panel.hidden = true;
 
     const positionCanvas = document.createElement("canvas");
     positionCanvas.className = "paid-position-canvas";
@@ -858,16 +848,18 @@
 
             positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
-            positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
+            positionContext.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
             positionContext.fill();
-            positionContext.strokeStyle = "rgba(56, 217, 150, 0.85)";
-            positionContext.lineWidth = 1.2;
+            positionContext.strokeStyle = "rgba(56, 217, 150, 0.72)";
+            positionContext.lineWidth = 0.8;
             positionContext.beginPath();
             positionContext.moveTo(markerX, entryY);
             positionContext.lineTo(endX, entryY);
             positionContext.stroke();
             positionContext.textAlign = "left";
-            positionContext.fillText("ENTRY", markerX + 7, entryY - 7);
+            positionContext.font = "8px ui-monospace, Consolas, monospace";
+            positionContext.fillText("ENTRY", markerX + 5, entryY - 6);
+            positionContext.font = "9px ui-monospace, Consolas, monospace";
 
             const tpLevels = Array.isArray(position.tpLevels) && position.tpLevels.length
                 ? position.tpLevels
@@ -881,7 +873,7 @@
                 const targetPrice = uniqueTpLevels.at(-1);
                 const targetY = priceToY(targetPrice);
                 const topY = Math.min(entryY, targetY);
-                positionContext.fillStyle = "rgba(56, 217, 150, 0.12)";
+                positionContext.fillStyle = "rgba(56, 217, 150, 0.035)";
                 positionContext.fillRect(markerX, topY, endX - markerX, Math.abs(entryY - targetY));
 
                 uniqueTpLevels.forEach((levelPrice, levelIndex) => {
@@ -889,7 +881,7 @@
                     positionContext.strokeStyle = levelIndex === uniqueTpLevels.length - 1
                         ? "rgba(56, 217, 150, 0.95)"
                         : "rgba(56, 217, 150, 0.58)";
-                    positionContext.lineWidth = levelIndex === uniqueTpLevels.length - 1 ? 1.3 : 1;
+                    positionContext.lineWidth = levelIndex === uniqueTpLevels.length - 1 ? 0.9 : 0.7;
                     positionContext.beginPath();
                     positionContext.moveTo(markerX, levelY);
                     positionContext.lineTo(endX, levelY);
@@ -927,17 +919,17 @@
                     const maxReachedY = priceToY(maxReachedTp);
                     const greenTop = Math.min(entryY, maxReachedY);
                     const greenHeight = Math.max(1, Math.abs(entryY - maxReachedY));
-                    positionContext.fillStyle = "rgba(56, 217, 150, 0.12)";
+                    positionContext.fillStyle = "rgba(56, 217, 150, 0.035)";
                     positionContext.fillRect(boxLeft, greenTop, boxWidth, greenHeight);
-                    positionContext.strokeStyle = "rgba(56, 217, 150, 0.90)";
-                    positionContext.lineWidth = 1.1;
+                    positionContext.strokeStyle = "rgba(56, 217, 150, 0.72)";
+                    positionContext.lineWidth = 0.8;
                     positionContext.strokeRect(boxLeft, greenTop, boxWidth, greenHeight);
                     closedLabelY = greenTop + 10;
                 }
 
                 positionContext.fillStyle = "#ff6874";
                 positionContext.textAlign = "center";
-                positionContext.font = "800 10px ui-monospace, Consolas, monospace";
+                positionContext.font = "800 8px ui-monospace, Consolas, monospace";
                 positionContext.fillText(
                     "CLOSED",
                     boxLeft + boxWidth / 2,
@@ -954,10 +946,8 @@
                     : visibleIndex;
                 const stopVisibleIndex = Math.max(start, Math.min(stopIndex, start + candles.length - 1));
                 const stopX = indexToX(stopVisibleIndex);
-                positionContext.fillStyle = "rgba(255, 104, 116, 0.12)";
-                positionContext.fillRect(stopX, topY, endX - stopX, Math.max(1, Math.abs(entryY - stopY)));
-                positionContext.strokeStyle = "rgba(255, 104, 116, 0.90)";
-                positionContext.lineWidth = 1;
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.82)";
+                positionContext.lineWidth = 0.8;
                 positionContext.beginPath();
                 positionContext.moveTo(stopX, stopY);
                 positionContext.lineTo(endX, stopY);
