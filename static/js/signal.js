@@ -306,6 +306,41 @@
         };
     }
 
+    function findMacdStopLoss(candles, entryCandleIndex) {
+        if (!Array.isArray(candles) || entryCandleIndex < 1) return null;
+        const [macdLine] = calculateMacdSeries(candles, 12, 26, 9);
+        const offset = candles.length - macdLine.length;
+
+        let stopIndex = null;
+        let stopPrice = Infinity;
+        for (let index = entryCandleIndex - 1; index >= 0; index -= 1) {
+            const macdIndex = index - offset;
+            if (macdIndex < 0) break;
+            if (macdLine[macdIndex] >= 0) break;
+            const openPrice = Number(candles[index][1]);
+            if (Number.isFinite(openPrice) && openPrice < stopPrice) {
+                stopPrice = openPrice;
+                stopIndex = index;
+            }
+        }
+        return stopIndex === null ? null : { candleIndex: stopIndex, price: stopPrice };
+    }
+
+    function findMacdPositiveCrossIndex(candles, throughCandleIndex) {
+        if (!Array.isArray(candles) || throughCandleIndex < 1) return throughCandleIndex;
+        const [macdLine] = calculateMacdSeries(candles, 12, 26, 9);
+        const offset = candles.length - macdLine.length;
+        let lastCrossIndex = throughCandleIndex;
+        for (let index = 1; index < macdLine.length; index += 1) {
+            const klineIndex = index + offset;
+            if (klineIndex > throughCandleIndex) break;
+            if (macdLine[index - 1] <= 0 && macdLine[index] > 0) {
+                lastCrossIndex = klineIndex;
+            }
+        }
+        return lastCrossIndex;
+    }
+
     function updateActivePosition(peaks, candles) {
         positionCandles = candles;
         if (!peaks) {
@@ -325,12 +360,18 @@
                 const positiveSegment = segments.filter((segment) => segment.active).at(-1)
                     || segments.at(-1);
                 const tp1 = positiveSegment ? positiveSegment.maxPrice : currentMax;
+                const entryCandleIndex = positiveSegment?.start ?? Math.max(0, candles.length - 1);
+                const entry = Number(candles[entryCandleIndex]?.[1]);
+                const stopLossPosition = findMacdStopLoss(candles, entryCandleIndex);
                 activePosition = {
                     signature,
                     timestamp: Number(candles.at(-1)?.[0]),
-                    candleIndex: candles.length - 1,
-                    entry: currentMax,
-                    stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
+                    candleIndex: entryCandleIndex,
+                    entryCandleIndex,
+                    stopLossCandleIndex: stopLossPosition?.candleIndex ?? null,
+                    entry: Number.isFinite(entry) ? entry : currentMax,
+                    stopLoss: stopLossPosition?.price
+                        ?? (Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null),
                     tp1,
                     tp2: null,
                     endCandleIndex: candles.length - 1,
@@ -430,10 +471,14 @@
                     position.candleIndex === candleIndex ||
                     (Number(position.entry).toFixed(6) === currentMax.toFixed(6))
                 );
+                const entryCandleIndex = findMacdPositiveCrossIndex(candles, candleIndex);
+                const entry = Number(candles[entryCandleIndex]?.[1]);
                 if (!isDuplicate) positionRecords.push({
                     timestamp,
-                    candleIndex,
-                    entry: currentMax,
+                    candleIndex: entryCandleIndex,
+                    entryCandleIndex,
+                    stopLossCandleIndex: null,
+                    entry: Number.isFinite(entry) ? entry : Number(candle[1]),
                     stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
                     tp1: currentMax,
                     tp2: null,
@@ -476,6 +521,9 @@
         }
 
         positionRecords.forEach((position) => {
+            const stopLossPosition = findMacdStopLoss(candles, position.entryCandleIndex ?? position.candleIndex);
+            position.stopLossCandleIndex = stopLossPosition?.candleIndex ?? position.stopLossCandleIndex;
+            if (stopLossPosition?.price) position.stopLoss = stopLossPosition.price;
             position.endCandleIndex =
                 findNextMacdNegativeIndex(candles, position.candleIndex);
         });
@@ -529,8 +577,12 @@
                         );
                         if (!isDuplicate) records.push({
                             timestamp: completedPeak.timestamp,
-                            candleIndex: completedPeak.klineIndex,
-                            entry: completedPeak.segmentMaxPrice,
+                            candleIndex: completedPeak.startKlineIndex ?? completedPeak.klineIndex,
+                            entryCandleIndex: completedPeak.startKlineIndex ?? completedPeak.klineIndex,
+                            stopLossCandleIndex: completedTrough?.klineIndex ?? null,
+                            entry: Number(candles[
+                                completedPeak.startKlineIndex ?? completedPeak.klineIndex
+                            ]?.[1]),
                             stopLoss: Number.isFinite(completedTrough?.segmentMinPrice)
                                 && completedTrough.segmentMinPrice > 0
                                 ? completedTrough.segmentMinPrice
@@ -564,6 +616,7 @@
                 activePeak = {
                     macdValue: value,
                     klineIndex,
+                    startKlineIndex: klineIndex,
                     timestamp: Number(candles[klineIndex][0]),
                     segmentMaxPrice: openPrice,
                 };
@@ -572,6 +625,7 @@
                     activePeak = {
                         macdValue: value,
                         klineIndex,
+                        startKlineIndex: klineIndex,
                         timestamp: Number(candles[klineIndex][0]),
                         segmentMaxPrice: openPrice,
                     };
@@ -581,6 +635,7 @@
                         activePeak = {
                             macdValue: value,
                             klineIndex,
+                            startKlineIndex: activePeak.startKlineIndex,
                             timestamp: Number(candles[klineIndex][0]),
                             segmentMaxPrice: activePeak.segmentMaxPrice,
                         };
@@ -611,6 +666,13 @@
 
         positionRecords = records;
         positionRecords.forEach((position) => {
+            const stopLossPosition = findMacdStopLoss(
+                candles,
+                position.entryCandleIndex ?? position.candleIndex,
+            );
+            position.stopLossCandleIndex =
+                stopLossPosition?.candleIndex ?? position.stopLossCandleIndex;
+            if (stopLossPosition?.price) position.stopLoss = stopLossPosition.price;
             position.endCandleIndex =
                 findNextMacdNegativeIndex(candles, position.candleIndex);
         });
@@ -664,7 +726,10 @@
         positionContext.textBaseline = "middle";
 
         for (const position of positionRecords) {
-            const visibleIndex = position.candleIndex;
+            const entryIndex = Number.isFinite(position.entryCandleIndex)
+                ? position.entryCandleIndex
+                : position.candleIndex;
+            const visibleIndex = entryIndex;
             if (visibleIndex < start || visibleIndex >= start + candles.length) continue;
             const markerX = indexToX(visibleIndex);
             const entryY = priceToY(position.entry);
@@ -695,7 +760,7 @@
             positionContext.lineTo(endX, entryY);
             positionContext.stroke();
             positionContext.textAlign = "left";
-            positionContext.fillText("LONG", markerX + 7, entryY - 7);
+            positionContext.fillText("ENTRY", markerX + 7, entryY - 7);
 
             const targetPrice = Number.isFinite(position.tp2)
                 ? position.tp2
@@ -723,12 +788,17 @@
             if (Number.isFinite(position.stopLoss)) {
                 const stopY = priceToY(position.stopLoss);
                 const topY = Math.min(entryY, stopY);
+                const stopIndex = Number.isFinite(position.stopLossCandleIndex)
+                    ? position.stopLossCandleIndex
+                    : visibleIndex;
+                const stopVisibleIndex = Math.max(start, Math.min(stopIndex, start + candles.length - 1));
+                const stopX = indexToX(stopVisibleIndex);
                 positionContext.fillStyle = "rgba(255, 104, 116, 0.12)";
-                positionContext.fillRect(markerX, topY, endX - markerX, Math.abs(entryY - stopY));
+                positionContext.fillRect(stopX, topY, endX - stopX, Math.max(1, Math.abs(entryY - stopY)));
                 positionContext.strokeStyle = "rgba(255, 104, 116, 0.90)";
                 positionContext.lineWidth = 1;
                 positionContext.beginPath();
-                positionContext.moveTo(markerX, stopY);
+                positionContext.moveTo(stopX, stopY);
                 positionContext.lineTo(endX, stopY);
                 positionContext.stroke();
                 positionContext.fillStyle = "#ff6874";
