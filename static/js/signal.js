@@ -946,8 +946,10 @@
                     : visibleIndex;
                 const stopVisibleIndex = Math.max(start, Math.min(stopIndex, start + candles.length - 1));
                 const stopX = indexToX(stopVisibleIndex);
-                positionContext.strokeStyle = "rgba(255, 104, 116, 0.82)";
-                positionContext.lineWidth = 0.8;
+                positionContext.fillStyle = "rgba(255, 104, 116, 0.12)";
+                positionContext.fillRect(stopX, topY, endX - stopX, Math.max(1, Math.abs(entryY - stopY)));
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.90)";
+                positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(stopX, stopY);
                 positionContext.lineTo(endX, stopY);
