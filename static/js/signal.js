@@ -358,6 +358,17 @@
                     position.closedCandleIndex = index;
                     position.closedAtPrice = openPrice;
                     position.endCandleIndex = index;
+                    const reachedLevels = Array.isArray(position.tpLevels)
+                        ? [...position.tpLevels]
+                        : [position.tp1, position.tp2, position.tp3, position.tp4]
+                            .filter((value) => Number.isFinite(value));
+                    const uniqueReachedLevels = [...new Set(reachedLevels.map(Number))]
+                        .filter((value) => value > 0)
+                        .sort((left, right) => left - right);
+                    position.maxReachedTp = uniqueReachedLevels.at(-1) ?? null;
+                    position.maxReachedTpLevel = uniqueReachedLevels.length
+                        ? uniqueReachedLevels.length
+                        : null;
                     break;
                 }
             }
@@ -494,6 +505,8 @@
                 closed: position.closed === true,
                 closedCandleIndex: position.closedCandleIndex ?? null,
                 closedAtPrice: position.closedAtPrice ?? null,
+                maxReachedTp: position.maxReachedTp ?? null,
+                maxReachedTpLevel: position.maxReachedTpLevel ?? null,
             })),
         };
         drawActivePosition();
@@ -925,6 +938,16 @@
                     boxLeft + boxWidth / 2,
                     Math.min(boxTop, boxBottom) + 10,
                 );
+                if (Number.isFinite(position.maxReachedTp)) {
+                    positionContext.fillStyle = "#38d996";
+                    positionContext.textAlign = "center";
+                    positionContext.font = "800 9px ui-monospace, Consolas, monospace";
+                    positionContext.fillText(
+                        `MAX TP${position.maxReachedTpLevel ?? ""} ${position.maxReachedTp.toFixed(2)}`,
+                        boxLeft + boxWidth / 2,
+                        Math.min(boxTop, boxBottom) + 22,
+                    );
+                }
                 positionContext.font = "9px ui-monospace, Consolas, monospace";
             }
 
