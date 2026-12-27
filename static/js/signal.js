@@ -122,6 +122,8 @@
     let permissionState = null;
     let activePosition = null;
     let positionCandles = [];
+    let positionRecords = [];
+    let chartLayout = null;
 
     function setStatus(message, stateName) {
         statusElement.textContent = message;
@@ -344,6 +346,74 @@
         drawActivePosition();
     }
 
+    function rebuildHistoricalPositions(indicatorHistory, candles) {
+        positionCandles = candles;
+        positionRecords = [];
+        if (!Array.isArray(indicatorHistory) || !indicatorHistory.length) {
+            drawActivePosition();
+            return;
+        }
+
+        const candleByTimestamp = new Map(
+            candles.map((candle) => [Number(candle[0]), candle]),
+        );
+        let negativeSeen = false;
+
+        for (const snapshot of [...indicatorHistory].sort(
+            (left, right) => Number(left.timestamp) - Number(right.timestamp),
+        )) {
+            const timestamp = Number(snapshot.timestamp);
+            const candle = candleByTimestamp.get(timestamp);
+            if (!candle) continue;
+            const peaks = snapshot.macdPeaks;
+            const macd = snapshot.macd;
+            if (!peaks) continue;
+
+            const currentMax = Number(peaks.mpkpmax);
+            const previousMax = Number(peaks.pmpkpmax);
+            const stopLoss = Number(peaks.pmtrpmin);
+            const closedMacd = Number(macd?.ml1r);
+
+            if (Number.isFinite(currentMax) && Number.isFinite(previousMax) &&
+                currentMax > previousMax) {
+                positionRecords.push({
+                    timestamp,
+                    candleIndex: candles.findIndex((item) => Number(item[0]) === timestamp),
+                    entry: currentMax,
+                    stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
+                    tp1: currentMax,
+                    tp2: null,
+                    waiting: false,
+                });
+                negativeSeen = false;
+            }
+
+            if (!positionRecords.length) continue;
+            const position = positionRecords[positionRecords.length - 1];
+            if (Number.isFinite(closedMacd) && closedMacd < 0) {
+                position.waiting = true;
+                negativeSeen = true;
+            } else if (Number.isFinite(closedMacd) && closedMacd > 0) {
+                if (position.waiting && negativeSeen) {
+                    position.waiting = false;
+                    if (currentMax > position.tp1) {
+                        position.tp2 = position.tp2
+                            ? Math.max(position.tp2, currentMax)
+                            : currentMax;
+                    }
+                }
+                position.tp1 = Math.max(
+                    position.tp1,
+                    Number(candle[1]),
+                    Number.isFinite(currentMax) ? currentMax : 0,
+                );
+            }
+        }
+
+        activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
+        drawActivePosition();
+    }
+
     function resizePositionCanvas() {
         if (!positionContext) return;
         const rect = positionCanvas.getBoundingClientRect();
@@ -358,95 +428,93 @@
         if (!positionContext) return;
         const rect = positionCanvas.getBoundingClientRect();
         positionContext.clearRect(0, 0, rect.width, rect.height);
-        if (!activePosition || !positionCandles.length) return;
+        if (!positionRecords.length || !positionCandles.length || !chartLayout) return;
 
-        const visibleCandles = positionCandles.slice(-100);
-        if (!visibleCandles.length) return;
-        const plotLeft = 12;
-        const plotRight = rect.width - 60;
-        const plotTop = 28;
-        const plotBottom = rect.height - 30;
-        const prices = visibleCandles.flatMap((candle) =>
-            [Number(candle[2]), Number(candle[3])].filter(Number.isFinite)
-        );
-        const extraPrices = [
-            activePosition.entry,
-            activePosition.stopLoss,
-            activePosition.tp1,
-            activePosition.tp2,
-        ].filter((value) => Number.isFinite(value));
-        prices.push(...extraPrices);
-        let minPrice = Math.min(...prices);
-        let maxPrice = Math.max(...prices);
-        if (maxPrice <= minPrice) maxPrice = minPrice + 1;
-
+        const { plotLeft, plotTop, plotWidth, mainHeight, barWidth, start, candles } = chartLayout;
+        const candleIndexInVisible = (timestamp) => {
+            const index = candles.findIndex((candle) => Number(candle[0]) === Number(timestamp));
+            return index >= 0 ? start + index : null;
+        };
+        const indexToX = (globalIndex) =>
+            plotLeft + (globalIndex - start + 0.5) * barWidth;
         const priceToY = (price) =>
-            plotBottom - ((price - minPrice) / (maxPrice - minPrice)) * (plotBottom - plotTop);
-        const timestamps = visibleCandles.map((candle) => Number(candle[0]));
-        const startTime = timestamps[0];
-        const endTime = timestamps[timestamps.length - 1];
-        const timeSpan = endTime - startTime;
-        const timeToX = (timestamp) => timeSpan > 0
-            ? plotLeft + ((timestamp - startTime) / timeSpan) * (plotRight - plotLeft)
-            : plotRight;
-
-        const segmentCandle = positionCandles[activePosition.segmentEnd]
-            || positionCandles.at(-1);
-        const markerX = timeToX(Number(segmentCandle[0]));
-        const entryY = priceToY(activePosition.entry);
+            plotTop + ((chartLayout.maxPrice - price) /
+                (chartLayout.maxPrice - chartLayout.minPrice)) * mainHeight;
 
         positionContext.save();
-        positionContext.lineWidth = 1.2;
-        positionContext.setLineDash([5, 4]);
+        positionContext.font = "9px ui-monospace, Consolas, monospace";
+        positionContext.textBaseline = "middle";
 
-        if (Number.isFinite(activePosition.stopLoss)) {
-            const stopY = priceToY(activePosition.stopLoss);
-            positionContext.strokeStyle = "#ff6874";
+        for (const position of positionRecords) {
+            const visibleIndex = position.candleIndex;
+            if (visibleIndex < start || visibleIndex >= start + candles.length) continue;
+            const markerX = indexToX(visibleIndex);
+            const entryY = priceToY(position.entry);
+
+            positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
-            positionContext.moveTo(plotLeft, stopY);
-            positionContext.lineTo(plotRight, stopY);
-            positionContext.stroke();
-            positionContext.setLineDash([]);
-            positionContext.fillStyle = "#ff6874";
-            positionContext.font = "9px ui-monospace, Consolas, monospace";
-            positionContext.textAlign = "right";
-            positionContext.fillText(`SL ${activePosition.stopLoss.toFixed(2)}`, plotRight - 3, stopY - 3);
+            positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
+            positionContext.fill();
+            positionContext.textAlign = "left";
+            positionContext.fillText("LONG", markerX + 7, entryY - 7);
+
+            if (Number.isFinite(position.stopLoss)) {
+                const stopY = priceToY(position.stopLoss);
+                positionContext.strokeStyle = "#ff6874";
+                positionContext.lineWidth = 1.1;
+                positionContext.setLineDash([5, 4]);
+                positionContext.beginPath();
+                positionContext.moveTo(markerX, stopY);
+                positionContext.lineTo(plotLeft + plotWidth, stopY);
+                positionContext.stroke();
+                positionContext.setLineDash([]);
+                positionContext.fillStyle = "#ff6874";
+                positionContext.textAlign = "right";
+                positionContext.fillText(
+                    `SL ${position.stopLoss.toFixed(2)}`,
+                    plotLeft + plotWidth - 3,
+                    stopY - 3,
+                );
+            }
+
+            if (Number.isFinite(position.tp1)) {
+                const tp1Y = priceToY(position.tp1);
+                positionContext.strokeStyle = "#38d996";
+                positionContext.lineWidth = 1.1;
+                positionContext.setLineDash([5, 4]);
+                positionContext.beginPath();
+                positionContext.moveTo(markerX, tp1Y);
+                positionContext.lineTo(plotLeft + plotWidth, tp1Y);
+                positionContext.stroke();
+                positionContext.setLineDash([]);
+                positionContext.fillStyle = "#38d996";
+                positionContext.textAlign = "right";
+                positionContext.fillText(
+                    `TP1 ${position.tp1.toFixed(2)}`,
+                    plotLeft + plotWidth - 3,
+                    tp1Y - 3,
+                );
+            }
+
+            if (Number.isFinite(position.tp2)) {
+                const tp2Y = priceToY(position.tp2);
+                positionContext.strokeStyle = "#56f0a5";
+                positionContext.lineWidth = 1.1;
+                positionContext.setLineDash([2, 3]);
+                positionContext.beginPath();
+                positionContext.moveTo(markerX, tp2Y);
+                positionContext.lineTo(plotLeft + plotWidth, tp2Y);
+                positionContext.stroke();
+                positionContext.setLineDash([]);
+                positionContext.fillStyle = "#56f0a5";
+                positionContext.textAlign = "right";
+                positionContext.fillText(
+                    `TP2 ${position.tp2.toFixed(2)}`,
+                    plotLeft + plotWidth - 3,
+                    tp2Y - 3,
+                );
+            }
         }
-
-        positionContext.strokeStyle = "#38d996";
-        positionContext.setLineDash([5, 4]);
-        const tp1Y = priceToY(activePosition.tp1);
-        positionContext.beginPath();
-        positionContext.moveTo(markerX, tp1Y);
-        positionContext.lineTo(plotRight, tp1Y);
-        positionContext.stroke();
-        positionContext.setLineDash([]);
-        positionContext.fillStyle = "#38d996";
-        positionContext.textAlign = "right";
-        positionContext.fillText(`TP1 ${activePosition.tp1.toFixed(2)}`, plotRight - 3, tp1Y - 3);
-
-        if (Number.isFinite(activePosition.tp2)) {
-            positionContext.strokeStyle = "#56f0a5";
-            positionContext.setLineDash([2, 3]);
-            const tp2Y = priceToY(activePosition.tp2);
-            positionContext.beginPath();
-            positionContext.moveTo(markerX, tp2Y);
-            positionContext.lineTo(plotRight, tp2Y);
-            positionContext.stroke();
-            positionContext.setLineDash([]);
-            positionContext.fillStyle = "#56f0a5";
-            positionContext.fillText(`TP2 ${activePosition.tp2.toFixed(2)}`, plotRight - 3, tp2Y - 3);
-        }
-
-        positionContext.fillStyle = "#38d996";
-        positionContext.beginPath();
-        positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
-        positionContext.fill();
-        positionContext.fillText(
-            activePosition.waiting ? "LONG WAIT" : "LONG",
-            markerX + 7,
-            entryY - 7,
-        );
         positionContext.restore();
     }
 
@@ -527,6 +595,7 @@
         latestCandle = null;
         activePosition = null;
         positionCandles = [];
+        positionRecords = [];
         drawActivePosition();
 
         const url = new URL(BRIDGE_URL);
@@ -567,6 +636,9 @@
                     const peaks = payload.indicators?.macdPeaks || localPeaks;
                     displayPeaks(peaks, payload.indicators);
                     updateActivePosition(peaks, candles);
+                    if (Array.isArray(payload.indicator_history)) {
+                        rebuildHistoricalPositions(payload.indicator_history, candles);
+                    }
                 } else {
                     displayPeaks(payload.indicators?.macdPeaks, payload.indicators);
                     updateActivePosition(payload.indicators?.macdPeaks, positionCandles);
@@ -583,6 +655,18 @@
                         if (index >= 0) positionCandles[index] = latestCandle;
                         else positionCandles = [...positionCandles, latestCandle].slice(-3000);
                         updateActivePosition(payload.indicators.macdPeaks, positionCandles);
+                        if (activePosition && positionRecords.length) {
+                            positionRecords[positionRecords.length - 1] = {
+                                ...positionRecords[positionRecords.length - 1],
+                                tp1: Math.max(
+                                    positionRecords[positionRecords.length - 1].tp1,
+                                    activePosition.tp1,
+                                ),
+                                tp2: activePosition.tp2,
+                                waiting: activePosition.waiting,
+                            };
+                            drawActivePosition();
+                        }
                     }
                     evaluateSnapshot(payload.indicators, latestCandle);
                 }
@@ -608,6 +692,10 @@
     reloadButton?.addEventListener("click", () => window.setTimeout(connect, 100));
     window.addEventListener("beforeunload", () => closeSocket("Page unload"));
     window.addEventListener("resize", resizePositionCanvas);
+    window.addEventListener("paidSignalLayout", (event) => {
+        chartLayout = event.detail;
+        resizePositionCanvas();
+    });
 
     let lastSelection = "";
     window.setInterval(() => {

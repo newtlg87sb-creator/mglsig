@@ -858,6 +858,9 @@
             plotLeft, plotTop, plotWidth, mainHeight, plotBottom, barWidth, start, candles,
             minPrice, maxPrice, baseMidpoint, baseRange
         };
+        window.dispatchEvent(new CustomEvent("paidSignalLayout", {
+            detail: { ...state.layout, visibleCandles: candles }
+        }));
 
         ctx.font = "10px Inter, Arial, sans-serif";
         ctx.textAlign = "left";
