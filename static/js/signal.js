@@ -362,35 +362,35 @@
                 }
             }
         }
+    }
 
-        function ensureTakeProfitLevels(position, price, candleIndex) {
-            if (!position || position.closed || !Number.isFinite(Number(price))) return;
-            const nextPrice = Number(price);
-            if (nextPrice <= 0) return;
+    function ensureTakeProfitLevels(position, price, candleIndex) {
+        if (!position || position.closed || !Number.isFinite(Number(price))) return;
+        const nextPrice = Number(price);
+        if (nextPrice <= 0) return;
 
-            if (!Array.isArray(position.tpLevels)) {
-                const initial = [Number(position.tp1)];
-                if (Number.isFinite(Number(position.tp2))) initial.push(Number(position.tp2));
-                position.tpLevels = initial.filter((value, index, values) =>
-                    Number.isFinite(value) && value > 0 && values.indexOf(value) === index
-                ).sort((left, right) => left - right);
-            }
-
-            const highest = position.tpLevels.at(-1);
-            if (!highest || nextPrice > highest) {
-                position.tpLevels.push(nextPrice);
-                position.tpLevels.sort((left, right) => left - right);
-            }
-
-            position.tp1 = position.tpLevels[0] ?? position.tp1;
-            position.tp2 = position.tpLevels[1] ?? null;
-            position.tp3 = position.tpLevels[2] ?? null;
-            position.tp4 = position.tpLevels[3] ?? null;
-            position.tpLevelCandleIndex = position.tpLevelCandleIndex || {};
-            position.tpLevelCandleIndex[String(nextPrice)] = Number.isFinite(candleIndex)
-                ? candleIndex
-                : position.segmentEnd ?? position.candleIndex;
+        if (!Array.isArray(position.tpLevels)) {
+            const initial = [Number(position.tp1)];
+            if (Number.isFinite(Number(position.tp2))) initial.push(Number(position.tp2));
+            position.tpLevels = initial.filter((value, index, values) =>
+                Number.isFinite(value) && value > 0 && values.indexOf(value) === index
+            ).sort((left, right) => left - right);
         }
+
+        const highest = position.tpLevels.at(-1);
+        if (!highest || nextPrice > highest) {
+            position.tpLevels.push(nextPrice);
+            position.tpLevels.sort((left, right) => left - right);
+        }
+
+        position.tp1 = position.tpLevels[0] ?? position.tp1;
+        position.tp2 = position.tpLevels[1] ?? null;
+        position.tp3 = position.tpLevels[2] ?? null;
+        position.tp4 = position.tpLevels[3] ?? null;
+        position.tpLevelCandleIndex = position.tpLevelCandleIndex || {};
+        position.tpLevelCandleIndex[String(nextPrice)] = Number.isFinite(candleIndex)
+            ? candleIndex
+            : position.segmentEnd ?? position.candleIndex;
     }
 
     function updateActivePosition(peaks, candles) {
