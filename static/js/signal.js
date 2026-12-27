@@ -362,9 +362,19 @@
                         ? [...position.tpLevels]
                         : [position.tp1, position.tp2, position.tp3, position.tp4]
                             .filter((value) => Number.isFinite(value));
+                    const levelCandleIndex = position.tpLevelCandleIndex || {};
                     const uniqueReachedLevels = [...new Set(reachedLevels.map(Number))]
                         .filter((value) => value > 0)
+                        .filter((value) => {
+                            const levelIndex = levelCandleIndex[String(value)];
+                            return !Number.isFinite(levelIndex) || levelIndex <= index;
+                        })
                         .sort((left, right) => left - right);
+                    position.tpLevels = uniqueReachedLevels;
+                    position.tp1 = uniqueReachedLevels[0] ?? position.tp1;
+                    position.tp2 = uniqueReachedLevels[1] ?? null;
+                    position.tp3 = uniqueReachedLevels[2] ?? null;
+                    position.tp4 = uniqueReachedLevels[3] ?? null;
                     position.maxReachedTp = uniqueReachedLevels.at(-1) ?? null;
                     position.maxReachedTpLevel = uniqueReachedLevels.length
                         ? uniqueReachedLevels.length
@@ -438,6 +448,9 @@
                     tp1,
                     tp2: null,
                     tpLevels: [tp1].filter((value) => Number.isFinite(value) && value > 0),
+                    tpLevelCandleIndex: {
+                        [String(tp1)]: positiveSegment?.end ?? Math.max(0, candles.length - 1),
+                    },
                     endCandleIndex: candles.length - 1,
                     segmentStart: positiveSegment?.start ?? Math.max(0, candles.length - 1),
                     segmentEnd: positiveSegment?.end ?? Math.max(0, candles.length - 1),
@@ -558,6 +571,10 @@
                     stopLoss: Number.isFinite(stopLoss) && stopLoss > 0 ? stopLoss : null,
                     tp1: currentMax,
                     tp2: null,
+                    tpLevels: [currentMax].filter((value) => Number.isFinite(value) && value > 0),
+                    tpLevelCandleIndex: {
+                        [String(currentMax)]: candleIndex,
+                    },
                     waiting: false,
                     endCandleIndex: candleIndex,
                     signature: `${timestamp}-${currentMax}-${previousMax}-${stopLoss}`,
@@ -683,6 +700,10 @@
                             tpLevels: [completedPeak.segmentMaxPrice].filter(
                                 (value) => Number.isFinite(value) && value > 0,
                             ),
+                            tpLevelCandleIndex: {
+                                [String(completedPeak.segmentMaxPrice)]:
+                                    completedPeak.klineIndex,
+                            },
                             endCandleIndex: completedPeak.klineIndex,
                             waiting: false,
                             negativeStarted: false,
