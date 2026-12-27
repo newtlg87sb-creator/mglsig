@@ -8,7 +8,8 @@
         'data.html': ['alpha'],
         'main_chart.html': ['alpha'],
         'signal_paidsignal1.html': ['alpha', 'beta'],
-        'signal_paidsignal2.html': ['alpha', 'gamma']
+        'signal_paidsignal2.html': ['alpha', 'gamma'],
+        'signal_vanguard.html': ['alpha', 'delta', 'epsilon']
     };
     const allowedMemberships = requiredMemberships[currentPage];
     if (!allowedMemberships) return;
