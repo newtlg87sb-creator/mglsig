@@ -166,6 +166,46 @@
         return klines.length - 1;
     }
 
+    function findLevelOpenEndIndex(klines, startIndex, level, kind) {
+        if (!Array.isArray(klines) || startIndex < 0 || !Number.isFinite(level)) {
+            return findNextMacdNegativeIndex(klines, startIndex);
+        }
+
+        for (let index = startIndex + 1; index < klines.length; index += 1) {
+            const openPrice = Number(klines[index][1]);
+            if (!Number.isFinite(openPrice)) continue;
+            if (kind === "tp" && openPrice >= level) return index;
+            if (kind === "sl" && openPrice <= level) return index;
+        }
+
+        return findNextMacdNegativeIndex(klines, startIndex);
+    }
+
+    function setPositionLineEndIndexes(position, candles) {
+        if (!position) return;
+        const startIndex = position.candleIndex;
+        const targetPrice = Number.isFinite(position.tp2)
+            ? position.tp2
+            : position.tp1;
+
+        position.tpEndCandleIndex = findLevelOpenEndIndex(
+            candles,
+            startIndex,
+            targetPrice,
+            "tp",
+        );
+        position.slEndCandleIndex = findLevelOpenEndIndex(
+            candles,
+            startIndex,
+            position.stopLoss,
+            "sl",
+        );
+        position.endCandleIndex = Math.min(
+            position.tpEndCandleIndex,
+            position.slEndCandleIndex,
+        );
+    }
+
 
     function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
         const [macdLine] = calculateMacdSeries(klines, fast, slow, signal);
@@ -350,8 +390,7 @@
         }
 
         if (activePosition) {
-            activePosition.endCandleIndex =
-                findNextMacdNegativeIndex(candles, activePosition.candleIndex);
+            setPositionLineEndIndexes(activePosition, candles);
             if (Number.isFinite(latestValue) && latestValue < 0) {
                 activePosition.waiting = true;
                 if (!activePosition.negativeStarted) {
@@ -475,8 +514,7 @@
         }
 
         positionRecords.forEach((position) => {
-            position.endCandleIndex =
-                findNextMacdNegativeIndex(candles, position.candleIndex);
+            setPositionLineEndIndexes(position, candles);
         });
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
@@ -610,8 +648,7 @@
 
         positionRecords = records;
         positionRecords.forEach((position) => {
-            position.endCandleIndex =
-                findNextMacdNegativeIndex(candles, position.candleIndex);
+            setPositionLineEndIndexes(position, candles);
         });
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
@@ -673,6 +710,18 @@
             const endX = endIndex >= start && endIndex < start + candles.length
                 ? indexToX(endIndex)
                 : plotLeft + plotWidth;
+            const tpEndIndex = Number.isFinite(position.tpEndCandleIndex)
+                ? position.tpEndCandleIndex
+                : endIndex;
+            const tpEndX = tpEndIndex >= start && tpEndIndex < start + candles.length
+                ? indexToX(tpEndIndex)
+                : plotLeft + plotWidth;
+            const slEndIndex = Number.isFinite(position.slEndCandleIndex)
+                ? position.slEndCandleIndex
+                : endIndex;
+            const slEndX = slEndIndex >= start && slEndIndex < start + candles.length
+                ? indexToX(slEndIndex)
+                : plotLeft + plotWidth;
 
             positionContext.strokeStyle = "rgba(197, 160, 89, 0.72)";
             positionContext.lineWidth = 1;
@@ -703,18 +752,18 @@
                 const targetY = priceToY(targetPrice);
                 const topY = Math.min(entryY, targetY);
                 positionContext.fillStyle = "rgba(56, 217, 150, 0.12)";
-                positionContext.fillRect(markerX, topY, endX - markerX, Math.abs(entryY - targetY));
+                positionContext.fillRect(markerX, topY, tpEndX - markerX, Math.abs(entryY - targetY));
                 positionContext.strokeStyle = "rgba(56, 217, 150, 0.90)";
                 positionContext.lineWidth = 1.1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, targetY);
-                positionContext.lineTo(endX, targetY);
+                positionContext.lineTo(tpEndX, targetY);
                 positionContext.stroke();
                 positionContext.fillStyle = "#38d996";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `${Number.isFinite(position.tp2) ? "TP2" : "TP"} ${targetPrice.toFixed(2)}`,
-                    endX - 3,
+                    tpEndX - 3,
                     targetY - 4,
                 );
             }
@@ -723,18 +772,18 @@
                 const stopY = priceToY(position.stopLoss);
                 const topY = Math.min(entryY, stopY);
                 positionContext.fillStyle = "rgba(255, 104, 116, 0.12)";
-                positionContext.fillRect(markerX, topY, endX - markerX, Math.abs(entryY - stopY));
+                positionContext.fillRect(markerX, topY, slEndX - markerX, Math.abs(entryY - stopY));
                 positionContext.strokeStyle = "rgba(255, 104, 116, 0.90)";
                 positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, stopY);
-                positionContext.lineTo(endX, stopY);
+                positionContext.lineTo(slEndX, stopY);
                 positionContext.stroke();
                 positionContext.fillStyle = "#ff6874";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `SL ${position.stopLoss.toFixed(2)}`,
-                    endX - 3,
+                    slEndX - 3,
                     stopY + 12,
                 );
             }
