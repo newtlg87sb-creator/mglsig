@@ -341,6 +341,29 @@
         return lastCrossIndex;
     }
 
+    function applyLongStopClose(candles) {
+        if (!Array.isArray(candles) || !positionRecords.length) return;
+        for (const position of positionRecords) {
+            if (position.closed) continue;
+            const stopLoss = Number(position.stopLoss);
+            const entryIndex = Number.isFinite(position.entryCandleIndex)
+                ? position.entryCandleIndex
+                : position.candleIndex;
+            if (!Number.isFinite(stopLoss) || !Number.isFinite(entryIndex)) continue;
+
+            for (let index = entryIndex + 1; index < candles.length; index += 1) {
+                const openPrice = Number(candles[index]?.[1]);
+                if (Number.isFinite(openPrice) && openPrice < stopLoss) {
+                    position.closed = true;
+                    position.closedCandleIndex = index;
+                    position.closedAtPrice = openPrice;
+                    position.endCandleIndex = index;
+                    break;
+                }
+            }
+        }
+    }
+
     function updateActivePosition(peaks, candles) {
         positionCandles = candles;
         if (!peaks) {
@@ -420,6 +443,7 @@
             );
             if (recordIndex >= 0) positionRecords[recordIndex] = activePosition;
         }
+        applyLongStopClose(candles);
 
         window.__paidSignalDebug = {
             historyCount: 0,
@@ -431,6 +455,9 @@
                 stopLoss: position.stopLoss,
                 tp1: position.tp1,
                 tp2: position.tp2,
+                closed: position.closed === true,
+                closedCandleIndex: position.closedCandleIndex ?? null,
+                closedAtPrice: position.closedAtPrice ?? null,
             })),
         };
         drawActivePosition();
@@ -527,6 +554,7 @@
             position.endCandleIndex =
                 findNextMacdNegativeIndex(candles, position.candleIndex);
         });
+        applyLongStopClose(candles);
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
             historyCount: indicatorHistory.length,
@@ -676,6 +704,7 @@
             position.endCandleIndex =
                 findNextMacdNegativeIndex(candles, position.candleIndex);
         });
+        applyLongStopClose(candles);
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
             source: "local-chart",
@@ -783,6 +812,44 @@
                     endX - 3,
                     targetY - 4,
                 );
+
+                if (position.closed) {
+                    const boxLeft = markerX;
+                    const boxRight = endX;
+                    const boxTop = topY;
+                    const boxBottom = Math.max(entryY, targetY);
+                    const boxWidth = Math.max(0, boxRight - boxLeft);
+                    const boxHeight = Math.max(1, boxBottom - boxTop);
+
+                    positionContext.save();
+                    positionContext.beginPath();
+                    positionContext.rect(boxLeft, boxTop, boxWidth, boxHeight);
+                    positionContext.clip();
+                    positionContext.fillStyle = "rgba(255, 104, 116, 0.14)";
+                    positionContext.fillRect(boxLeft, boxTop, boxWidth, boxHeight);
+                    positionContext.strokeStyle = "rgba(255, 104, 116, 0.72)";
+                    positionContext.lineWidth = 1;
+                    for (let offset = -boxHeight; offset < boxWidth + boxHeight; offset += 9) {
+                        positionContext.beginPath();
+                        positionContext.moveTo(boxLeft + offset, boxBottom);
+                        positionContext.lineTo(boxLeft + offset + boxHeight, boxTop);
+                        positionContext.stroke();
+                    }
+                    positionContext.restore();
+
+                    positionContext.strokeStyle = "rgba(255, 104, 116, 0.95)";
+                    positionContext.lineWidth = 1.3;
+                    positionContext.strokeRect(boxLeft, boxTop, boxWidth, boxHeight);
+                    positionContext.fillStyle = "#ff6874";
+                    positionContext.textAlign = "center";
+                    positionContext.font = "800 10px ui-monospace, Consolas, monospace";
+                    positionContext.fillText(
+                        "CLOSED",
+                        boxLeft + boxWidth / 2,
+                        boxTop + 10,
+                    );
+                    positionContext.font = "9px ui-monospace, Consolas, monospace";
+                }
             }
 
             if (Number.isFinite(position.stopLoss)) {
