@@ -153,6 +153,22 @@
         return [macd, macdSignal];
     }
 
+    function findMacdRiseEndIndex(klines, startIndex) {
+        if (!Array.isArray(klines) || startIndex < 0) return klines.length - 1;
+        const [macdLine] = calculateMacdSeries(klines, 12, 26, 9);
+        const offset = klines.length - macdLine.length;
+
+        for (let index = 1; index < macdLine.length; index += 1) {
+            const klineIndex = index + offset;
+            if (klineIndex <= startIndex) continue;
+            if (macdLine[index] < 0 || macdLine[index] < macdLine[index - 1]) {
+                return klineIndex;
+            }
+        }
+
+        return klines.length - 1;
+    }
+
     function calculateMacdPeaks(klines, fast = 12, slow = 26, signal = 9) {
         const [macdLine] = calculateMacdSeries(klines, fast, slow, signal);
         if (!macdLine.length) return null;
@@ -340,7 +356,6 @@
                 activePosition.waiting = true;
                 if (!activePosition.negativeStarted) {
                     activePosition.negativeStarted = true;
-                    activePosition.endCandleIndex = candles.length - 1;
                 }
             } else {
                 const positiveSegment = segments.filter((segment) => segment.active).at(-1)
@@ -362,6 +377,8 @@
                 position.signature === activePosition.signature
             );
             if (recordIndex >= 0) positionRecords[recordIndex] = activePosition;
+            activePosition.endCandleIndex =
+                findMacdRiseEndIndex(candles, activePosition.candleIndex);
         }
 
         window.__paidSignalDebug = {
@@ -459,6 +476,9 @@
             }
         }
 
+        positionRecords.forEach((position) => {
+            position.endCandleIndex = findMacdRiseEndIndex(candles, position.candleIndex);
+        });
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
             historyCount: indicatorHistory.length,
@@ -590,6 +610,9 @@
         }
 
         positionRecords = records;
+        positionRecords.forEach((position) => {
+            position.endCandleIndex = findMacdRiseEndIndex(candles, position.candleIndex);
+        });
         activePosition = positionRecords.length ? positionRecords[positionRecords.length - 1] : null;
         window.__paidSignalDebug = {
             source: "local-chart",
@@ -651,6 +674,17 @@
                 ? indexToX(endIndex)
                 : plotLeft + plotWidth;
 
+            positionContext.save();
+            positionContext.setLineDash([4, 4]);
+            positionContext.strokeStyle = "rgba(197, 160, 89, 0.72)";
+            positionContext.lineWidth = 1;
+            positionContext.beginPath();
+            positionContext.moveTo(markerX, plotTop);
+            positionContext.lineTo(markerX, plotTop + mainHeight);
+            positionContext.stroke();
+            positionContext.setLineDash([]);
+            positionContext.restore();
+
             positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
             positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
@@ -661,18 +695,19 @@
             if (Number.isFinite(position.stopLoss)) {
                 const stopY = priceToY(position.stopLoss);
                 positionContext.fillStyle = "rgba(255, 104, 116, 0.10)";
-                positionContext.fillRect(markerX, stopY - 7, Math.max(12, endX - markerX), 14);
-                positionContext.strokeStyle = "rgba(255, 104, 116, 0.65)";
+                positionContext.fillRect(markerX, stopY - 8, Math.max(12, endX - markerX), 16);
+                positionContext.strokeStyle = "rgba(255, 104, 116, 0.78)";
                 positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, stopY);
                 positionContext.lineTo(endX, stopY);
                 positionContext.stroke();
+                positionContext.strokeRect(markerX, stopY - 8, Math.max(12, endX - markerX), 16);
                 positionContext.fillStyle = "#ff6874";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `SL ${position.stopLoss.toFixed(2)}`,
-                    endX - 3,
+                    Math.max(markerX + 45, endX - 3),
                     stopY - 3,
                 );
             }
@@ -680,18 +715,19 @@
             if (Number.isFinite(position.tp1)) {
                 const tp1Y = priceToY(position.tp1);
                 positionContext.fillStyle = "rgba(56, 217, 150, 0.10)";
-                positionContext.fillRect(markerX, tp1Y - 7, Math.max(12, endX - markerX), 14);
-                positionContext.strokeStyle = "rgba(56, 217, 150, 0.72)";
+                positionContext.fillRect(markerX, tp1Y - 8, Math.max(12, endX - markerX), 16);
+                positionContext.strokeStyle = "rgba(56, 217, 150, 0.82)";
                 positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, tp1Y);
                 positionContext.lineTo(endX, tp1Y);
                 positionContext.stroke();
+                positionContext.strokeRect(markerX, tp1Y - 8, Math.max(12, endX - markerX), 16);
                 positionContext.fillStyle = "#38d996";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `TP1 ${position.tp1.toFixed(2)}`,
-                    endX - 3,
+                    Math.max(markerX + 45, endX - 3),
                     tp1Y - 3,
                 );
             }
@@ -699,18 +735,19 @@
             if (Number.isFinite(position.tp2)) {
                 const tp2Y = priceToY(position.tp2);
                 positionContext.fillStyle = "rgba(86, 240, 165, 0.10)";
-                positionContext.fillRect(markerX, tp2Y - 7, Math.max(12, endX - markerX), 14);
-                positionContext.strokeStyle = "rgba(86, 240, 165, 0.78)";
+                positionContext.fillRect(markerX, tp2Y - 8, Math.max(12, endX - markerX), 16);
+                positionContext.strokeStyle = "rgba(86, 240, 165, 0.88)";
                 positionContext.lineWidth = 1;
                 positionContext.beginPath();
                 positionContext.moveTo(markerX, tp2Y);
                 positionContext.lineTo(endX, tp2Y);
                 positionContext.stroke();
+                positionContext.strokeRect(markerX, tp2Y - 8, Math.max(12, endX - markerX), 16);
                 positionContext.fillStyle = "#56f0a5";
                 positionContext.textAlign = "right";
                 positionContext.fillText(
                     `TP2 ${position.tp2.toFixed(2)}`,
-                    endX - 3,
+                    Math.max(markerX + 45, endX - 3),
                     tp2Y - 3,
                 );
             }
