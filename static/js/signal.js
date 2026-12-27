@@ -822,15 +822,6 @@
                 ? indexToX(endIndex)
                 : plotLeft + plotWidth;
 
-            positionContext.strokeStyle = "rgba(197, 160, 89, 0.72)";
-            positionContext.lineWidth = 1;
-            positionContext.beginPath();
-            positionContext.moveTo(markerX, plotTop);
-            positionContext.lineTo(markerX, plotTop + mainHeight);
-            positionContext.moveTo(endX, plotTop);
-            positionContext.lineTo(endX, plotTop + mainHeight);
-            positionContext.stroke();
-
             positionContext.fillStyle = "#38d996";
             positionContext.beginPath();
             positionContext.arc(markerX, entryY, 4, 0, Math.PI * 2);
