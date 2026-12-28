@@ -108,7 +108,7 @@
       const endIndex = Number.isFinite(Number(position.endTime))
         ? indexAtTime(position.endTime)
         : Number(position.endIndex);
-      if (entryIndex >= visibleEnd || (position.closed && endIndex >= 0 && endIndex < layout.start)) continue;
+      if (entryIndex >= visibleEnd || endIndex < layout.start) continue;
 
       const entryVisible = entryIndex >= layout.start;
       const markerX = indexToX(layout, Math.max(entryIndex, layout.start));

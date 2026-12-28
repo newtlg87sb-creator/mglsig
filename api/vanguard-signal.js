@@ -65,6 +65,7 @@ export function calculateVanguardPositions(klines) {
             if (!highest || completedPeak.maxPrice > highest) {
               openPosition.tpLevels.push(completedPeak.maxPrice);
               openPosition.tpLevelIndices.push(completedPeak.peakIndex);
+              openPosition.endIndex = candleIndex;
             }
           }
           positions.push({
@@ -103,6 +104,7 @@ export function calculateVanguardPositions(klines) {
             if (!lowest || completedTrough.minPrice < lowest) {
               openPosition.tpLevels.push(completedTrough.minPrice);
               openPosition.tpLevelIndices.push(completedTrough.troughIndex);
+              openPosition.endIndex = candleIndex;
             }
           }
 
@@ -160,7 +162,7 @@ export function calculateVanguardPositions(klines) {
         position.closed = true;
         position.closedIndex = index;
         position.closedAt = openPrice;
-        position.endIndex = index;
+        position.endIndex = Math.min(position.endIndex, index);
         const reachedIndices = position.tpLevelIndices.filter(levelIndex => levelIndex <= index);
         position.tpLevels = position.tpLevels.filter((_, levelIndex) =>
           position.tpLevelIndices[levelIndex] <= index
@@ -168,7 +170,6 @@ export function calculateVanguardPositions(klines) {
         position.tpLevelIndices = reachedIndices;
         break;
       }
-      if (!position.closed) position.endIndex = klines.length - 1;
     }
   }
 

@@ -19,12 +19,14 @@ function createRisingWaveCandles(count) {
 }
 
 test("Vanguard returns long and short signals with directionally correct levels", () => {
-  const positions = calculateVanguardPositions(createDecliningWaveCandles(500));
+  const candles = createDecliningWaveCandles(500);
+  const positions = calculateVanguardPositions(candles);
   const longs = positions.filter(position => position.side === "long");
   const shorts = positions.filter(position => position.side === "short");
 
   assert.ok(longs.length > 0);
   assert.ok(shorts.length > 0);
+  assert.ok(positions.every(position => position.endIndex < candles.length - 1));
   assert.ok(longs.every(position =>
     (position.stopLoss === null || position.stopLoss < position.entry) &&
     position.tpLevels.every(level => level > position.entry)
@@ -36,11 +38,13 @@ test("Vanguard returns long and short signals with directionally correct levels"
 });
 
 test("open short signals add targets on each lower MACD trough", () => {
-  const shorts = calculateVanguardPositions(createDecliningWaveCandles(500))
+  const candles = createDecliningWaveCandles(500);
+  const shorts = calculateVanguardPositions(candles)
     .filter(position => position.side === "short");
   const extendedShort = shorts.find(position => !position.closed && position.tpLevels.length > 1);
 
   assert.ok(extendedShort);
+  assert.ok(extendedShort.endIndex < candles.length - 1);
   assert.ok(extendedShort.tpLevels.every((level, index, levels) =>
     index === 0 || level < levels[index - 1]
   ));
@@ -53,4 +57,5 @@ test("short signals close when price opens above their stop-loss", () => {
 
   assert.ok(stoppedShort);
   assert.ok(stoppedShort.closedAt > stoppedShort.stopLoss);
+  assert.ok(stoppedShort.endIndex <= stoppedShort.closedIndex);
 });
