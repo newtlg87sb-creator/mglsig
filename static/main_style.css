@@ -1592,6 +1592,7 @@ body[data-theme="light"] #site-theme-toggle .theme-moon {
     }
 
     .site-mobile-menu > a,
+    .site-mobile-trade-toggle,
     .site-mobile-auth a,
     .site-mobile-user button {
         padding: 11px 12px;
@@ -1602,7 +1603,46 @@ body[data-theme="light"] #site-theme-toggle .theme-moon {
         text-decoration: none;
     }
 
+    .site-mobile-trade-group {
+        display: grid;
+        grid-column: 1 / -1;
+        gap: 4px;
+    }
+
+    .site-mobile-trade-toggle {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        border: 1px solid var(--site-line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .site-mobile-trade-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        padding-left: 8px;
+    }
+
+    .site-mobile-trade-menu[hidden] {
+        display: none;
+    }
+
+    .site-mobile-trade-menu a {
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: var(--site-small-text);
+        font-size: 11px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
     .site-mobile-menu > a:hover,
+    .site-mobile-trade-toggle:hover,
+    .site-mobile-trade-menu a:hover,
     .site-mobile-auth a:hover {
         color: var(--site-accent-text);
         background: var(--site-accent-soft);

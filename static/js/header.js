@@ -82,9 +82,16 @@ const headerHTML = `
         </div>
         <div id="site-mobile-menu" class="site-mobile-menu mobile-menu hidden">
             <a href="/index.html" data-i18n="nav-home">Нүүр</a>
-            <a href="/main_altcoin_tools.html" data-i18n="nav-trade">Арилжаа</a>
-            <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
-            <a href="/main_alpha_signals.html" data-i18n="nav-alpha">Alpha Сигналууд</a>
+            <div class="site-mobile-trade-group">
+                <button class="site-mobile-trade-toggle" type="button" aria-expanded="false" aria-controls="site-mobile-trade-menu">
+                    <span data-i18n="nav-trade">Арилжаа</span><span aria-hidden="true">⌄</span>
+                </button>
+                <div id="site-mobile-trade-menu" class="site-mobile-trade-menu" hidden>
+                    <a href="/main_altcoin_tools.html" data-i18n="drop-alt">Зах зээлийн хэрэгслүүд</a>
+                    <a href="/main_signals.html" data-i18n="sig-title">Сигналууд</a>
+                    <a href="/main_alpha_signals.html" data-i18n="nav-alpha">Alpha Сигналууд</a>
+                </div>
+            </div>
             <a href="/main_news.html" data-i18n="nav-news">Мэдээ</a>
             <a href="/main_New_projects.html" data-i18n="nav-projects">Шинэ төслүүд</a>
             <a href="/main_programs.html" data-i18n="nav-programs">Програм</a>
@@ -452,12 +459,29 @@ window.syncHeaderSpotlightText = function() {
 document.addEventListener('DOMContentLoaded', () => {
     const mobileMenuButton = document.querySelector('.mobile-menu-button');
     const mobileMenu = document.querySelector('.mobile-menu');
+    const tradeMenuButton = document.querySelector('.site-mobile-trade-toggle');
+    const tradeMenu = document.getElementById('site-mobile-trade-menu');
+    const closeTradeMenu = () => {
+        if (!tradeMenuButton || !tradeMenu) return;
+        tradeMenu.hidden = true;
+        tradeMenuButton.setAttribute('aria-expanded', 'false');
+    };
+
+    if (tradeMenuButton && tradeMenu) {
+        tradeMenuButton.addEventListener('click', () => {
+            const isOpening = tradeMenu.hidden;
+            tradeMenu.hidden = !isOpening;
+            tradeMenuButton.setAttribute('aria-expanded', String(isOpening));
+        });
+    }
+
     if (mobileMenuButton && mobileMenu) {
         mobileMenuButton.addEventListener('click', event => {
             event.stopImmediatePropagation();
             const isOpening = mobileMenu.classList.contains('hidden');
             mobileMenu.classList.toggle('hidden', !isOpening);
             mobileMenuButton.setAttribute('aria-expanded', String(isOpening));
+            if (!isOpening) closeTradeMenu();
             const isEnglish = localStorage.getItem('lang') === 'en';
             mobileMenuButton.setAttribute('aria-label', isEnglish
                 ? (isOpening ? 'Close menu' : 'Open menu')
@@ -467,6 +491,7 @@ document.addEventListener('DOMContentLoaded', () => {
             link.addEventListener('click', () => {
                 mobileMenu.classList.add('hidden');
                 mobileMenuButton.setAttribute('aria-expanded', 'false');
+                closeTradeMenu();
             });
         });
     }
