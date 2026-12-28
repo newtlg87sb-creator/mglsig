@@ -1228,6 +1228,7 @@
         symbolInput.value = "BTCUSDT";
     }
 
+    chartControls.ticker?.setSelectedMarket?.(marketInput.value);
     chartControls.ticker?.load?.(marketInput.value);
     syncTimezoneForMarket(marketInput.value, true);
     loadHistory();

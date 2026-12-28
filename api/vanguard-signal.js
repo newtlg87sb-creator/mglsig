@@ -135,6 +135,37 @@ function calculateVanguardPositions(klines) {
   }));
 }
 
+function normalizeSourceCandles(sourceCandles) {
+  if (!Array.isArray(sourceCandles) || sourceCandles.length < 35 || sourceCandles.length > 3000) {
+    return { error: 'At least 35 and at most 3000 candles are required' };
+  }
+
+  const candles = [];
+  let previousTimestamp = -Infinity;
+  for (const row of sourceCandles) {
+    if (!Array.isArray(row) || row.length < 6) {
+      return { error: 'Invalid candle data' };
+    }
+    const candle = row.slice(0, 6).map(Number);
+    const [timestamp, open, high, low, close, volume] = candle;
+    if (!candle.every(Number.isFinite)
+      || timestamp <= previousTimestamp
+      || open <= 0
+      || high <= 0
+      || low <= 0
+      || close <= 0
+      || volume < 0) {
+      return { error: 'Invalid candle data' };
+    }
+    candle[2] = Math.max(high, open, close);
+    candle[3] = Math.min(low, open, close);
+    previousTimestamp = timestamp;
+    candles.push(candle);
+  }
+
+  return { candles };
+}
+
 function bearer(req) {
   const authorization = req.headers.authorization || '';
   return authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
@@ -232,30 +263,9 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'POST') {
-    const sourceCandles = input.candles;
-    if (!Array.isArray(sourceCandles) || sourceCandles.length < 35 || sourceCandles.length > 3000) {
-      return res.status(400).json({ error: 'At least 35 and at most 3000 candles are required' });
-    }
-    const klines = [];
-    let previousTimestamp = -Infinity;
-    for (const row of sourceCandles) {
-      if (!Array.isArray(row) || row.length < 6) {
-        return res.status(400).json({ error: 'Invalid candle data' });
-      }
-      const candle = row.slice(0, 6).map(Number);
-      const [timestamp, open, high, low, close, volume] = candle;
-      if (!candle.every(Number.isFinite)
-        || timestamp <= previousTimestamp
-        || open <= 0
-        || high < Math.max(open, close)
-        || low > Math.min(open, close)
-        || low <= 0
-        || volume < 0) {
-        return res.status(400).json({ error: 'Invalid candle data' });
-      }
-      previousTimestamp = timestamp;
-      klines.push(candle);
-    }
+    const normalized = normalizeSourceCandles(input.candles);
+    if (normalized.error) return res.status(400).json({ error: normalized.error });
+    const { candles: klines } = normalized;
 
     return res.status(200).json({
       market,

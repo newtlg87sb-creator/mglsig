@@ -127,6 +127,9 @@
         set value(value) {
             input.value = String(value).trim().toUpperCase();
         },
+        setSelectedMarket(market) {
+            selectedMarket = market;
+        },
         load
     };
 
