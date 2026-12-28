@@ -22,6 +22,7 @@
     "start": "node scripts/twelve-gold-worker.js",
     "build:index-css": "tailwindcss -c ./tailwind.index.config.cjs -i ./static/tailwind.index.css -o ./static/index-tailwind.css --minify",
     "migrate:supabase-users": "node scripts/migrate-supabase-users.js",
+    "sync:clerk-users": "node scripts/sync-clerk-users.js",
     "worker:twelve-gold": "node scripts/twelve-gold-worker.js"
   }
 }
