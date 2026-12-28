@@ -10,6 +10,28 @@ function bearer(req) {
   return authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
 }
 
+function hasActiveVanguardPlan(profile) {
+  const types = new Set([
+    String(profile?.membership_type || '').toLowerCase(),
+    ...(Array.isArray(profile?.membership_types)
+      ? profile.membership_types.map(value => String(value).toLowerCase())
+      : [])
+  ]);
+  const expirations = profile?.plan_expires_at && typeof profile.plan_expires_at === 'object'
+    ? profile.plan_expires_at
+    : {};
+  const now = Date.now();
+  return ['alpha', 'delta', 'epsilon'].some(plan => {
+    if (!types.has(plan)) return false;
+    const expiration = expirations[plan]
+      ? Date.parse(expirations[plan])
+      : profile?.membership_expires_at
+        ? Date.parse(profile.membership_expires_at)
+        : null;
+    return expiration === null || (Number.isFinite(expiration) && expiration > now);
+  });
+}
+
 async function hasVanguardMembership(accessToken) {
   if (!clerkSecretKey) throw new Error('Clerk configuration is missing');
   let payload;
@@ -27,53 +49,25 @@ async function hasVanguardMembership(accessToken) {
     return false;
   }
 
-  const types = Array.from(new Set([
-    String(user.publicMetadata?.membership_type || '').toLowerCase(),
-    ...(Array.isArray(user.publicMetadata?.membership_types)
-      ? user.publicMetadata.membership_types.map(value => String(value).toLowerCase())
-      : [])
-  ].filter(Boolean)));
+  if (hasActiveVanguardPlan(user.publicMetadata)) return true;
+  if (!supabaseUrl || !supabaseApiKey) return false;
 
-  if (!types.includes('delta') && !types.includes('epsilon') && !types.includes('alpha')) {
-    if (!supabaseUrl || !supabaseApiKey) return false;
-  } else {
-    return true;
+  const profileIds = [...new Set([user.externalId, payload.sub].filter(Boolean))];
+  for (const profileId of profileIds) {
+    const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
+    profileUrl.search = new URLSearchParams({
+      select: 'membership_type,membership_expires_at,membership_types,plan_expires_at',
+      id: `eq.${profileId}`
+    });
+    const response = await fetch(profileUrl, {
+      headers: { apikey: supabaseApiKey, Authorization: `Bearer ${supabaseApiKey}` },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error(`Membership lookup failed (${response.status})`);
+    const rows = await response.json();
+    if (Array.isArray(rows) && rows[0]) return hasActiveVanguardPlan(rows[0]);
   }
-
-  const profileId = user.externalId || payload.sub;
-  const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
-  profileUrl.search = new URLSearchParams({
-    select: 'membership_type,membership_expires_at,membership_types,plan_expires_at',
-    id: `eq.${profileId}`
-  });
-  const response = await fetch(profileUrl, {
-    headers: { apikey: supabaseApiKey, Authorization: `Bearer ${supabaseApiKey}` },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) return false;
-  const rows = await response.json();
-  const profile = Array.isArray(rows) ? rows[0] : null;
-  if (!profile) return false;
-
-  const membershipTypes = [
-    String(profile.membership_type || '').toLowerCase(),
-    ...(Array.isArray(profile.membership_types)
-      ? profile.membership_types.map(value => String(value).toLowerCase())
-      : [])
-  ].filter(Boolean);
-  const expirations = profile.plan_expires_at && typeof profile.plan_expires_at === 'object'
-    ? profile.plan_expires_at
-    : {};
-  const now = Date.now();
-  return ['alpha', 'delta', 'epsilon'].some(plan => {
-    if (!membershipTypes.includes(plan)) return false;
-    const expiration = expirations[plan]
-      ? Date.parse(expirations[plan])
-      : profile.membership_expires_at
-        ? Date.parse(profile.membership_expires_at)
-        : null;
-    return expiration === null || (!Number.isFinite(expiration) || expiration > now);
-  });
+  return false;
 }
 
 export default async function handler(req, res) {
@@ -85,8 +79,13 @@ export default async function handler(req, res) {
 
   const accessToken = bearer(req);
   if (!accessToken) return res.status(401).json({ error: 'Sign in required' });
-  if (!(await hasVanguardMembership(accessToken))) {
-    return res.status(403).json({ error: 'Vanguard membership required' });
+  try {
+    if (!(await hasVanguardMembership(accessToken))) {
+      return res.status(403).json({ error: 'Vanguard membership required' });
+    }
+  } catch (error) {
+    console.error('[VANGUARD SIGNAL] membership check failed:', error.message);
+    return res.status(503).json({ error: 'Unable to verify Vanguard membership' });
   }
 
   const market = String(req.query.market || 'futures').toLowerCase();
@@ -99,20 +98,29 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid market or symbol' });
   }
 
-  const host = market === 'futures'
-    ? 'https://fapi.binance.com'
-    : 'https://api.binance.com';
-  const url = new URL(`${host}/fapi/v1/klines`);
-  url.pathname = market === 'futures' ? '/fapi/v1/klines' : '/api/v3/klines';
-  url.search = new URLSearchParams({ symbol, interval, limit: '3000' });
-
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(10000), cache: 'no-store' });
-    const raw = await response.json();
-    if (!response.ok || !Array.isArray(raw)) {
+    const host = market === 'futures'
+      ? 'https://fapi.binance.com'
+      : 'https://api.binance.com';
+    const path = market === 'futures' ? '/fapi/v1/klines' : '/api/v3/klines';
+    const url = new URL(path, host);
+    url.search = new URLSearchParams({ symbol, interval, limit: '1000' }).toString();
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(10000),
+      cache: 'no-store'
+    });
+    const rows = await response.json();
+    if (!response.ok || !Array.isArray(rows)) {
+      console.error('[VANGUARD SIGNAL] Binance candles failed:', {
+        market,
+        symbol,
+        status: response.status,
+        response: Array.isArray(rows) ? undefined : rows
+      });
       return res.status(502).json({ error: 'Market candle service unavailable' });
     }
-    const klines = raw.map(row => [
+
+    const klines = rows.map(row => [
       Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3]),
       Number(row[4]), Number(row[5])
     ]).filter(candle => candle.every(Number.isFinite));

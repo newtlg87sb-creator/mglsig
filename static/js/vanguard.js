@@ -21,7 +21,7 @@
   let positions = [];
   let requestId = 0;
   let timer = null;
-  let lastRequestKey = "";
+  let requestInProgress = false;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -39,9 +39,13 @@
   function resize() {
     const rect = overlay.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
-    overlay.width = Math.max(1, Math.round(rect.width * ratio));
-    overlay.height = Math.max(1, Math.round(rect.height * ratio));
-    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const width = Math.max(1, Math.round(rect.width * ratio));
+    const height = Math.max(1, Math.round(rect.height * ratio));
+    if (overlay.width !== width || overlay.height !== height) {
+      overlay.width = width;
+      overlay.height = height;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
     draw();
   }
 
@@ -62,28 +66,54 @@
     if (!chartLayout || !positions.length) return;
 
     const layout = chartLayout;
+    const allCandles = layout.allCandles || [];
+    const candleIndices = new Map(
+      allCandles.map((candle, index) => [Number(candle[0]), index]),
+    );
+    const indexAtTime = timestamp => {
+      const time = Number(timestamp);
+      if (!Number.isFinite(time) || !allCandles.length) return -1;
+      if (time < Number(allCandles[0][0])) return -1;
+      const exactIndex = candleIndices.get(time);
+      if (Number.isInteger(exactIndex)) return exactIndex;
+      let low = 0;
+      let high = allCandles.length;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (Number(allCandles[middle][0]) <= time) low = middle + 1;
+        else high = middle;
+      }
+      return Math.max(0, low - 1);
+    };
     context.save();
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
     for (const position of positions) {
-      const entryIndex = Number(position.entryIndex);
+      const entryIndex = Number.isFinite(Number(position.entryTime))
+        ? indexAtTime(position.entryTime)
+        : Number(position.entryIndex);
       if (!Number.isFinite(entryIndex)) continue;
-      if (entryIndex < layout.start || entryIndex >= layout.start + layout.candles.length) continue;
+      if (entryIndex < 0) continue;
+      const visibleEnd = layout.start + layout.candles.length;
+      const endIndex = Number.isFinite(Number(position.endTime))
+        ? indexAtTime(position.endTime)
+        : Number(position.endIndex);
+      if (entryIndex >= visibleEnd || (position.closed && endIndex >= 0 && endIndex < layout.start)) continue;
 
-      const markerX = indexToX(layout, entryIndex);
+      const entryVisible = entryIndex >= layout.start;
+      const markerX = indexToX(layout, Math.max(entryIndex, layout.start));
       const entryY = priceToY(layout, Number(position.entry));
-      const endIndex = Number.isFinite(position.endIndex)
-        ? position.endIndex
-        : layout.start + layout.candles.length - 1;
       const endX = endIndex >= layout.start && endIndex < layout.start + layout.candles.length
         ? indexToX(layout, endIndex)
         : layout.plotLeft + layout.plotWidth;
 
-      context.fillStyle = "#38d996";
-      context.beginPath();
-      context.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
-      context.fill();
+      if (entryVisible) {
+        context.fillStyle = "#38d996";
+        context.beginPath();
+        context.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
+        context.fill();
+      }
 
       context.strokeStyle = "rgba(56, 217, 150, 0.72)";
       context.lineWidth = 0.8;
@@ -95,7 +125,7 @@
       context.fillStyle = "#38d996";
       context.textAlign = "left";
       context.font = "8px ui-monospace, Consolas, monospace";
-      context.fillText("ENTRY", markerX + 5, entryY - 6);
+      if (entryVisible) context.fillText("ENTRY", markerX + 5, entryY - 6);
 
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
@@ -164,20 +194,18 @@
 
   async function loadPositions() {
     const key = `${marketInput.value}|${symbolInput.value.trim().toUpperCase()}|${intervalInput.value}`;
-    if (key === lastRequestKey) return;
-    lastRequestKey = key;
+    if (requestInProgress) return;
+    requestInProgress = true;
     const id = ++requestId;
-    const accessToken = await window.getClerkSessionToken();
-    if (!accessToken) return;
-
-    const selectedMarket = marketInput.value === "gold" ? "futures" : marketInput.value;
-    const params = new URLSearchParams({
-      market: selectedMarket,
-      symbol: symbolInput.value.trim().toUpperCase(),
-      interval: intervalInput.value,
-    });
-
     try {
+      const accessToken = await window.getClerkSessionToken();
+      if (!accessToken) throw new Error("Sign in required");
+      const selectedMarket = marketInput.value === "gold" ? "futures" : marketInput.value;
+      const params = new URLSearchParams({
+        market: selectedMarket,
+        symbol: symbolInput.value.trim().toUpperCase(),
+        interval: intervalInput.value,
+      });
       const response = await fetch(`/api/vanguard-signal?${params}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
         cache: "no-store",
@@ -189,6 +217,12 @@
       draw();
     } catch (error) {
       console.error("[VANGUARD SIGNAL]", error.message);
+      const statusElement = document.getElementById("status");
+      if (statusElement) statusElement.textContent = `Vanguard signal: ${error.message}`;
+    } finally {
+      requestInProgress = false;
+      const currentKey = `${marketInput.value}|${symbolInput.value.trim().toUpperCase()}|${intervalInput.value}`;
+      if (currentKey !== key) loadPositions();
     }
   }
 
@@ -197,20 +231,22 @@
     resize();
   });
   marketInput.addEventListener("change", () => {
-    lastRequestKey = "";
+    requestId += 1;
     loadPositions();
   });
   symbolInput.addEventListener("change", () => {
-    lastRequestKey = "";
+    requestId += 1;
     loadPositions();
   });
   intervalInput.addEventListener("change", () => {
-    lastRequestKey = "";
+    requestId += 1;
     loadPositions();
   });
   window.addEventListener("resize", resize);
 
-  timer = window.setInterval(loadPositions, 10000);
+  timer = window.setInterval(() => {
+    loadPositions();
+  }, 15000);
   window.addEventListener("beforeunload", () => window.clearInterval(timer));
   loadPositions();
 })();
