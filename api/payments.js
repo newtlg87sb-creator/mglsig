@@ -28,7 +28,7 @@ function isUuid(value) {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
-async function resolveSupabaseUserId(clerkUser, clerkId) {
+async function resolveSupabaseUserId(clerk, clerkUser, clerkId) {
   const candidates = [clerkUser.externalId].filter(isUuid);
   for (const candidate of candidates) {
     const { data, error } = await supabase.auth.admin.getUserById(candidate);
@@ -122,7 +122,7 @@ async function createSubscriptionInvoice(req, res) {
     const clerkUser = await clerk.users.getUser(clerkPayload.sub);
     let profileId;
     try {
-      profileId = await resolveSupabaseUserId(clerkUser, clerkPayload.sub);
+      profileId = await resolveSupabaseUserId(clerk, clerkUser, clerkPayload.sub);
     } catch (error) {
       console.error('Failed to resolve Supabase user for subscription:', error.message);
       return res.status(503).json({ error: error.message });
