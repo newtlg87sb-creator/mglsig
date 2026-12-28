@@ -439,7 +439,7 @@
 
     async function fetchHistory(controller) {
         if (state.market === "gold") {
-            const response = await fetch("/api/twelve-gold?action=history&limit=10000", {
+            const response = await fetch("/api/news?endpoint=twelve-gold&action=history&limit=10000", {
                 cache: "no-store",
                 signal: controller.signal
             });
@@ -640,7 +640,7 @@
     async function pollGoldLatest(generation) {
         if (generation !== liveStream.generation || state.market !== "gold") return;
         try {
-            const response = await fetch("/api/twelve-gold?action=latest", { cache: "no-store" });
+            const response = await fetch("/api/news?endpoint=twelve-gold&action=latest", { cache: "no-store" });
             const payload = await response.json();
             if (!response.ok || !Array.isArray(payload.candle)) return;
 

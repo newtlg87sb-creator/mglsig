@@ -969,7 +969,7 @@
 
             function endpoint(limit) {
                 if (state.market === "gold") {
-                    return `/api/twelve-gold?action=${limit === 2 ? "latest" : "history"}&limit=${limit === 2 ? 1 : 10000}`;
+                    return `/api/news?endpoint=twelve-gold&action=${limit === 2 ? "latest" : "history"}&limit=${limit === 2 ? 1 : 10000}`;
                 }
                 const base = state.market === "futures" || state.market === "gold"
                     ? "https://fapi.binance.com/fapi/v1/klines"
