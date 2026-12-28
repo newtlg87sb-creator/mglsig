@@ -26,7 +26,7 @@ function calculateMacdSeries(klines, fast = 12, slow = 26, signalPeriod = 9) {
   return { macd, macdSignal, histogram: macd.map((value, index) => value - macdSignal[index]) };
 }
 
-function calculateVanguardPositions(klines) {
+export function calculateVanguardPositions(klines) {
   if (!Array.isArray(klines) || klines.length < 35) {
     return [];
   }
@@ -37,6 +37,7 @@ function calculateVanguardPositions(klines) {
   let activePeak = null;
   let activeTrough = null;
   let completedTrough = null;
+  let previousTrough = null;
   let completedPeak = null;
   let previousPeak = null;
 
@@ -55,16 +56,19 @@ function calculateVanguardPositions(klines) {
         if (completedPeak.maxPrice > (previousPeak?.maxPrice ?? -Infinity)) {
           const entryIndex = completedPeak.startIndex;
           for (const openPosition of positions) {
-            if (openPosition.closed || openPosition.entryIndex > completedPeak.peakIndex) continue;
+            if (
+              openPosition.side !== 'long' ||
+              openPosition.closed ||
+              openPosition.entryIndex > completedPeak.peakIndex
+            ) continue;
             const highest = openPosition.tpLevels.at(-1);
             if (!highest || completedPeak.maxPrice > highest) {
               openPosition.tpLevels.push(completedPeak.maxPrice);
               openPosition.tpLevelIndices.push(completedPeak.peakIndex);
-              openPosition.tpLevels.sort((left, right) => left - right);
-              openPosition.tpLevelIndices.sort((left, right) => left - right);
             }
           }
           positions.push({
+            side: 'long',
             timestamp: Number(klines[entryIndex]?.[0]),
             entryIndex,
             entry: Number(klines[entryIndex]?.[1]),
@@ -77,9 +81,45 @@ function calculateVanguardPositions(klines) {
         }
       }
       activePeak = null;
-      activeTrough = { startIndex: candleIndex, minPrice: openPrice };
+      activeTrough = {
+        startIndex: candleIndex,
+        troughIndex: candleIndex,
+        minPrice: openPrice,
+        macdValue: value
+      };
     } else if (previous <= 0 && value > 0) {
-      completedTrough = activeTrough;
+      if (activeTrough) {
+        previousTrough = completedTrough;
+        completedTrough = activeTrough;
+
+        if (completedTrough.minPrice < (previousTrough?.minPrice ?? Infinity)) {
+          for (const openPosition of positions) {
+            if (
+              openPosition.side !== 'short' ||
+              openPosition.closed ||
+              openPosition.entryIndex > completedTrough.troughIndex
+            ) continue;
+            const lowest = openPosition.tpLevels.at(-1);
+            if (!lowest || completedTrough.minPrice < lowest) {
+              openPosition.tpLevels.push(completedTrough.minPrice);
+              openPosition.tpLevelIndices.push(completedTrough.troughIndex);
+            }
+          }
+
+          const entryIndex = completedTrough.startIndex;
+          positions.push({
+            side: 'short',
+            timestamp: Number(klines[entryIndex]?.[0]),
+            entryIndex,
+            entry: Number(klines[entryIndex]?.[1]),
+            stopLoss: completedPeak?.maxPrice > 0 ? completedPeak.maxPrice : null,
+            tpLevels: [completedTrough.minPrice],
+            tpLevelIndices: [completedTrough.troughIndex],
+            endIndex: candleIndex,
+            closed: false
+          });
+        }
+      }
       activeTrough = null;
       activePeak = { startIndex: candleIndex, peakIndex: candleIndex, maxPrice: openPrice, macdValue: value };
     } else if (value > 0) {
@@ -94,9 +134,18 @@ function calculateVanguardPositions(klines) {
       }
     } else if (value < 0) {
       if (!activeTrough) {
-        activeTrough = { startIndex: candleIndex, minPrice: openPrice };
+        activeTrough = {
+          startIndex: candleIndex,
+          troughIndex: candleIndex,
+          minPrice: openPrice,
+          macdValue: value
+        };
       } else {
         activeTrough.minPrice = Math.min(activeTrough.minPrice, openPrice);
+        if (value < activeTrough.macdValue) {
+          activeTrough.troughIndex = candleIndex;
+          activeTrough.macdValue = value;
+        }
       }
     }
   }
@@ -104,7 +153,10 @@ function calculateVanguardPositions(klines) {
   for (const position of positions) {
     for (let index = position.entryIndex + 1; index < klines.length; index += 1) {
       const openPrice = Number(klines[index]?.[1]);
-      if (Number.isFinite(openPrice) && position.stopLoss && openPrice < position.stopLoss) {
+      const stopLossHit = position.side === 'short'
+        ? openPrice > position.stopLoss
+        : openPrice < position.stopLoss;
+      if (Number.isFinite(openPrice) && position.stopLoss && stopLossHit) {
         position.closed = true;
         position.closedIndex = index;
         position.closedAt = openPrice;
@@ -122,6 +174,7 @@ function calculateVanguardPositions(klines) {
 
   return positions.map(position => ({
     timestamp: position.timestamp,
+    side: position.side,
     entryTime: Number(klines[position.entryIndex]?.[0]),
     entryIndex: position.entryIndex,
     entry: position.entry,

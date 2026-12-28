@@ -97,6 +97,8 @@
     context.textBaseline = "middle";
 
     for (const position of positions) {
+      const isShort = position.side === "short";
+      const entryColor = isShort ? "#f59e0b" : "#38d996";
       const entryIndex = Number.isFinite(Number(position.entryTime))
         ? indexAtTime(position.entryTime)
         : Number(position.entryIndex);
@@ -116,23 +118,30 @@
         : layout.plotLeft + layout.plotWidth;
 
       if (entryVisible) {
-        context.fillStyle = "#38d996";
+        context.fillStyle = entryColor;
         context.beginPath();
-        context.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
+        if (isShort) {
+          context.moveTo(markerX, entryY + 4);
+          context.lineTo(markerX - 3, entryY - 2);
+          context.lineTo(markerX + 3, entryY - 2);
+          context.closePath();
+        } else {
+          context.arc(markerX, entryY, 2.5, 0, Math.PI * 2);
+        }
         context.fill();
       }
 
-      context.strokeStyle = "rgba(56, 217, 150, 0.72)";
+      context.strokeStyle = isShort ? "rgba(245, 158, 11, 0.78)" : "rgba(56, 217, 150, 0.72)";
       context.lineWidth = 0.8;
       context.beginPath();
       context.moveTo(markerX, entryY);
       context.lineTo(endX, entryY);
       context.stroke();
 
-      context.fillStyle = "#38d996";
+      context.fillStyle = entryColor;
       context.textAlign = "left";
       context.font = "8px ui-monospace, Consolas, monospace";
-      if (entryVisible) context.fillText("ENTRY", markerX + 5, entryY - 6);
+      if (entryVisible) context.fillText(isShort ? "SHORT ENTRY" : "LONG ENTRY", markerX + 5, entryY - 6);
 
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
@@ -158,15 +167,17 @@
 
       if (position.closed) {
         const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
-        const maxReached = tpLevels.length ? Math.max(...tpLevels.map(Number)) : null;
-        if (Number.isFinite(maxReached)) {
-          const maxY = priceToY(layout, maxReached);
-          const greenTop = Math.min(entryY, maxY);
+        const reachedTarget = tpLevels.length
+          ? (isShort ? Math.min(...tpLevels.map(Number)) : Math.max(...tpLevels.map(Number)))
+          : null;
+        if (Number.isFinite(reachedTarget)) {
+          const targetY = priceToY(layout, reachedTarget);
+          const greenTop = Math.min(entryY, targetY);
           context.fillStyle = "rgba(56, 217, 150, 0.035)";
-          context.fillRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - maxY)));
+          context.fillRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
           context.strokeStyle = "rgba(56, 217, 150, 0.72)";
           context.lineWidth = 0.8;
-          context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - maxY)));
+          context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
         }
         context.fillStyle = "#ff6874";
         context.textAlign = "center";
