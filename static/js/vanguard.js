@@ -165,7 +165,7 @@
         });
       }
 
-      if (position.closed) {
+      if (position.closed || isShort) {
         const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
         const reachedTarget = tpLevels.length
           ? (isShort ? Math.min(...tpLevels.map(Number)) : Math.max(...tpLevels.map(Number)))
@@ -179,6 +179,9 @@
           context.lineWidth = 0.8;
           context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
         }
+      }
+
+      if (position.closed) {
         context.fillStyle = "#ff6874";
         context.textAlign = "center";
         context.font = "800 8px ui-monospace, Consolas, monospace";
