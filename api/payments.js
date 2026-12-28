@@ -10,11 +10,13 @@ const nowPaymentsKey = process.env.NOWPAYMENTS_API_KEY;
 const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
 const ipnCallbackUrl = process.env.NOWPAYMENTS_IPN_CALLBACK_URL ||
   'https://mglsignal.com/api/payments?action=webhook';
+const wireSecretKey = process.env.WIRE_SECRET_KEY;
 const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const supabase = supabaseUrl && serviceRoleKey
   ? createClient(supabaseUrl, serviceRoleKey)
   : null;
 
+const wireDeltaAmount = 18000;
 const plans = {
   delta: { price: 5, name: 'Delta' }
 };
@@ -202,6 +204,142 @@ async function createSubscriptionInvoice(req, res) {
   } catch (error) {
     console.error('Subscription invoice creation failed:', error.message);
     return res.status(502).json({ error: 'Payment service is temporarily unavailable' });
+  }
+}
+
+async function createWireResource(path, idempotencyKey, body) {
+  const response = await fetch(`https://api.wire.mn/v1/${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${wireSecretKey}`,
+      'Idempotency-Key': idempotencyKey,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000)
+  });
+  const responseText = await response.text();
+  let data;
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    throw new Error(`Wire API returned invalid JSON (${response.status})`);
+  }
+  if (!response.ok) {
+    const reason = typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string'
+        ? data.error
+        : 'request rejected';
+    throw new Error(`Wire API request failed (${response.status}): ${reason}`);
+  }
+  return data;
+}
+
+async function createWireSubscriptionCheckout(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!isObject(req.body) || req.body.plan !== 'delta') {
+    return res.status(400).json({ error: 'Wire QR payment is currently available for the Delta plan only' });
+  }
+
+  let orderId;
+  try {
+    const authHeader = req.headers.authorization || '';
+    const accessToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Sign in to purchase a subscription' });
+    }
+    if (!supabaseUrl || !supabaseApiKey || !supabase || !wireSecretKey || !clerkSecretKey) {
+      console.error('Wire subscription configuration is incomplete');
+      return res.status(503).json({ error: 'Payment service is not configured' });
+    }
+
+    let clerkPayload;
+    try {
+      clerkPayload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
+    } catch {
+      return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
+    }
+    if (!clerkPayload?.sub) {
+      return res.status(401).json({ error: 'Unable to verify your account' });
+    }
+
+    const clerk = createClerkClient({ secretKey: clerkSecretKey });
+    const clerkUser = await clerk.users.getUser(clerkPayload.sub);
+    let profileId;
+    try {
+      profileId = await resolveSupabaseUserId(clerk, clerkUser, clerkPayload.sub);
+    } catch (error) {
+      console.error('Failed to resolve Supabase user for Wire subscription:', error.message);
+      return res.status(503).json({ error: 'Unable to prepare your account for payment' });
+    }
+
+    orderId = randomUUID();
+    const { error: orderError } = await supabase
+      .from('subscription_orders')
+      .insert({
+        order_id: orderId,
+        user_id: profileId,
+        plan: 'delta',
+        price_amount: wireDeltaAmount,
+        price_currency: 'mnt',
+        pay_currency: 'wire'
+      });
+    if (orderError) {
+      console.error('Failed to record Wire subscription order:', orderError.message);
+      return res.status(503).json({ error: 'Unable to create a payment order right now' });
+    }
+
+    const intent = await createWireResource(
+      'payment_intents',
+      `wire-delta-intent-${orderId}`,
+      { amount: wireDeltaAmount, currency: 'MNT' }
+    );
+    if (typeof intent?.id !== 'string' || !/^pi_[a-z0-9]+$/i.test(intent.id)) {
+      throw new Error('Wire API did not return a valid payment intent');
+    }
+
+    const checkout = await createWireResource(
+      'checkout/sessions',
+      `wire-delta-checkout-${orderId}`,
+      {
+        payment_intent: intent.id,
+        success_url: 'https://mglsignal.com/main_pricing.html?payment=processing&plan=delta&provider=wire',
+        cancel_url: 'https://mglsignal.com/main_pricing.html?plan=delta'
+      }
+    );
+    const checkoutUrl = typeof checkout?.url === 'string' ? new URL(checkout.url) : null;
+    if (
+      !checkoutUrl ||
+      checkoutUrl.protocol !== 'https:' ||
+      checkoutUrl.hostname !== 'pay.wire.mn' ||
+      !checkoutUrl.pathname.startsWith('/c/')
+    ) {
+      throw new Error('Wire API did not return a valid checkout URL');
+    }
+
+    const { error: invoiceUpdateError } = await supabase
+      .from('subscription_orders')
+      .update({ invoice_id: intent.id })
+      .eq('order_id', orderId)
+      .eq('status', 'pending');
+    if (invoiceUpdateError) {
+      console.error('Failed to link Wire payment intent to subscription order:', invoiceUpdateError.message);
+      throw new Error('Failed to prepare Wire checkout');
+    }
+
+    return res.status(200).json({ checkoutUrl: checkoutUrl.href });
+  } catch (error) {
+    if (orderId) {
+      const { error: cancelError } = await markOrderCancelled('subscription_orders', orderId);
+      if (cancelError) {
+        console.error('Failed to cancel subscription order after Wire checkout failure:', cancelError.message);
+      }
+    }
+    console.error('Wire subscription checkout creation failed:', error.message);
+    return res.status(502).json({ error: 'Failed to create Wire QR payment' });
   }
 }
 
@@ -404,6 +542,9 @@ export default async function handler(req, res) {
   if (action === 'subscription') {
     return createSubscriptionInvoice(req, res);
   }
+  if (action === 'wire-subscription') {
+    return createWireSubscriptionCheckout(req, res);
+  }
   if (action === 'donation') {
     return createDonationInvoice(req, res);
   }
@@ -412,3 +553,7 @@ export default async function handler(req, res) {
   }
   return res.status(400).json({ error: 'A valid payment action is required' });
 }
+
+
+
+

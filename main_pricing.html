@@ -79,11 +79,13 @@
                 "modal-alpha-title": "Alpha эрх идэвхжүүлэх · $50",
                 "modal-beta-title": "Beta эрх идэвхжүүлэх · $10",
                 "modal-gamma-title": "Gamma эрх идэвхжүүлэх · $10",
-                "modal-delta-title": "Delta эрх идэвхжүүлэх · $5",
+                "modal-delta-title": "Delta эрх идэвхжүүлэх · $5 / ₮18,000",
                 "modal-epsilon-title": "Epsilon эрх идэвхжүүлэх · $5",
                 "badge-popular": "Хамгийн эрэлттэй",
                 "btn-messenger": "Админтой холбогдох",
-                "payment-pending-msg": "Төлбөрийн баталгааг хүлээж байна. NOWPayments баталгаажуулсны дараа сонгосон багцын эрх идэвхжинэ."
+                "btn-wire-payment": "Wire.mn QR-аар төлөх · ₮18,000",
+                "delta-wire-price": "Wire.mn QR: ₮18,000 / сар",
+                "payment-pending-msg": "Төлбөрийн баталгааг хүлээж байна. Төлбөр баталгаажсаны дараа сонгосон багцын эрх идэвхжинэ."
             },
             en: {
                 "pricing-title": "Pricing Plans",
@@ -130,11 +132,13 @@
                 "modal-alpha-title": "Activate Alpha Access · $50",
                 "modal-beta-title": "Activate Beta Access · $10",
                 "modal-gamma-title": "Activate Gamma Access · $10",
-                "modal-delta-title": "Activate Delta Access · $5",
+                "modal-delta-title": "Activate Delta Access · $5 / ₮18,000",
                 "modal-epsilon-title": "Activate Epsilon Access · $5",
                 "badge-popular": "Most Popular",
                 "btn-messenger": "Contact via Messenger",
-                "payment-pending-msg": "Payment confirmation is pending. Your selected plan will activate after NOWPayments confirms your payment."
+                "btn-wire-payment": "Pay with Wire.mn QR · ₮18,000",
+                "delta-wire-price": "Wire.mn QR: ₮18,000 / month",
+                "payment-pending-msg": "Payment confirmation is pending. Your selected plan will activate after the payment is confirmed."
             }
         };
         Object.keys(pageTranslations).forEach(lang => {
@@ -253,6 +257,7 @@
                         <div class="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
                             <span class="text-4xl font-black text-white">$5<span data-i18n="price-per-month" class="text-sm font-normal text-gray-500 ml-1">/ сар</span></span>
                         </div>
+                        <p data-i18n="delta-wire-price" class="mb-2 text-xs font-semibold text-indigo-300">Wire.mn QR: ₮18,000 / сар</p>
                         <p data-i18n="plan-delta-desc" class="text-xs text-gray-400">Vanguard болон үндсэн үйлчилгээнүүд.</p>
                     </div>
                     <ul class="space-y-3 text-gray-300 mb-8 flex-grow">
@@ -309,6 +314,10 @@
                     <i class="fab fa-bitcoin mr-2 text-base"></i> КРИПТОГООР АВТОМАТАР ТӨЛӨХ
                 </button>
 
+                <button id="wire-payment-button" class="w-full border border-emerald-500/60 bg-emerald-500/10 text-emerald-300 font-black py-3.5 rounded-lg hover:bg-emerald-500 hover:text-black transition uppercase text-xs tracking-widest flex items-center justify-center" data-i18n="btn-wire-payment">
+                    <i class="fas fa-qrcode mr-2 text-base"></i> Wire.mn QR-аар төлөх · ₮18,000
+                </button>
+
                 <div class="flex items-center my-4">
                     <div class="flex-grow h-px bg-brand-border"></div>
                     <span class="px-3 text-[10px] text-gray-600 font-bold uppercase">Эсвэл</span>
@@ -331,6 +340,7 @@
             const skynetDownloadBtn = document.getElementById('skynet-download-btn');
             const close = document.getElementById('close-modal');
             const nowpaymentsBtn = document.getElementById('nowpayments-button');
+            const wirePaymentBtn = document.getElementById('wire-payment-button');
             const modalTitle = document.getElementById('payment-modal-title');
             let selectedPlan = 'alpha';
             const requestedPlan = new URLSearchParams(window.location.search).get('plan');
@@ -372,6 +382,7 @@
                 paidPlanButtons.forEach(button => button.addEventListener('click', (e) => {
                     e.preventDefault();
                     selectedPlan = button.dataset.plan;
+                    if (wirePaymentBtn) wirePaymentBtn.disabled = selectedPlan !== 'delta';
                     updatePaymentModalTitle();
                     if (!localStorage.getItem('user')) {
                         window.location.href = '/main_login.html';
@@ -421,6 +432,47 @@
                         console.error('Error:', error);
                         alert(error.message || 'Сүлжээний алдаа гарлаа.');
                         resetCryptoButton();
+                    }
+                });
+            }
+
+            if (wirePaymentBtn) {
+                wirePaymentBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    wirePaymentBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> ТӨЛБӨРИЙН QR БЭЛТГЭЖ БАЙНА...';
+                    wirePaymentBtn.disabled = true;
+
+                    try {
+                        const accessToken = await window.getClerkSessionToken();
+                        if (!accessToken) {
+                            window.location.href = '/main_login.html';
+                            return;
+                        }
+
+                        const response = await fetch('/api/payments?action=wire-subscription', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                Authorization: `Bearer ${accessToken}`
+                            },
+                            body: JSON.stringify({ plan: 'delta' })
+                        });
+                        const data = await response.json();
+                        if (!response.ok) {
+                            throw new Error(data.error || 'Wire QR төлбөр үүсгэж чадсангүй.');
+                        }
+                        if (typeof data.checkoutUrl !== 'string') {
+                            throw new Error('Wire checkout холбоос ирсэнгүй.');
+                        }
+                        window.location.href = data.checkoutUrl;
+                    } catch (error) {
+                        console.error('Wire payment error:', error);
+                        alert(error.message || 'Сүлжээний алдаа гарлаа.');
+                    } finally {
+                        const language = localStorage.getItem('lang') || 'mn';
+                        const label = window.translations?.[language]?.['btn-wire-payment'] || 'Wire.mn QR-аар төлөх · ₮18,000';
+                        wirePaymentBtn.innerHTML = `<i class="fas fa-qrcode mr-2 text-base"></i> ${label}`;
+                        wirePaymentBtn.disabled = selectedPlan !== 'delta';
                     }
                 });
             }
