@@ -863,6 +863,9 @@
         window.dispatchEvent(new CustomEvent("paidSignalLayout", {
             detail: {
                 ...state.layout,
+                market: state.market,
+                symbol: state.symbol,
+                interval: state.interval,
                 visibleCandles: candles,
                 allCandles: state.candles.slice()
             }

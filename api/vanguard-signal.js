@@ -4,6 +4,8 @@ import { calculateVanguardPositions } from '../lib/vanguard-signal.js';
 const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
 const clerkSecretKey = process.env.CLERK_SECRET_KEY;
+const goldWorkerUrl = (process.env.GOLD_WORKER_URL || '').trim().replace(/\/+$/, '');
+const goldWorkerApiKey = (process.env.GOLD_WORKER_API_KEY || '').trim();
 
 function bearer(req) {
   const authorization = req.headers.authorization || '';
@@ -72,8 +74,8 @@ async function hasVanguardMembership(accessToken) {
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
@@ -88,17 +90,92 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Unable to verify Vanguard membership' });
   }
 
-  const market = String(req.query.market || 'futures').toLowerCase();
-  const symbol = String(req.query.symbol || 'BTCUSDT').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const interval = String(req.query.interval || '1m');
+  const input = req.method === 'POST' && req.body && typeof req.body === 'object'
+    ? req.body
+    : req.query;
+  const market = String(input.market || 'futures').toLowerCase();
+  const symbol = String(input.symbol || 'BTCUSDT').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const interval = String(input.interval || '1m');
   const allowedIntervals = new Set(['1m', '3m', '5m', '15m', '30m', '1h', '2h', '4h', '6h', '12h', '1d', '1w', '1M']);
-  if (!['spot', 'futures'].includes(market)
+  if (!['spot', 'futures', 'gold'].includes(market)
     || !/^[A-Z0-9]{2,20}$/.test(symbol)
     || !allowedIntervals.has(interval)) {
     return res.status(400).json({ error: 'Invalid market or symbol' });
   }
 
+  if (req.method === 'POST') {
+    const sourceCandles = input.candles;
+    if (!Array.isArray(sourceCandles) || sourceCandles.length < 35 || sourceCandles.length > 3000) {
+      return res.status(400).json({ error: 'At least 35 and at most 3000 candles are required' });
+    }
+    const klines = [];
+    let previousTimestamp = -Infinity;
+    for (const row of sourceCandles) {
+      if (!Array.isArray(row) || row.length < 6) {
+        return res.status(400).json({ error: 'Invalid candle data' });
+      }
+      const candle = row.slice(0, 6).map(Number);
+      const [timestamp, open, high, low, close, volume] = candle;
+      if (!candle.every(Number.isFinite)
+        || timestamp <= previousTimestamp
+        || open <= 0
+        || high < Math.max(open, close)
+        || low > Math.min(open, close)
+        || low <= 0
+        || volume < 0) {
+        return res.status(400).json({ error: 'Invalid candle data' });
+      }
+      previousTimestamp = timestamp;
+      klines.push(candle);
+    }
+
+    return res.status(200).json({
+      market,
+      symbol: market === 'gold' ? 'XAUUSD' : symbol,
+      interval: market === 'gold' ? '1m' : interval,
+      positions: calculateVanguardPositions(klines)
+    });
+  }
+
   try {
+    if (market === 'gold') {
+      if (!goldWorkerUrl) {
+        return res.status(503).json({ error: 'Gold market data is not configured' });
+      }
+      const goldUrl = new URL(`${goldWorkerUrl}/api/history`);
+      goldUrl.search = new URLSearchParams({
+        symbol: 'XAU/USD',
+        interval: '1min',
+        limit: '1000'
+      }).toString();
+      const goldResponse = await fetch(goldUrl, {
+        headers: goldWorkerApiKey ? { 'x-api-key': goldWorkerApiKey } : {},
+        signal: AbortSignal.timeout(10000),
+        cache: 'no-store'
+      });
+      const goldPayload = await goldResponse.json();
+      if (!goldResponse.ok || !Array.isArray(goldPayload.candles)) {
+        console.error('[VANGUARD SIGNAL] Gold worker candles failed:', {
+          status: goldResponse.status,
+          error: goldPayload?.error
+        });
+        return res.status(502).json({
+          error: goldPayload?.error || 'Gold market candle service unavailable'
+        });
+      }
+      const klines = goldPayload.candles.map(row => [
+        Number(row[0]), Number(row[1]), Number(row[2]), Number(row[3]),
+        Number(row[4]), Number(row[5])
+      ]).filter(candle => candle.every(Number.isFinite));
+      return res.status(200).json({
+        market,
+        symbol: 'XAUUSD',
+        interval: '1m',
+        candles: klines,
+        positions: calculateVanguardPositions(klines)
+      });
+    }
+
     const host = market === 'futures'
       ? 'https://fapi.binance.com'
       : 'https://api.binance.com';

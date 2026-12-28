@@ -21,7 +21,14 @@
   let positions = [];
   let requestId = 0;
   let timer = null;
+  let candleRefreshTimer = null;
   let requestInProgress = false;
+  let chartSelection = "";
+  let lastCandleSignature = "";
+  let activeRequestSignature = "";
+  let lastSuccessfulCandleSignature = "";
+  let refreshPending = false;
+  let lastRequestAt = 0;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -194,26 +201,43 @@
 
   async function loadPositions() {
     const key = `${marketInput.value}|${symbolInput.value.trim().toUpperCase()}|${intervalInput.value}`;
-    if (requestInProgress) return;
+    if (chartSelection !== key || !chartLayout?.allCandles?.length) return;
+    const latestCandle = chartLayout.allCandles.at(-1);
+    const candleSignature = `${key}|${latestCandle[0]}|${latestCandle[2]}|${latestCandle[3]}|${latestCandle[4]}`;
+    if (requestInProgress) {
+      if (candleSignature !== activeRequestSignature) refreshPending = true;
+      return;
+    }
+    if (candleSignature === lastSuccessfulCandleSignature) return;
+    if (Date.now() - lastRequestAt < 15000) return;
     requestInProgress = true;
+    activeRequestSignature = candleSignature;
+    lastRequestAt = Date.now();
     const id = ++requestId;
     try {
       const accessToken = await window.getClerkSessionToken();
       if (!accessToken) throw new Error("Sign in required");
-      const selectedMarket = marketInput.value === "gold" ? "futures" : marketInput.value;
-      const params = new URLSearchParams({
-        market: selectedMarket,
-        symbol: symbolInput.value.trim().toUpperCase(),
-        interval: intervalInput.value,
-      });
-      const response = await fetch(`/api/vanguard-signal?${params}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const selectedMarket = marketInput.value;
+      const sourceCandles = chartLayout.allCandles.slice(-1000);
+      const response = await fetch("/api/vanguard-signal", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
         cache: "no-store",
+        body: JSON.stringify({
+          market: selectedMarket,
+          symbol: symbolInput.value.trim().toUpperCase(),
+          interval: selectedMarket === "gold" ? "1m" : intervalInput.value,
+          candles: sourceCandles,
+        }),
       });
       const payload = await response.json();
       if (id !== requestId) return;
       if (!response.ok) throw new Error(payload.error || "Vanguard signal unavailable");
       positions = Array.isArray(payload.positions) ? payload.positions : [];
+      lastSuccessfulCandleSignature = candleSignature;
       draw();
     } catch (error) {
       console.error("[VANGUARD SIGNAL]", error.message);
@@ -222,31 +246,56 @@
     } finally {
       requestInProgress = false;
       const currentKey = `${marketInput.value}|${symbolInput.value.trim().toUpperCase()}|${intervalInput.value}`;
-      if (currentKey !== key) loadPositions();
+      if (currentKey !== key || (refreshPending && Date.now() - lastRequestAt >= 15000)) {
+        refreshPending = false;
+        loadPositions();
+      } else if (refreshPending) {
+        refreshPending = false;
+      }
     }
   }
 
   window.addEventListener("paidSignalLayout", event => {
     chartLayout = event.detail;
     resize();
+    chartSelection = `${event.detail.market || marketInput.value}|${String(
+      event.detail.symbol || symbolInput.value,
+    ).trim().toUpperCase()}|${event.detail.interval || intervalInput.value}`;
+    const latestCandle = chartLayout.allCandles?.at(-1);
+    const signature = latestCandle
+      ? `${chartSelection}|${latestCandle[0]}|${latestCandle[2]}|${latestCandle[3]}|${latestCandle[4]}`
+      : "";
+    if (signature && signature !== lastCandleSignature) {
+      lastCandleSignature = signature;
+      window.clearTimeout(candleRefreshTimer);
+      candleRefreshTimer = window.setTimeout(loadPositions, 500);
+    }
   });
   marketInput.addEventListener("change", () => {
     requestId += 1;
-    loadPositions();
+    lastCandleSignature = "";
+    lastSuccessfulCandleSignature = "";
+    lastRequestAt = 0;
   });
   symbolInput.addEventListener("change", () => {
     requestId += 1;
-    loadPositions();
+    lastCandleSignature = "";
+    lastSuccessfulCandleSignature = "";
+    lastRequestAt = 0;
   });
   intervalInput.addEventListener("change", () => {
     requestId += 1;
-    loadPositions();
+    lastCandleSignature = "";
+    lastSuccessfulCandleSignature = "";
+    lastRequestAt = 0;
   });
   window.addEventListener("resize", resize);
 
   timer = window.setInterval(() => {
     loadPositions();
   }, 15000);
-  window.addEventListener("beforeunload", () => window.clearInterval(timer));
-  loadPositions();
+  window.addEventListener("beforeunload", () => {
+    window.clearInterval(timer);
+    window.clearTimeout(candleRefreshTimer);
+  });
 })();
