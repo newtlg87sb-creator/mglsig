@@ -79,18 +79,20 @@
                         description: lang === 'mn'
                             ? 'Зах зээлийн график, лаа болон RSI/MACD индикаторуудтай интерактив шинжилгээний хэрэгсэл.'
                             : 'Interactive market chart with candlesticks and RSI/MACD indicators.',
-                        link: '/signal_paidsignal1.html',
+                        link: '/signal_vanguard.html',
                         image: '/static/images/iceberg1.jpg',
-                        imageAlt: 'Iceberg trading signal chart'
+                        imageAlt: 'Iceberg trading signal chart',
+                        status: 'coming_soon'
                     },
                     {
                         title: 'Trendcatcher',
                         description: lang === 'mn'
                             ? 'RSI-ийн сүүлийн 4 range, range бүрийн өсөлт/уналтын mass, HH/LL BOS түвшин болон BOS-д суурилсан трендийг харуулна.'
                             : 'Shows the latest four RSI ranges, each range’s bullish/bearish mass, HH/LL BOS levels, and a BOS-based trend.',
-                        link: '/signal_paidsignal2.html',
+                        link: '/signal_vanguard.html',
                         image: '/static/images/Trendcatcher.jpg',
-                        imageAlt: 'Trendcatcher RSI range and BOS trend chart'
+                        imageAlt: 'Trendcatcher RSI range and BOS trend chart',
+                        status: 'coming_soon'
                     }
                 ];
 
@@ -99,7 +101,7 @@
                     : "Exclusive high-precision trading signals and analytical tools for VIP members.";
 
                 container.innerHTML = alphaSignals.map(item => `
-                    <a href="${item.link}" class="group block bg-brand-dark-blue border border-brand-border rounded-xl overflow-hidden hover:border-brand-gold/50 transition duration-300 shadow-lg">
+                    <a href="${item.link}" ${item.status === 'coming_soon' ? 'data-coming-soon' : ''} class="group block bg-brand-dark-blue border border-brand-border rounded-xl overflow-hidden hover:border-brand-gold/50 transition duration-300 shadow-lg">
                         ${item.image
                             ? `<img src="${item.image}" alt="${item.imageAlt}" class="block w-full h-auto max-h-[520px] object-contain bg-[#07090d] border-b border-brand-border">`
                             : `<div class="flex min-h-48 items-center justify-center bg-[#07090d] border-b border-brand-border text-gray-600"><div class="text-center"><i class="fas fa-image text-3xl mb-3"></i><p class="text-xs uppercase tracking-widest">${lang === 'mn' ? 'Зураг дараа нэмнэ' : 'Image to be added'}</p></div></div>`
@@ -116,13 +118,26 @@
                             </div>
                             <div class="flex items-center space-x-3">
                                 ${item.status === 'coming_soon' ? 
-                                    `<span class="text-[9px] bg-gray-800 text-gray-400 px-2 py-1 rounded uppercase font-black tracking-tighter">Coming Soon</span>` : 
+                                    `<span class="text-[9px] bg-gray-800 text-gray-400 px-2 py-1 rounded uppercase font-black tracking-tighter">${lang === 'mn' ? 'Түр бэлэн биш' : 'Coming Soon'}</span>` : 
                                     `<i class="fas fa-chevron-right text-gray-600 group-hover:text-brand-gold transform group-hover:translate-x-1 transition"></i>`
                                 }
                             </div>
                         </div>
                     </a>
                 `).join('');
+
+                container.querySelectorAll('[data-coming-soon]').forEach(link => {
+                    link.addEventListener('click', event => {
+                        event.preventDefault();
+                        const currentLanguage = localStorage.getItem('lang') || 'mn';
+                        const message = currentLanguage === 'mn'
+                            ? 'Түр бэлэн биш байна. Delta багцын Vanguard сигналыг үзэх үү?'
+                            : 'This signal is not available yet. Would you like to view the Delta plan Vanguard signal?';
+                        if (window.confirm(message)) {
+                            window.location.href = '/signal_vanguard.html';
+                        }
+                    });
+                });
             };
 
             renderAlphaSignals();
