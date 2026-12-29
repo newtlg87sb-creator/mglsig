@@ -139,14 +139,6 @@ export function calculateVanguardPositions(klines) {
   }
 
   for (const position of positions) {
-    if (Number(position.stopLoss) === 0) {
-      position.closed = true;
-      position.closedIndex = position.entryIndex;
-      position.closedAt = position.entry;
-      position.closedReason = 'stop_loss';
-      position.endIndex = position.entryIndex;
-      continue;
-    }
     for (let index = position.entryIndex + 1;
       index < klines.length && index <= position.endIndex;
       index += 1) {

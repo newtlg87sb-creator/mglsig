@@ -210,56 +210,6 @@
       }
     }
 
-    const timelineY = Math.max(layout.plotTop + 20, layout.plotBottom - 10);
-    const timelineLeft = layout.plotLeft;
-    const timelineRight = layout.plotLeft + layout.plotWidth;
-    const timelinePositions = positions
-      .filter(position => {
-        const positionIndex = Number.isFinite(Number(position.entryIndex))
-          ? Number(position.entryIndex)
-          : Number(position.entryTime);
-        return positionIndex >= layout.start && positionIndex < layout.start + layout.candles.length;
-      })
-      .sort((left, right) => {
-        const leftClosed = left.closed === true || Number(left.stopLoss) === 0;
-        const rightClosed = right.closed === true || Number(right.stopLoss) === 0;
-        if (leftClosed !== rightClosed) return leftClosed ? 1 : -1;
-        return Number(left.entryTime || 0) - Number(right.entryTime || 0);
-      });
-
-    if (timelinePositions.length) {
-      context.strokeStyle = "rgba(148, 163, 184, 0.42)";
-      context.lineWidth = 1;
-      context.beginPath();
-      context.moveTo(timelineLeft, timelineY);
-      context.lineTo(timelineRight, timelineY);
-      context.stroke();
-
-      const spacing = timelinePositions.length === 1
-        ? 0
-        : Math.min(104, layout.plotWidth / Math.max(1, timelinePositions.length - 1));
-      const timelineWidth = spacing * Math.max(0, timelinePositions.length - 1);
-      const timelineStart = timelinePositions.length === 1
-        ? (timelineLeft + timelineRight) / 2
-        : timelineLeft + Math.max(0, (layout.plotWidth - timelineWidth) / 2);
-
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.font = "800 8px ui-monospace, Consolas, monospace";
-      timelinePositions.forEach((position, timelineIndex) => {
-        const isClosed = position.closed === true || Number(position.stopLoss) === 0;
-        const markerX = timelineStart + timelineIndex * spacing;
-        context.strokeStyle = isClosed ? "#ff6874" : (position.side === "short" ? "#f59e0b" : "#38d996");
-        context.fillStyle = isClosed ? "#ff6874" : (position.side === "short" ? "#f59e0b" : "#38d996");
-        context.lineWidth = 1;
-        context.beginPath();
-        context.moveTo(markerX, timelineY - 4);
-        context.lineTo(markerX, timelineY + 4);
-        context.stroke();
-        context.fillText(isClosed ? "CLOSED" : "OPEN", markerX, timelineY - 9);
-      });
-    }
-
     context.restore();
   }
 
