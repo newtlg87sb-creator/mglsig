@@ -166,10 +166,6 @@
             throw new Error(result.error || `Alpha access check failed (${response.status})`);
         }
 
-        window.supabaseClient?.auth.getSession().then(({ data }) => {
-            if (data?.session) window.location.replace(requestedPage || 'index.html');
-        });
-
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             try {

@@ -162,10 +162,6 @@
         const registerForm = document.getElementById('register-form');
         const googleRegisterButton = document.getElementById('google-register-btn');
 
-        window.supabaseClient?.auth.getSession().then(({ data }) => {
-            if (data?.session) window.location.replace('index.html');
-        });
-
         registerForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             errorDiv.classList.add('hidden');

@@ -331,17 +331,6 @@ async function checkUserLogin() {
         localStorage.setItem('user', JSON.stringify(user));
         userStr = JSON.stringify(user);
 
-        const path = window.location.pathname;
-        if (path.includes('main_login.html') || path.includes('main_register.html')) {
-            const nextPage = new URLSearchParams(window.location.search).get('next');
-            const isProtectedRedirect = path.includes('main_login.html') &&
-                ['/data.html', '/main_chart.html', '/cards.html', '/condition.html'].includes(nextPage);
-            if (!isProtectedRedirect) {
-                window.location.href = 'index.html';
-                return;
-            }
-        }
-
         const lockOverlay = document.getElementById('lock-overlay');
         if (lockOverlay) {
             lockOverlay.remove();
