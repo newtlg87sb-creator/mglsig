@@ -181,26 +181,6 @@
         }
       }
 
-      if (position.closed) {
-        const boxWidth = 64;
-        const boxHeight = 12;
-        const boxX = Math.max(
-          layout.plotLeft,
-          Math.min(layout.plotLeft + layout.plotWidth - boxWidth, markerX + (endX - markerX) / 2 - boxWidth / 2),
-        );
-        const boxY = layout.plotBottom + 12;
-
-        context.strokeStyle = "#ff6874";
-        context.lineWidth = 1;
-        context.strokeRect(boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1);
-        context.fillStyle = "#080b10";
-        context.fillRect(boxX + 1.5, boxY + 1.5, boxWidth - 3, boxHeight - 3);
-        context.fillStyle = "#ff6874";
-        context.textAlign = "center";
-        context.font = "700 8px ui-monospace, Consolas, monospace";
-        context.fillText("CLOSED", boxX + boxWidth / 2, boxY + boxHeight / 2);
-      }
-
       if (Number.isFinite(position.stopLoss)) {
         const stopY = priceToY(layout, Number(position.stopLoss));
         const topY = Math.min(entryY, stopY);
