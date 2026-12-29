@@ -55,23 +55,27 @@ test("open short signals keep a target inside their negative MACD phase", () => 
 test("short signals remain open until price opens above their stop-loss", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
-  const openShort = shorts.find(position =>
-    !position.closed && Number.isFinite(position.stopLoss)
+  const shortsWithStopLoss = shorts.filter(position =>
+    Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(openShort);
-  assert.notEqual(openShort.closedReason, "macd_zero_cross");
+  assert.ok(shortsWithStopLoss.length > 0);
+  assert.ok(shortsWithStopLoss.every(position =>
+    !position.closed || position.closedReason === "stop_loss"
+  ));
 });
 
 test("long signals remain open until price opens below their stop-loss", () => {
   const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
     .filter(position => position.side === "long");
-  const openLong = longs.find(position =>
-    !position.closed && Number.isFinite(position.stopLoss)
+  const longsWithStopLoss = longs.filter(position =>
+    Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(openLong);
-  assert.notEqual(openLong.closedReason, "macd_zero_cross");
+  assert.ok(longsWithStopLoss.length > 0);
+  assert.ok(longsWithStopLoss.every(position =>
+    !position.closed || position.closedReason === "stop_loss"
+  ));
 });
 
 test("latest open close rule uses strict directional stop-loss comparisons", () => {

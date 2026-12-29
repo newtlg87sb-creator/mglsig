@@ -151,7 +151,7 @@ export function calculateVanguardPositions(klines) {
 
   for (const position of positions) {
     for (let index = position.entryIndex + 1;
-      index < klines.length && index <= position.endIndex;
+      index < klines.length;
       index += 1) {
       const openPrice = Number(klines[index]?.[1]);
       if (isVanguardStopLossHit(position.side, openPrice, position.stopLoss)) {
@@ -166,18 +166,6 @@ export function calculateVanguardPositions(klines) {
         );
         position.tpLevelIndices = reachedIndices;
         break;
-      }
-    }
-
-    if (!position.closed
-      && Number.isFinite(position.stopLoss)
-      && position.stopLoss > 0) {
-      const latestOpen = Number(klines.at(-1)?.[1]);
-      if (isVanguardStopLossHit(position.side, latestOpen, position.stopLoss)) {
-        position.closed = true;
-        position.closedIndex = klines.length - 1;
-        position.closedAt = latestOpen;
-        position.closedReason = 'stop_loss';
       }
     }
   }
