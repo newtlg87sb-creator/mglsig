@@ -47,32 +47,6 @@ export function calculateVanguardPositions(klines) {
   let activeLong = null;
   let activeShort = null;
 
-  const updateLongTargets = (position, price, candleIndex) => {
-    if (!position || !Number.isFinite(price) || price <= position.entry) return;
-    const targets = position.tpLevelCandidates || [];
-    targets.push({ price, index: candleIndex });
-    targets.sort((left, right) => right.price - left.price);
-    position.tpLevelCandidates = targets
-      .filter((target, targetIndex, allTargets) =>
-        allTargets.findIndex(candidate => candidate.index === target.index) === targetIndex
-      )
-      .slice(0, 3)
-      .sort((left, right) => left.price - right.price);
-  };
-
-  const updateShortTargets = (position, price, candleIndex) => {
-    if (!position || !Number.isFinite(price) || price >= position.entry) return;
-    const targets = position.tpLevelCandidates || [];
-    targets.push({ price, index: candleIndex });
-    targets.sort((left, right) => left.price - right.price);
-    position.tpLevelCandidates = targets
-      .filter((target, targetIndex, allTargets) =>
-        allTargets.findIndex(candidate => candidate.index === target.index) === targetIndex
-      )
-      .slice(0, 3)
-      .sort((left, right) => right.price - left.price);
-  };
-
   for (let index = 1; index < macd.length - 1; index += 1) {
     const value = macd[index];
     const previous = macd[index - 1];
@@ -138,9 +112,6 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeLong) {
         activeLong.endIndex = candleIndex;
-        updateLongTargets(activeLong, openPrice, candleIndex);
-        activeLong.tpLevels = (activeLong.tpLevelCandidates || []).map(target => target.price);
-        activeLong.tpLevelIndices = (activeLong.tpLevelCandidates || []).map(target => target.index);
       }
     } else if (value < 0) {
       if (!activeTrough) {
@@ -155,9 +126,6 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeShort) {
         activeShort.endIndex = candleIndex;
-        updateShortTargets(activeShort, openPrice, candleIndex);
-        activeShort.tpLevels = (activeShort.tpLevelCandidates || []).map(target => target.price);
-        activeShort.tpLevelIndices = (activeShort.tpLevelCandidates || []).map(target => target.index);
       }
     }
   }
@@ -184,6 +152,36 @@ export function calculateVanguardPositions(klines) {
         break;
       }
     }
+
+    const targets = [];
+    const searchEnd = Math.min(position.endIndex, klines.length - 2);
+    for (let index = position.entryIndex + 2; index <= searchEnd; index += 1) {
+      const previousHigh = Number(klines[index - 1]?.[2]);
+      const currentHigh = Number(klines[index]?.[2]);
+      const nextHigh = Number(klines[index + 1]?.[2]);
+      const previousLow = Number(klines[index - 1]?.[3]);
+      const currentLow = Number(klines[index]?.[3]);
+      const nextLow = Number(klines[index + 1]?.[3]);
+
+      if (position.side === 'long') {
+        if (currentHigh > position.entry
+          && currentHigh > previousHigh
+          && currentHigh >= nextHigh) {
+          targets.push({ price: currentHigh, index });
+        }
+      } else {
+        if (currentLow < position.entry
+          && currentLow < previousLow
+          && currentLow <= nextLow) {
+          targets.push({ price: currentLow, index });
+        }
+      }
+
+      if (targets.length === 3) break;
+    }
+
+    position.tpLevels = targets.map(target => target.price);
+    position.tpLevelIndices = targets.map(target => target.index);
   }
 
   return positions.map(position => ({
