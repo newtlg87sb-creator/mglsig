@@ -27,11 +27,6 @@ test("Vanguard returns long and short signals with directionally correct levels"
   assert.ok(longs.length > 0);
   assert.ok(shorts.length > 0);
   assert.ok(positions.every(position => position.endIndex < candles.length - 1));
-  assert.ok(positions.every(position =>
-    position.tpLevels.length <= 3 &&
-    position.tpLevels.length === position.tpLevelIndices.length &&
-    new Set(position.tpLevelIndices).size === position.tpLevelIndices.length
-  ));
   assert.ok(longs.every(position =>
     (position.stopLoss === null || position.stopLoss < position.entry) &&
     position.tpLevels.every(level => level > position.entry)

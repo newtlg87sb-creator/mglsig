@@ -112,6 +112,10 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeLong) {
         activeLong.endIndex = candleIndex;
+        if (activePeak.maxPrice > activeLong.entry) {
+          activeLong.tpLevels = [activePeak.maxPrice];
+          activeLong.tpLevelIndices = [activePeak.peakIndex];
+        }
       }
     } else if (value < 0) {
       if (!activeTrough) {
@@ -126,6 +130,10 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeShort) {
         activeShort.endIndex = candleIndex;
+        if (activeTrough.minPrice < activeShort.entry) {
+          activeShort.tpLevels = [activeTrough.minPrice];
+          activeShort.tpLevelIndices = [activeTrough.troughIndex];
+        }
       }
     }
   }
@@ -152,36 +160,6 @@ export function calculateVanguardPositions(klines) {
         break;
       }
     }
-
-    const targets = [];
-    const searchEnd = Math.min(position.endIndex, klines.length - 2);
-    for (let index = position.entryIndex + 2; index <= searchEnd; index += 1) {
-      const previousHigh = Number(klines[index - 1]?.[2]);
-      const currentHigh = Number(klines[index]?.[2]);
-      const nextHigh = Number(klines[index + 1]?.[2]);
-      const previousLow = Number(klines[index - 1]?.[3]);
-      const currentLow = Number(klines[index]?.[3]);
-      const nextLow = Number(klines[index + 1]?.[3]);
-
-      if (position.side === 'long') {
-        if (currentHigh > position.entry
-          && currentHigh > previousHigh
-          && currentHigh >= nextHigh) {
-          targets.push({ price: currentHigh, index });
-        }
-      } else {
-        if (currentLow < position.entry
-          && currentLow < previousLow
-          && currentLow <= nextLow) {
-          targets.push({ price: currentLow, index });
-        }
-      }
-
-      if (targets.length === 3) break;
-    }
-
-    position.tpLevels = targets.map(target => target.price);
-    position.tpLevelIndices = targets.map(target => target.index);
   }
 
   return positions.map(position => ({
@@ -192,7 +170,6 @@ export function calculateVanguardPositions(klines) {
     entry: position.entry,
     stopLoss: position.stopLoss,
     tpLevels: position.tpLevels,
-    tpLevelIndices: position.tpLevelIndices || [],
     endTime: Number(klines[position.endIndex]?.[0]),
     endIndex: position.endIndex,
     closed: position.closed,
