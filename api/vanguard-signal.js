@@ -57,6 +57,11 @@ export function calculateVanguardPositions(klines) {
     if (!Number.isFinite(openPrice)) continue;
 
     if (previous >= 0 && value < 0) {
+      for (const openPosition of positions) {
+        if (openPosition.side === 'long' && !openPosition.closed) {
+          openPosition.phaseEndIndex = candleIndex - 1;
+        }
+      }
       if (activePeak) {
         previousPeak = completedPeak;
         completedPeak = activePeak;
@@ -85,6 +90,7 @@ export function calculateVanguardPositions(klines) {
             tpLevels: [completedPeak.maxPrice],
             tpLevelIndices: [completedPeak.peakIndex],
             endIndex: candleIndex,
+            phaseEndIndex: candleIndex,
             closed: false
           });
         }
@@ -97,6 +103,11 @@ export function calculateVanguardPositions(klines) {
         macdValue: value
       };
     } else if (previous <= 0 && value > 0) {
+      for (const openPosition of positions) {
+        if (openPosition.side === 'short' && !openPosition.closed) {
+          openPosition.phaseEndIndex = candleIndex - 1;
+        }
+      }
       if (activeTrough) {
         previousTrough = completedTrough;
         completedTrough = activeTrough;
@@ -126,6 +137,7 @@ export function calculateVanguardPositions(klines) {
             tpLevels: [completedTrough.minPrice],
             tpLevelIndices: [completedTrough.troughIndex],
             endIndex: candleIndex,
+            phaseEndIndex: candleIndex,
             closed: false
           });
         }
@@ -161,6 +173,12 @@ export function calculateVanguardPositions(klines) {
   }
 
   for (const position of positions) {
+    if (!position.closed) {
+      position.phaseEndIndex = klines.length - 1;
+    }
+  }
+
+  for (const position of positions) {
     for (let index = position.entryIndex + 1; index < klines.length; index += 1) {
       const openPrice = Number(klines[index]?.[1]);
       const stopLossHit = position.side === 'short'
@@ -190,6 +208,7 @@ export function calculateVanguardPositions(klines) {
     stopLoss: position.stopLoss,
     tpLevels: position.tpLevels,
     tpLevelIndices: position.tpLevelIndices,
+    phaseEndIndex: position.phaseEndIndex,
     endTime: Number(klines[position.endIndex]?.[0]),
     endIndex: position.endIndex,
     closed: position.closed,

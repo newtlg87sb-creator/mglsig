@@ -70,6 +70,17 @@ test("TP levels expose their exact local candle indices", () => {
   ));
 });
 
+test("open positions expose a MACD phase end for horizontal TP/SL lines", () => {
+  const positions = calculateVanguardPositions(createDecliningWaveCandles(500));
+  const openPositions = positions.filter(position => !position.closed);
+
+  assert.ok(openPositions.length > 0);
+  assert.ok(openPositions.every(position =>
+    Number.isInteger(position.phaseEndIndex) &&
+    position.phaseEndIndex >= position.entryIndex
+  ));
+});
+
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
   const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

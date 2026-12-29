@@ -113,14 +113,13 @@
       const entryVisible = entryIndex >= layout.start;
       const markerX = indexToX(layout, Math.max(entryIndex, layout.start));
       const entryY = priceToY(layout, Number(position.entry));
-      const localTpIndices = Array.isArray(position.tpLevelIndices)
-        ? position.tpLevelIndices.map(Number).filter(Number.isFinite)
-        : [];
       const localEndIndex = position.closed
         ? (Number.isFinite(Number(position.closedIndex))
           ? Number(position.closedIndex)
           : endIndex)
-        : (localTpIndices.at(-1) ?? endIndex);
+        : (Number.isFinite(Number(position.phaseEndIndex))
+          ? Number(position.phaseEndIndex)
+          : endIndex);
       const localEndIndexClamped = Math.min(
         Math.max(localEndIndex, entryIndex),
         visibleEnd - 1,
@@ -158,28 +157,20 @@
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
           const levelY = priceToY(layout, Number(levelPrice));
-          const levelIndexValue = localTpIndices[levelIndex];
-          const levelEndIndex = Number.isFinite(levelIndexValue)
-            ? levelIndexValue
-            : endIndex;
-          const levelEndX = levelEndIndex >= layout.start &&
-            levelEndIndex < layout.start + layout.candles.length
-            ? indexToX(layout, levelEndIndex)
-            : layout.plotLeft + layout.plotWidth;
           context.strokeStyle = levelIndex === position.tpLevels.length - 1
             ? "rgba(56, 217, 150, 0.95)"
             : "rgba(56, 217, 150, 0.58)";
           context.lineWidth = levelIndex === position.tpLevels.length - 1 ? 0.9 : 0.7;
           context.beginPath();
           context.moveTo(markerX, levelY);
-          context.lineTo(levelEndX, levelY);
+          context.lineTo(endX, levelY);
           context.stroke();
           context.fillStyle = "#38d996";
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
           context.fillText(
             `TP${levelIndex + 1} ${Number(levelPrice).toFixed(2)}`,
-            levelEndX - 3,
+            endX - 3,
             levelY - 4,
           );
         });
