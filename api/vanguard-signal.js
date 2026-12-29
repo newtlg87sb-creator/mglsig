@@ -145,6 +145,11 @@ export function calculateVanguardPositions(klines) {
       activeTrough = null;
       activePeak = { startIndex: candleIndex, peakIndex: candleIndex, maxPrice: openPrice, macdValue: value };
     } else if (value > 0) {
+      for (const openPosition of positions) {
+        if (openPosition.side === 'long' && !openPosition.closed) {
+          openPosition.phaseEndIndex = candleIndex;
+        }
+      }
       if (!activePeak) {
         activePeak = { startIndex: candleIndex, peakIndex: candleIndex, maxPrice: openPrice, macdValue: value };
       } else {
@@ -155,6 +160,11 @@ export function calculateVanguardPositions(klines) {
         }
       }
     } else if (value < 0) {
+      for (const openPosition of positions) {
+        if (openPosition.side === 'short' && !openPosition.closed) {
+          openPosition.phaseEndIndex = candleIndex;
+        }
+      }
       if (!activeTrough) {
         activeTrough = {
           startIndex: candleIndex,
@@ -169,12 +179,6 @@ export function calculateVanguardPositions(klines) {
           activeTrough.macdValue = value;
         }
       }
-    }
-  }
-
-  for (const position of positions) {
-    if (!position.closed) {
-      position.phaseEndIndex = klines.length - 1;
     }
   }
 
