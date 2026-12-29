@@ -26,7 +26,6 @@ test("Vanguard returns long and short signals with directionally correct levels"
 
   assert.ok(longs.length > 0);
   assert.ok(shorts.length > 0);
-  assert.ok(positions.every(position => position.endIndex < candles.length - 1));
   assert.ok(longs.every(position =>
     (position.stopLoss === null || position.stopLoss < position.entry) &&
     position.tpLevels.every(level => level > position.entry)
@@ -44,31 +43,52 @@ test("open short signals keep a target inside their negative MACD phase", () => 
   const openShort = shorts.find(position => !position.closed);
 
   assert.ok(openShort);
-  assert.ok(openShort.endIndex < candles.length - 1);
   assert.ok(openShort.tpLevels.every(level => level < openShort.entry));
 });
 
-test("short signals close on the positive MACD zero cross", () => {
+test("short signals stay open after a positive MACD zero cross", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
-  const crossedShort = shorts.find(position =>
-    position.closed && position.closedReason === "macd_zero_cross"
-  );
+  const openShort = shorts.find(position => !position.closed);
 
-  assert.ok(crossedShort);
-  assert.ok(crossedShort.closedIndex === crossedShort.endIndex);
+  assert.ok(openShort);
+  assert.equal(openShort.closed, false);
+  assert.equal(openShort.closedReason, null);
 });
 
-test("long signals close on the negative MACD zero cross", () => {
+test("long signals stay open after a negative MACD zero cross", () => {
   const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
     .filter(position => position.side === "long");
-  const crossedLong = longs.find(position =>
-    position.closed && position.closedReason === "macd_zero_cross"
+  const openLong = longs.find(position => !position.closed);
+
+  assert.ok(openLong);
+  assert.equal(openLong.closed, false);
+  assert.equal(openLong.closedReason, null);
+  assert.ok(openLong.tpLevels.every(level => level > openLong.entry));
+});
+
+test("positions close only when open price reaches stop-loss", () => {
+  const candles = Array.from({ length: 100 }, (_, index) => {
+    const close = index < 30
+      ? 100 + index * 2
+      : index < 45
+        ? 160 - (index - 30) * 2
+        : 100;
+    const open = index === 46 ? 170 : close;
+    return [index, open, Math.max(open, close), Math.min(open, close), close, 1];
+  });
+  const positions = calculateVanguardPositions(candles);
+  const stoppedPositions = positions.filter(position =>
+    position.closed && position.closedReason === "stop_loss"
   );
 
-  assert.ok(crossedLong);
-  assert.ok(crossedLong.closedIndex === crossedLong.endIndex);
-  assert.ok(crossedLong.tpLevels.every(level => level > crossedLong.entry));
+  assert.ok(stoppedPositions.length > 0);
+  assert.ok(stoppedPositions.every(position => {
+    if (position.side === "short") {
+      return position.closedAt > position.stopLoss;
+    }
+    return position.closedAt < position.stopLoss;
+  }));
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {

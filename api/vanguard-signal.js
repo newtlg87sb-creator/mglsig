@@ -55,60 +55,50 @@ export function calculateVanguardPositions(klines) {
     if (!Number.isFinite(openPrice)) continue;
 
     if (previous <= 0 && value > 0) {
-      if (activeShort) {
-        activeShort.closed = true;
-        activeShort.closedIndex = candleIndex;
-        activeShort.closedAt = openPrice;
-        activeShort.endIndex = candleIndex;
-        activeShort.closedReason = 'macd_zero_cross';
-      }
       activeShort = null;
 
-      const stopLoss = activeTrough?.minPrice > 0 &&
-        activeTrough.minPrice < openPrice
-        ? activeTrough.minPrice
-        : null;
-      activeLong = {
-        side: 'long',
-        timestamp: Number(klines[candleIndex]?.[0]),
-        entryIndex: candleIndex,
-        entry: openPrice,
-        stopLoss,
-        tpLevels: [],
-        tpLevelIndices: [],
-        endIndex: candleIndex,
-        closed: false
-      };
-      positions.push(activeLong);
+      if (!activeLong) {
+        const stopLoss = activeTrough?.minPrice > 0 &&
+          activeTrough.minPrice < openPrice
+          ? activeTrough.minPrice
+          : null;
+        activeLong = {
+          side: 'long',
+          timestamp: Number(klines[candleIndex]?.[0]),
+          entryIndex: candleIndex,
+          entry: openPrice,
+          stopLoss,
+          tpLevels: [],
+          tpLevelIndices: [],
+          endIndex: candleIndex,
+          closed: false
+        };
+        positions.push(activeLong);
+      }
 
       activeTrough = null;
       activePeak = { startIndex: candleIndex, peakIndex: candleIndex, maxPrice: openPrice };
     } else if (previous >= 0 && value < 0) {
-      if (activeLong) {
-        activeLong.closed = true;
-        activeLong.closedIndex = candleIndex;
-        activeLong.closedAt = openPrice;
-        activeLong.endIndex = candleIndex;
-        activeLong.closedReason = 'macd_zero_cross';
-      }
       activeLong = null;
 
-      const stopLoss = activePeak?.maxPrice > 0 &&
-        activePeak.maxPrice > openPrice
-        ? activePeak.maxPrice
-        : null;
-      activeShort = {
-        side: 'short',
-        timestamp: Number(klines[candleIndex]?.[0]),
-        entryIndex: candleIndex,
-        entry: openPrice,
-        stopLoss,
-        tpLevels: [],
-        tpLevelIndices: [],
-        endIndex: candleIndex,
-        closed: false
-      };
-      positions.push(activeShort);
+      if (!activeShort) {
+        const stopLoss = activePeak?.maxPrice > 0 &&
+          activePeak.maxPrice > openPrice
+          ? activePeak.maxPrice
+          : null;
+        activeShort = {
+          side: 'short',
+          timestamp: Number(klines[candleIndex]?.[0]),
+          entryIndex: candleIndex,
+          entry: openPrice,
+          stopLoss,
+          tpLevels: [],
+          tpLevelIndices: [],
+          endIndex: candleIndex,
+          closed: false
+        };
+        positions.push(activeShort);
+      }
 
       activePeak = null;
       activeTrough = {
@@ -184,8 +174,8 @@ export function calculateVanguardPositions(klines) {
     entry: position.entry,
     stopLoss: position.stopLoss,
     tpLevels: position.tpLevels,
-    endTime: Number(klines[position.endIndex]?.[0]),
-    endIndex: position.endIndex,
+    endTime: Number(klines[position.closed ? position.endIndex : klines.length - 1]?.[0]),
+    endIndex: position.closed ? position.endIndex : klines.length - 1,
     closed: position.closed,
     closedIndex: position.closedIndex ?? null,
     closedAt: position.closedAt ?? null,
