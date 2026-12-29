@@ -38,7 +38,7 @@
     }
 
     try {
-        const accessToken = await window.getClerkSessionToken();
+        const accessToken = await window.getSupabaseSessionToken();
         if (!accessToken) {
             denyAccess('/main_login.html', 'Энэ хуудсыг үзэхийн тулд нэвтэрнэ үү.');
             return;

@@ -402,7 +402,7 @@
                     nowpaymentsBtn.style.opacity = '0.7';
 
                     try {
-                        const accessToken = await window.getClerkSessionToken();
+                        const accessToken = await window.getSupabaseSessionToken();
                         if (!accessToken) {
                             window.location.href = '/main_login.html';
                             return;
@@ -443,7 +443,7 @@
                     wirePaymentBtn.disabled = true;
 
                     try {
-                        const accessToken = await window.getClerkSessionToken();
+                        const accessToken = await window.getSupabaseSessionToken();
                         if (!accessToken) {
                             window.location.href = '/main_login.html';
                             return;

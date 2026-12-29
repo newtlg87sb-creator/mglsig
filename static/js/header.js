@@ -118,43 +118,13 @@ const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_
 
 window.supabaseClient = sb;
 
-window.loadClerk = async function() {
-    if (window.__mglClerkPromise) return window.__mglClerkPromise;
-
-    window.__mglClerkPromise = (async () => {
-        const response = await fetch('/api/clerk-config', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Clerk is not configured');
-        const { publishableKey } = await response.json();
-        if (!publishableKey) throw new Error('Clerk publishable key is missing');
-
-        if (!window.Clerk) {
-            await new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = 'https://cdn.jsdelivr.net/npm/@clerk/clerk-js@6.50.6/dist/clerk.browser.js';
-                script.async = true;
-                script.crossOrigin = 'anonymous';
-                script.setAttribute('data-clerk-publishable-key', publishableKey);
-                script.onload = resolve;
-                script.onerror = () => reject(new Error('Clerk SDK could not be loaded'));
-                document.head.appendChild(script);
-            });
-        }
-
-        await window.Clerk.load();
-        return window.Clerk;
-    })().catch((error) => {
-        window.__mglClerkPromise = null;
-        throw error;
-    });
-
-    return window.__mglClerkPromise;
+window.getSupabaseSessionToken = async function() {
+    if (!window.supabaseClient) return null;
+    const { data, error } = await window.supabaseClient.auth.getSession();
+    if (error) return null;
+    return data?.session?.access_token || null;
 };
 
-window.getClerkSessionToken = async function() {
-    const clerk = await window.loadClerk();
-    if (!clerk.session) return null;
-    return clerk.session.getToken();
-};
 
 window.getSiteAccentColor = function() {
     return getComputedStyle(document.body).getPropertyValue('--site-accent').trim() || '#c5a059';
@@ -269,10 +239,9 @@ if (document.currentScript) {
 
 window.handleLogout = async function() {
     try {
-        const clerk = await window.loadClerk();
-        if (clerk.session) await clerk.signOut();
+        if (window.supabaseClient) await window.supabaseClient.auth.signOut();
     } catch (err) {
-        console.error("Clerk logout failed", err);
+        console.error("Supabase logout failed", err);
     } finally {
         try {
             const response = await fetch('/api/alpha-access', {
@@ -350,14 +319,14 @@ window.changeLang = function(lang) {
 async function checkUserLogin() {
     let userStr = null;
     try {
-        const token = await window.getClerkSessionToken();
-        if (!token) throw new Error("No Clerk session");
+        const token = await window.getSupabaseSessionToken();
+        if (!token) throw new Error("No Supabase session");
 
         const response = await fetch('/api/session-profile', {
             headers: { Authorization: `Bearer ${token}` },
             cache: 'no-store'
         });
-        if (!response.ok) throw new Error("Clerk profile unavailable");
+        if (!response.ok) throw new Error("Supabase profile unavailable");
         const user = await response.json();
         localStorage.setItem('user', JSON.stringify(user));
         userStr = JSON.stringify(user);
@@ -500,13 +469,10 @@ document.addEventListener('DOMContentLoaded', () => {
     changeLang(savedLang);
 
     window.addEventListener('load', () => {
-        window.loadClerk().then((clerk) => {
-            clerk.addListener(() => checkUserLogin());
-            return checkUserLogin();
-        }).catch((error) => {
-            localStorage.removeItem('user');
-            console.error("Clerk authentication listener could not start:", error);
-        });
+        checkUserLogin();
+        if (window.supabaseClient) {
+            window.supabaseClient.auth.onAuthStateChange(() => checkUserLogin());
+        }
     }, { once: true });
     
     // Анх ачаалагдахад маскийг гүйлгэх

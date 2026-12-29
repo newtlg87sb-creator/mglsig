@@ -112,15 +112,6 @@
                 </button>
             </form>
 
-            <form id="verification-form" class="hidden space-y-4 relative z-10">
-                <p id="verification-instructions" class="text-sm text-gray-300 text-center"></p>
-                <label for="verification-method" class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Баталгаажуулах арга</label>
-                <select id="verification-method" class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 px-3 text-sm text-white focus:border-brand-gold focus:outline-none"></select>
-                <p id="verification-hint" class="text-xs text-gray-500 text-center"></p>
-                <input type="text" id="verification-code" inputmode="numeric" autocomplete="one-time-code" required class="w-full bg-[#05070a] border border-brand-border rounded-lg py-3 px-3 text-sm focus:border-brand-gold focus:outline-none text-white" aria-label="Баталгаажуулах код">
-                <button type="submit" id="verification-submit" class="w-full bg-brand-gold text-black font-bold py-3.5 rounded-lg hover:bg-white transition uppercase text-xs tracking-widest">Үргэлжлүүлэх</button>
-            </form>
-
             <div id="error-message" class="hidden mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10" role="alert"></div>
 
             <div id="google-login-container" class="mt-5 space-y-4 relative z-10">
@@ -153,9 +144,6 @@
         const verificationInstructions = document.getElementById('verification-instructions');
         const googleLoginButton = document.getElementById('google-login-btn');
         const googleLoginContainer = document.getElementById('google-login-container');
-        let pendingSignIn = null;
-        let pendingVerification = null;
-        let verificationInProgress = false;
         const protectedPages = new Set([
             '/data.html',
             '/main_chart.html',
@@ -178,22 +166,31 @@
             throw new Error(result.error || `Alpha access check failed (${response.status})`);
         }
 
-        window.loadClerk().then((clerk) => {
-            if (clerk.session) return completeSignIn(clerk);
-        }).catch(showLoginError);
+        window.supabaseClient?.auth.getSession().then(({ data }) => {
+            if (data?.session) window.location.replace(requestedPage || 'index.html');
+        });
 
         loginForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             try {
                 clearLoginError();
                 setLoginLoading(true);
-                const clerk = await window.loadClerk();
-                const signIn = await clerk.client.signIn.create({
-                    strategy: 'password',
-                    identifier: document.getElementById('email').value.trim(),
+                const { data, error } = await window.supabaseClient.auth.signInWithPassword({
+                    email: document.getElementById('email').value.trim(),
                     password: document.getElementById('password').value
                 });
-                await continueSignIn(signIn, clerk);
+                if (error) throw error;
+                await window.supabaseClient.from('User control').upsert({
+                    id: data.user.id,
+                    email: data.user.email,
+                    username: data.user.user_metadata?.username || data.user.email?.split('@')[0],
+                    membership_type: 'free',
+                    membership_expires_at: null,
+                    membership_types: [],
+                    plan_expires_at: {},
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'id' });
+                await completeSignIn(data.session.access_token);
             } catch (error) {
                 showLoginError(error);
             } finally {
@@ -201,153 +198,22 @@
             }
         });
 
-        verificationMethod.addEventListener('change', prepareSelectedFactor);
-
-        verificationForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            if (!pendingSignIn || !pendingVerification) return;
-
-            const submitButton = document.getElementById('verification-submit');
-            submitButton.disabled = true;
-            clearLoginError();
-            try {
-                const clerk = await window.loadClerk();
-                const factor = pendingVerification.factor;
-                const params = {
-                    strategy: factor.strategy,
-                    code: verificationCode.value.trim()
-                };
-                const result = pendingVerification.stage === 'second'
-                    ? await pendingSignIn.attemptSecondFactor(params)
-                    : await pendingSignIn.attemptFirstFactor(params);
-                verificationCode.value = '';
-                await continueSignIn(result, clerk);
-            } catch (error) {
-                showLoginError(error);
-            } finally {
-                submitButton.disabled = false;
-            }
-        });
-
         googleLoginButton.addEventListener('click', async () => {
             googleLoginButton.disabled = true;
             clearLoginError();
             try {
-                const clerk = await window.loadClerk();
-                await clerk.client.signIn.authenticateWithRedirect({
-                    strategy: 'oauth_google',
-                    redirectUrl: new URL('/sso-callback.html', window.location.origin).href,
-                    redirectUrlComplete: new URL(requestedPage || '/index.html', window.location.origin).href
+                const { error } = await window.supabaseClient.auth.signInWithOAuth({
+                    provider: 'google',
+                    options: {
+                        redirectTo: new URL(requestedPage || '/index.html', window.location.origin).href
+                    }
                 });
+                if (error) throw error;
             } catch (error) {
                 showLoginError(error);
                 googleLoginButton.disabled = false;
             }
         });
-
-        async function continueSignIn(signIn, clerk) {
-            if (signIn.status === 'complete' && signIn.createdSessionId) {
-                pendingSignIn = null;
-                await clerk.setActive({ session: signIn.createdSessionId });
-                await completeSignIn(clerk);
-                return;
-            }
-
-            if (signIn.status === 'needs_second_factor' || signIn.status === 'needs_client_trust') {
-                await showVerificationStep(signIn, 'second');
-                return;
-            }
-
-            if (signIn.status === 'needs_first_factor') {
-                await showVerificationStep(signIn, 'first');
-                return;
-            }
-
-            const statusMessages = {
-                needs_new_password: 'Нууц үгээ шинэчлэх шаардлагатай байна. “Нууц үг мартсан?” холбоосоор шинэчилнэ үү.',
-                needs_protect_check: 'Аюулгүй байдлын шалгалт шаардлагатай байна. Хуудас дахин ачаалаад дахин оролдоно уу.'
-            };
-            throw new Error(statusMessages[signIn.status] ||
-                `Нэвтрэлтийг үргэлжлүүлэх боломжгүй байна (${signIn.status || 'тодорхойгүй төлөв'}).`);
-        }
-
-        async function showVerificationStep(signIn, stage) {
-            pendingSignIn = signIn;
-            const supportedFactors = stage === 'second'
-                ? (signIn.supportedSecondFactors || [])
-                : (signIn.supportedFirstFactors || []);
-            const supportedStrategies = new Set(['email_code', 'phone_code', 'totp', 'backup_code']);
-            const factors = supportedFactors.filter((factor) => supportedStrategies.has(factor.strategy));
-
-            if (!factors.length) {
-                const available = supportedFactors.map((factor) => factor.strategy).filter(Boolean).join(', ');
-                throw new Error(available
-                    ? `Таны нэвтрэлтэд ${available} баталгаажуулалт шаардлагатай байна. Энэ баталгаажуулах аргыг одоогоор энэ хуудсанд дэмжээгүй.`
-                    : 'Clerk нэмэлт баталгаажуулалт шаардсан боловч ашиглах арга буцаасангүй. Тохиргоог шалгана уу.');
-            }
-
-            verificationMethod.replaceChildren();
-            factors.forEach((factor, index) => {
-                const option = document.createElement('option');
-                option.value = String(index);
-                const labels = {
-                    email_code: 'Имэйл код',
-                    phone_code: 'SMS код',
-                    totp: 'Authenticator апп',
-                    backup_code: 'Нөөц код'
-                };
-                const label = labels[factor.strategy] || factor.strategy;
-                option.textContent = factor.safeIdentifier
-                    ? `${label} (${factor.safeIdentifier})`
-                    : label;
-                verificationMethod.appendChild(option);
-            });
-
-            verificationInstructions.textContent = stage === 'second'
-                ? 'Нэвтрэлтийг дуусгахын тулд нэмэлт баталгаажуулалт хийнэ үү.'
-                : 'Нэвтрэлтийг үргэлжлүүлэхийн тулд имэйл эсвэл утсаа баталгаажуулна уу.';
-            loginForm.classList.add('hidden');
-            googleLoginContainer.classList.add('hidden');
-            verificationForm.classList.remove('hidden');
-            pendingVerification = { stage, factor: factors[0] };
-            await prepareSelectedFactor();
-        }
-
-        async function prepareSelectedFactor() {
-            if (!pendingSignIn || !pendingVerification || verificationInProgress) return;
-            const factors = pendingVerification.stage === 'second'
-                ? (pendingSignIn.supportedSecondFactors || [])
-                : (pendingSignIn.supportedFirstFactors || []);
-            const factor = factors.filter((item) =>
-                ['email_code', 'phone_code', 'totp', 'backup_code'].includes(item.strategy)
-            )[Number(verificationMethod.value)];
-            if (!factor) return;
-
-            pendingVerification.factor = factor;
-            verificationInProgress = true;
-            verificationMethod.disabled = true;
-            verificationCode.value = '';
-            try {
-                if (factor.strategy === 'email_code' || factor.strategy === 'phone_code') {
-                    const params = { strategy: factor.strategy };
-                    if (factor.emailAddressId) params.emailAddressId = factor.emailAddressId;
-                    if (factor.phoneNumberId) params.phoneNumberId = factor.phoneNumberId;
-                    pendingSignIn = pendingVerification.stage === 'second'
-                        ? await pendingSignIn.prepareSecondFactor(params)
-                        : await pendingSignIn.prepareFirstFactor(params);
-                    verificationHint.textContent = `Баталгаажуулах код ${factor.safeIdentifier || 'таны бүртгэлтэй хаяг'} руу илгээгдлээ.`;
-                } else {
-                    verificationHint.textContent = factor.strategy === 'totp'
-                        ? 'Authenticator аппын нэг удаагийн кодыг оруулна уу.'
-                        : 'Clerk-ээс өгсөн нөөц кодын нэгийг оруулна уу.';
-                }
-            } catch (error) {
-                showLoginError(error);
-            } finally {
-                verificationInProgress = false;
-                verificationMethod.disabled = false;
-            }
-        }
 
         function setLoginLoading(isLoading) {
             loginButton.disabled = isLoading;
@@ -360,8 +226,7 @@
             errorDiv.textContent = '';
         }
 
-        async function completeSignIn(clerk) {
-            const accessToken = await clerk.session.getToken();
+        async function completeSignIn(accessToken) {
             if (requestedPage) {
                 await grantAlphaPageAccess(accessToken);
                 window.location.replace(requestedPage);

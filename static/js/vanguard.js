@@ -229,7 +229,7 @@
     lastRequestAt = Date.now();
     const id = ++requestId;
     try {
-      const accessToken = await window.getClerkSessionToken();
+      const accessToken = await window.getSupabaseSessionToken();
       if (!accessToken) throw new Error("Sign in required");
       const selectedMarket = marketInput.value;
       const sourceCandles = chartLayout.allCandles.slice(-1000);

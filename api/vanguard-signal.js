@@ -1,8 +1,7 @@
-import { createClerkClient, verifyToken } from '@clerk/backend';
+import { getSupabaseBearerToken, getSupabaseUser } from '../lib/supabase-auth.js';
 
 const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
-const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const goldWorkerUrl = (process.env.GOLD_WORKER_URL || '').trim().replace(/\/+$/, '');
 const goldWorkerApiKey = (process.env.GOLD_WORKER_API_KEY || '').trim();
 
@@ -248,41 +247,23 @@ function hasActiveVanguardPlan(profile) {
 }
 
 async function hasVanguardMembership(accessToken) {
-  if (!clerkSecretKey) throw new Error('Clerk configuration is missing');
-  let payload;
-  try {
-    payload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
-  } catch {
+  if (!supabaseUrl || !supabaseApiKey) throw new Error('Supabase configuration is missing');
+  const user = await getSupabaseUser(accessToken);
+  if (!user) {
     return false;
   }
-
-  const clerk = createClerkClient({ secretKey: clerkSecretKey });
-  let user = null;
-  try {
-    user = await clerk.users.getUser(payload.sub);
-  } catch {
-    return false;
-  }
-
-  if (hasActiveVanguardPlan(user.publicMetadata)) return true;
-  if (!supabaseUrl || !supabaseApiKey) return false;
-
-  const profileIds = [...new Set([user.externalId, payload.sub].filter(Boolean))];
-  for (const profileId of profileIds) {
-    const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
-    profileUrl.search = new URLSearchParams({
-      select: 'membership_type,membership_expires_at,membership_types,plan_expires_at',
-      id: `eq.${profileId}`
-    });
-    const response = await fetch(profileUrl, {
-      headers: { apikey: supabaseApiKey, Authorization: `Bearer ${supabaseApiKey}` },
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!response.ok) throw new Error(`Membership lookup failed (${response.status})`);
-    const rows = await response.json();
-    if (Array.isArray(rows) && rows[0]) return hasActiveVanguardPlan(rows[0]);
-  }
-  return false;
+  const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
+  profileUrl.search = new URLSearchParams({
+    select: 'membership_type,membership_expires_at,membership_types,plan_expires_at',
+    id: `eq.${user.id}`
+  });
+  const response = await fetch(profileUrl, {
+    headers: { apikey: supabaseApiKey, Authorization: `Bearer ${supabaseApiKey}` },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error(`Membership lookup failed (${response.status})`);
+  const rows = await response.json();
+  return Array.isArray(rows) && rows[0] ? hasActiveVanguardPlan(rows[0]) : false;
 }
 
 export default async function handler(req, res) {

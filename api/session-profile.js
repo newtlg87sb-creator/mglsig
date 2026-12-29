@@ -1,8 +1,12 @@
-import { createClerkClient, verifyToken } from '@clerk/backend';
+import { createClient } from '@supabase/supabase-js';
+import { getSupabaseBearerToken } from '../lib/supabase-auth.js';
 
 const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
-const clerkSecretKey = process.env.CLERK_SECRET_KEY;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const supabase = supabaseUrl && serviceRoleKey
+  ? createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
+  : null;
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -33,37 +37,30 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET');
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  if (!clerkSecretKey) {
-    return res.status(503).json({ error: 'Clerk configuration is missing' });
+  if (!supabase || !supabaseApiKey) {
+    return res.status(503).json({ error: 'Supabase authentication is not configured' });
   }
 
-  const accessToken = getBearerToken(req);
+  const accessToken = getSupabaseBearerToken(req);
   if (!accessToken) {
-    return res.status(401).json({ error: 'No Clerk session' });
+    return res.status(401).json({ error: 'No Supabase session' });
   }
 
   try {
-    const payload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
-    if (!payload?.sub) {
-      return res.status(401).json({ error: 'Invalid Clerk session' });
+    const { data, error } = await supabase.auth.getUser(accessToken);
+    if (error || !data?.user) {
+      return res.status(401).json({ error: 'Invalid Supabase session' });
     }
-
-    const clerk = createClerkClient({ secretKey: clerkSecretKey });
-    const user = await clerk.users.getUser(payload.sub);
-    const profileId = user.externalId || payload.sub;
-    const primaryEmail =
-      user.primaryEmailAddressId
-        ? user.emailAddresses.find((email) => email.id === user.primaryEmailAddressId)?.emailAddress
-        : user.emailAddresses[0]?.emailAddress;
+    const user = data.user;
+    const profileId = user.id;
+    const primaryEmail = user.email || '';
 
     let profile = null;
     if (supabaseUrl && supabaseApiKey) {
-      const profileIds = [...new Set([profileId, payload.sub].filter(Boolean))];
-      for (const id of profileIds) {
-        const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
+      const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
         profileUrl.search = new URLSearchParams({
           select: 'username,membership_type,membership_expires_at,membership_types,plan_expires_at',
-          id: `eq.${id}`
+          id: `eq.${profileId}`
         });
         const response = await fetch(profileUrl, {
           headers: {
@@ -74,37 +71,28 @@ export default async function handler(req, res) {
         });
         if (response.ok) {
           const profiles = await response.json();
-          if (Array.isArray(profiles) && profiles[0]) {
-            profile = profiles[0];
-            break;
-          }
+          if (Array.isArray(profiles) && profiles[0]) profile = profiles[0];
         }
-      }
     }
 
     if (!profile) {
-      const metadata = user.publicMetadata || {};
       profile = {
-        username:
-          user.username ||
-          user.firstName ||
-          (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
-        membership_type: metadata.membership_type || 'free',
-        membership_expires_at: metadata.membership_expires_at || null,
+        username: user.user_metadata?.username || (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
+        membership_type: 'free',
+        membership_expires_at: null,
         membership_types: [],
         plan_expires_at: {}
       };
-    } else {
-      const metadata = user.publicMetadata || {};
-      const metadataExpires = metadata.membership_expires_at
-        ? Date.parse(metadata.membership_expires_at)
-        : null;
-      const metadataActive = String(metadata.membership_type || '').toLowerCase().trim() === 'alpha' &&
-        (metadataExpires === null || (Number.isFinite(metadataExpires) && metadataExpires > Date.now()));
-      if (metadataActive && String(profile.membership_type || '').toLowerCase().trim() !== 'alpha') {
-        profile.membership_type = 'alpha';
-        profile.membership_expires_at = metadata.membership_expires_at || null;
-      }
+      await supabase.from('User control').upsert({
+        id: profileId,
+        username: profile.username,
+        email: primaryEmail,
+        membership_type: 'free',
+        membership_expires_at: null,
+        membership_types: [],
+        plan_expires_at: {},
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
     }
 
     const membershipTypes = Array.isArray(profile.membership_types)
@@ -136,11 +124,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       id: profileId,
-      clerkId: payload.sub,
       username:
         profile?.username ||
-        user.username ||
-        user.firstName ||
+        user.user_metadata?.username ||
         (primaryEmail ? primaryEmail.split('@')[0] : 'User'),
       email: primaryEmail || '',
       membership_type: profile?.membership_type || 'free',
@@ -149,7 +135,7 @@ export default async function handler(req, res) {
       plan_expires_at: profile?.plan_expires_at || {}
     });
   } catch (error) {
-    console.error('Clerk session profile lookup failed:', error.message);
-    return res.status(401).json({ error: 'Invalid Clerk session' });
+    console.error('Supabase session profile lookup failed:', error.message);
+    return res.status(401).json({ error: 'Invalid Supabase session' });
   }
 }

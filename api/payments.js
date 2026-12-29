@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { randomUUID } from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { createClerkClient, verifyToken } from '@clerk/backend';
+import { getSupabaseUser } from '../lib/supabase-auth.js';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -11,7 +11,6 @@ const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
 const ipnCallbackUrl = process.env.NOWPAYMENTS_IPN_CALLBACK_URL ||
   'https://mglsignal.com/api/payments?action=webhook';
 const wireSecretKey = process.env.WIRE_SECRET_KEY;
-const clerkSecretKey = process.env.CLERK_SECRET_KEY;
 const supabase = supabaseUrl && serviceRoleKey
   ? createClient(supabaseUrl, serviceRoleKey)
   : null;
@@ -23,53 +22,6 @@ const plans = {
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function isUuid(value) {
-  return typeof value === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-}
-
-async function resolveSupabaseUserId(clerk, clerkUser, clerkId) {
-  const candidates = [clerkUser.externalId].filter(isUuid);
-  for (const candidate of candidates) {
-    const { data, error } = await supabase.auth.admin.getUserById(candidate);
-    if (!error && data?.user?.id === candidate) return candidate;
-  }
-
-  const primaryEmail =
-    clerkUser.primaryEmailAddressId
-      ? clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress
-      : clerkUser.emailAddresses[0]?.emailAddress;
-  if (!primaryEmail) {
-    throw new Error('Your account is missing an email address');
-  }
-
-  const { data: usersPage, error: listError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  if (!listError) {
-    const matchedUser = usersPage?.users?.find((user) =>
-      String(user.email || '').toLowerCase() === String(primaryEmail).toLowerCase()
-    );
-    if (matchedUser?.id) {
-      await clerk.users.updateUser(clerkId, { externalId: matchedUser.id });
-      return matchedUser.id;
-    }
-  }
-
-  const { data: created, error: createError } = await supabase.auth.admin.createUser({
-    email: primaryEmail,
-    email_confirm: true,
-    user_metadata: { clerk_id: clerkId }
-  });
-  if (createError) {
-    throw new Error(`Unable to link your account: ${createError.message}`);
-  }
-  if (!created?.user?.id) {
-    throw new Error('Unable to create your Supabase account');
-  }
-
-  await clerk.users.updateUser(clerkId, { externalId: created.user.id });
-  return created.user.id;
 }
 
 function markOrderCancelled(table, orderId) {
@@ -106,29 +58,16 @@ async function createSubscriptionInvoice(req, res) {
       return res.status(401).json({ error: 'Sign in to purchase a subscription' });
     }
 
-    if (!supabaseUrl || !supabaseApiKey || !nowPaymentsKey || !supabase || !clerkSecretKey) {
+    if (!supabaseUrl || !supabaseApiKey || !nowPaymentsKey || !supabase) {
       console.error('Subscription invoice configuration is incomplete');
       return res.status(503).json({ error: 'Payment service is not configured' });
     }
 
-    let clerkPayload;
-    try {
-      clerkPayload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
-    } catch (error) {
+    const supabaseUser = await getSupabaseUser(accessToken);
+    if (!supabaseUser) {
       return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
     }
-    if (!clerkPayload?.sub) {
-      return res.status(401).json({ error: 'Unable to verify your account' });
-    }
-    const clerk = createClerkClient({ secretKey: clerkSecretKey });
-    const clerkUser = await clerk.users.getUser(clerkPayload.sub);
-    let profileId;
-    try {
-      profileId = await resolveSupabaseUserId(clerk, clerkUser, clerkPayload.sub);
-    } catch (error) {
-      console.error('Failed to resolve Supabase user for subscription:', error.message);
-      return res.status(503).json({ error: error.message });
-    }
+    const profileId = supabaseUser.id;
 
     const orderId = randomUUID();
     const { error: orderError } = await supabase
@@ -240,6 +179,9 @@ async function createWireSubscriptionCheckout(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
+  if (req.body?.plan !== 'delta') {
+    return res.status(400).json({ error: 'Wire payment is only available for the Delta plan' });
+  }
 
   let orderId;
   try {
@@ -248,30 +190,16 @@ async function createWireSubscriptionCheckout(req, res) {
     if (!accessToken) {
       return res.status(401).json({ error: 'Sign in to purchase a subscription' });
     }
-    if (!supabaseUrl || !supabaseApiKey || !supabase || !wireSecretKey || !clerkSecretKey) {
+    if (!supabaseUrl || !supabaseApiKey || !supabase || !wireSecretKey) {
       console.error('Wire subscription configuration is incomplete');
       return res.status(503).json({ error: 'Payment service is not configured' });
     }
 
-    let clerkPayload;
-    try {
-      clerkPayload = await verifyToken(accessToken, { secretKey: clerkSecretKey });
-    } catch {
+    const supabaseUser = await getSupabaseUser(accessToken);
+    if (!supabaseUser) {
       return res.status(401).json({ error: 'Your session has expired. Please sign in again.' });
     }
-    if (!clerkPayload?.sub) {
-      return res.status(401).json({ error: 'Unable to verify your account' });
-    }
-
-    const clerk = createClerkClient({ secretKey: clerkSecretKey });
-    const clerkUser = await clerk.users.getUser(clerkPayload.sub);
-    let profileId;
-    try {
-      profileId = await resolveSupabaseUserId(clerk, clerkUser, clerkPayload.sub);
-    } catch (error) {
-      console.error('Failed to resolve Supabase user for Wire subscription:', error.message);
-      return res.status(503).json({ error: 'Unable to prepare your account for payment' });
-    }
+    const profileId = supabaseUser.id;
 
     orderId = randomUUID();
     const { error: orderError } = await supabase
