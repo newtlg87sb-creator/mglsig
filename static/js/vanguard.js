@@ -165,22 +165,6 @@
         });
       }
 
-      if (position.closed || isShort) {
-        const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
-        const reachedTarget = tpLevels.length
-          ? (isShort ? Math.min(...tpLevels.map(Number)) : Math.max(...tpLevels.map(Number)))
-          : null;
-        if (Number.isFinite(reachedTarget)) {
-          const targetY = priceToY(layout, reachedTarget);
-          const greenTop = Math.min(entryY, targetY);
-          context.fillStyle = "rgba(56, 217, 150, 0.035)";
-          context.fillRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
-          context.strokeStyle = "rgba(56, 217, 150, 0.72)";
-          context.lineWidth = 0.8;
-          context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
-        }
-      }
-
       if (position.closed) {
         context.fillStyle = "#ff6874";
         context.textAlign = "center";
@@ -190,9 +174,6 @@
 
       if (Number.isFinite(position.stopLoss)) {
         const stopY = priceToY(layout, Number(position.stopLoss));
-        const topY = Math.min(entryY, stopY);
-        context.fillStyle = "rgba(255, 104, 116, 0.12)";
-        context.fillRect(markerX, topY, endX - markerX, Math.max(1, Math.abs(entryY - stopY)));
         context.strokeStyle = "rgba(255, 104, 116, 0.90)";
         context.lineWidth = 1;
         context.beginPath();
