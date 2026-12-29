@@ -56,24 +56,15 @@ export default async function handler(req, res) {
     const primaryEmail = user.email || '';
 
     let profile = null;
-    if (supabaseUrl && supabaseApiKey) {
-      const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
-        profileUrl.search = new URLSearchParams({
-          select: 'username,membership_type,membership_expires_at,membership_types,plan_expires_at',
-          id: `eq.${profileId}`
-        });
-        const response = await fetch(profileUrl, {
-          headers: {
-            apikey: supabaseApiKey,
-            Authorization: `Bearer ${supabaseApiKey}`
-          },
-          signal: AbortSignal.timeout(8000)
-        });
-        if (response.ok) {
-          const profiles = await response.json();
-          if (Array.isArray(profiles) && profiles[0]) profile = profiles[0];
-        }
+    const { data: profiles, error: profileError } = await supabase
+      .from('User control')
+      .select('username,membership_type,membership_expires_at,membership_types,plan_expires_at')
+      .eq('id', profileId)
+      .limit(1);
+    if (profileError) {
+      throw new Error(`Supabase profile lookup failed: ${profileError.message}`);
     }
+    if (Array.isArray(profiles) && profiles[0]) profile = profiles[0];
 
     if (!profile) {
       profile = {
@@ -95,7 +86,7 @@ export default async function handler(req, res) {
       }, { onConflict: 'id' });
     }
 
-    const membershipTypes = Array.isArray(profile.membership_types)
+    let membershipTypes = Array.isArray(profile.membership_types)
       ? profile.membership_types.map((plan) => String(plan).toLowerCase())
       : [];
     const currentType = String(profile.membership_type || '').toLowerCase();
@@ -103,6 +94,15 @@ export default async function handler(req, res) {
       membershipTypes.push(currentType);
     }
     const now = Date.now();
+    membershipTypes = membershipTypes.filter((plan) => {
+      if (plan === 'free') return false;
+      const expiration = getActivePlanExpiration(profile, plan, now);
+      return expiration !== null;
+    });
+    if (!membershipTypes.includes(currentType) && currentType !== 'free') {
+      profile.membership_type = 'free';
+      profile.membership_expires_at = null;
+    }
     const alphaExpiration = getActivePlanExpiration(profile, 'alpha', now);
     if (alphaExpiration !== null && membershipTypes.includes('alpha')) {
       for (const plan of ['beta', 'gamma', 'delta', 'epsilon']) {

@@ -390,6 +390,12 @@ async function checkUserLogin() {
                     }
                 }
                 if (mType !== 'free') {
+                    if (expiresAt) {
+                        const expires = new Date(expiresAt);
+                        if (!Number.isNaN(expires.getTime()) && expires <= new Date()) {
+                            return `<span class="text-gray-400 flex items-center"><i class="fas fa-user-circle mr-1.5"></i> FREE: ${username}</span>`;
+                        }
+                    }
                     return `<span class="text-brand-gold flex items-center"><i class="fas fa-user-circle mr-1.5"></i> ${mType.toUpperCase()}: ${username}</span>`;
                 }
                 return `<span class="text-gray-400 flex items-center"><i class="fas fa-user-circle mr-1.5"></i> FREE: ${username}</span>`;
