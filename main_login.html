@@ -163,7 +163,9 @@
             if (response.ok) return;
 
             const result = await response.json().catch(() => ({}));
-            throw new Error(result.error || `Alpha access check failed (${response.status})`);
+            const error = new Error(result.error || `Alpha access check failed (${response.status})`);
+            error.status = response.status;
+            throw error;
         }
 
         loginForm.addEventListener('submit', async (event) => {
@@ -191,7 +193,9 @@
                 const { error } = await window.supabaseClient.auth.signInWithOAuth({
                     provider: 'google',
                     options: {
-                        redirectTo: new URL(requestedPage || '/index.html', window.location.origin).href
+                        redirectTo: requestedPage
+                            ? new URL(`/main_login.html?next=${encodeURIComponent(requestedPage)}`, window.location.origin).href
+                            : new URL('/main_login.html', window.location.origin).href
                     }
                 });
                 if (error) throw error;
@@ -232,6 +236,29 @@
             errorDiv.className = "mt-4 text-red-500 text-xs text-center bg-red-500/10 p-2 rounded border border-red-500/20 relative z-10";
             errorDiv.classList.remove('hidden');
         }
+
+        async function resumeExistingSignIn() {
+            if (!requestedPage) return;
+            try {
+                await window.ensureSupabaseClient();
+                const { data, error } = await window.supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (!data?.session?.access_token) return;
+
+                setLoginLoading(true);
+                await completeSignIn(data.session.access_token);
+            } catch (error) {
+                if (error.status === 403) {
+                    window.location.replace('/main_pricing.html?access=alpha-required');
+                    return;
+                }
+                showLoginError(error);
+            } finally {
+                setLoginLoading(false);
+            }
+        }
+
+        resumeExistingSignIn();
     </script>
     <script src="/static/js/access_control.js"></script>
 </body>
