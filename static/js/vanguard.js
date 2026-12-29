@@ -96,34 +96,6 @@
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
-    function drawStatusBadge(label, color, centerX, centerY) {
-      const width = 72;
-      const height = 18;
-      let x = centerX - width / 2;
-      let y = centerY - height / 2;
-      x = Math.max(
-        layout.plotLeft + 4,
-        Math.min(x, layout.plotLeft + layout.plotWidth - width - 4),
-      );
-      y = Math.max(
-        layout.plotTop + 4,
-        Math.min(y, layout.plotTop + layout.mainHeight - height - 4),
-      );
-
-      context.beginPath();
-      context.roundRect(x, y, width, height, 4);
-      context.fillStyle = "rgba(5, 7, 10, 0.92)";
-      context.fill();
-      context.strokeStyle = color;
-      context.lineWidth = 1;
-      context.stroke();
-      context.fillStyle = color;
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.font = "800 8px ui-monospace, Consolas, monospace";
-      context.fillText(label, x + width / 2, y + height / 2 + 0.5);
-    }
-
     for (const position of positions) {
       const isShort = position.side === "short";
       const entryColor = isShort ? "#f59e0b" : "#38d996";
@@ -210,19 +182,10 @@
       }
 
       if (position.closed) {
-        drawStatusBadge(
-          "CLOSED",
-          "#ff6874",
-          endX - 40,
-          entryY + 16,
-        );
-      } else {
-        drawStatusBadge(
-          "OPENED",
-          "#38d996",
-          endX - 40,
-          entryY - 18,
-        );
+        context.fillStyle = "#ff6874";
+        context.textAlign = "center";
+        context.font = "800 8px ui-monospace, Consolas, monospace";
+        context.fillText("CLOSED", markerX + (endX - markerX) / 2, entryY + 10);
       }
 
       if (Number.isFinite(position.stopLoss)) {
