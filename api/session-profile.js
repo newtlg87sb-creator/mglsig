@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { getSupabaseBearerToken } from '../lib/supabase-auth.js';
+import { getSupabaseBearerToken, getSupabaseUser } from '../lib/supabase-auth.js';
 
 const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -47,11 +47,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { data, error } = await supabase.auth.getUser(accessToken);
-    if (error || !data?.user) {
+    const user = await getSupabaseUser(accessToken);
+    if (!user) {
       return res.status(401).json({ error: 'Invalid Supabase session' });
     }
-    const user = data.user;
     const profileId = user.id;
     const primaryEmail = user.email || '';
 

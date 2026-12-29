@@ -285,6 +285,8 @@ window.handleLogout = async function() {
                 if (
                     key === 'user' ||
                     key === 'supabase.auth.token' ||
+                    (key && key.toLowerCase().includes('clerk')) ||
+                    (key && key.startsWith('__clerk')) ||
                     (key && key.startsWith('sb-') && key.includes('-auth-token'))
                 ) {
                     keysToRemove.push(key);
