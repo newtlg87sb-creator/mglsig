@@ -46,7 +46,7 @@ const publicSupabase = sendResetEmails && supabaseAnonKey
   : null;
 
 function randomPassword() {
-  return `MGL-${crypto.randomUUID()}-${crypto.randomUUID()}!`;
+  return `MGL-${crypto.randomUUID().replace(/-/g, '').slice(0, 32)}!`;
 }
 
 async function fetchClerkUsers() {
@@ -103,6 +103,7 @@ for (const clerkUser of clerkUsers) {
   }
 
   let supabaseUser = await findSupabaseUser(email);
+  let resetEmailStatus = null;
   if (!supabaseUser && applyChanges) {
     const { data, error } = await supabase.auth.admin.createUser({
       email,
@@ -147,7 +148,7 @@ for (const clerkUser of clerkUsers) {
       const { error } = await publicSupabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${siteUrl}/main_reset-password.html`
       });
-      if (error) throw new Error(`Unable to send reset email to ${email}: ${error.message}`);
+      resetEmailStatus = error ? `failed: ${error.message}` : 'sent';
     }
   }
 
@@ -157,7 +158,8 @@ for (const clerkUser of clerkUsers) {
     supabaseUserId: supabaseUser?.id || null,
     action: supabaseUser
       ? (applyChanges ? 'synced' : 'would-sync')
-      : (applyChanges ? 'created' : 'would-create')
+      : (applyChanges ? 'created' : 'would-create'),
+    ...(resetEmailStatus ? { resetEmail: resetEmailStatus } : {})
   });
 }
 
