@@ -96,6 +96,15 @@
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
+    // Keep status labels below the chart's time-axis labels.
+    const statusTop = layout.plotBottom - 25;
+    context.strokeStyle = "rgba(109, 128, 151, 0.42)";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(layout.plotLeft, statusTop);
+    context.lineTo(layout.plotLeft + layout.plotWidth, statusTop);
+    context.stroke();
+
     for (const position of positions) {
       const isShort = position.side === "short";
       const entryColor = isShort ? "#f59e0b" : "#38d996";
@@ -180,6 +189,27 @@
           context.strokeRect(markerX, greenTop, endX - markerX, Math.max(1, Math.abs(entryY - targetY)));
         }
       }
+
+      const status = position.closed ? "CLOSED" : "OPENED";
+      const statusColor = position.closed ? "#ff6874" : "#38d996";
+      const boxWidth = 64;
+      const boxHeight = 12;
+      const desiredCenter = markerX + (endX - markerX) / 2;
+      const boxX = Math.max(
+        layout.plotLeft,
+        Math.min(layout.plotLeft + layout.plotWidth - boxWidth, desiredCenter - boxWidth / 2),
+      );
+      const boxY = statusTop + 4;
+
+      context.strokeStyle = statusColor;
+      context.lineWidth = 1;
+      context.strokeRect(boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1);
+      context.fillStyle = "#080b10";
+      context.fillRect(boxX + 1.5, boxY + 1.5, boxWidth - 3, boxHeight - 3);
+      context.fillStyle = statusColor;
+      context.textAlign = "center";
+      context.font = "700 8px ui-monospace, Consolas, monospace";
+      context.fillText(status, boxX + boxWidth / 2, boxY + boxHeight / 2);
 
       if (Number.isFinite(position.stopLoss)) {
         const stopY = priceToY(layout, Number(position.stopLoss));
