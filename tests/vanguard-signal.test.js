@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateVanguardPositions } from "../api/vanguard-signal.js";
+import { calculateVanguardPositions, hasActiveVanguardPlan } from "../api/vanguard-signal.js";
 
 function createDecliningWaveCandles(count) {
   return Array.from({ length: count }, (_, index) => {
@@ -58,4 +58,23 @@ test("short signals close when price opens above their stop-loss", () => {
   assert.ok(stoppedShort);
   assert.ok(stoppedShort.closedAt > stoppedShort.stopLoss);
   assert.ok(stoppedShort.endIndex <= stoppedShort.closedIndex);
+});
+
+test("Delta membership grants Vanguard access while expiration is enforced", () => {
+  const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  assert.equal(hasActiveVanguardPlan({
+    membership_type: 'delta',
+    membership_expires_at: future,
+    membership_types: ['delta'],
+    plan_expires_at: { delta: future }
+  }), true);
+
+  assert.equal(hasActiveVanguardPlan({
+    membership_type: 'delta',
+    membership_expires_at: past,
+    membership_types: ['delta'],
+    plan_expires_at: { delta: past }
+  }), false);
 });

@@ -44,7 +44,7 @@
             return;
         }
 
-        const profileResponse = await fetch('/api/session-profile', {
+        const profileResponse = await fetch(`/api/session-profile?t=${Date.now()}`, {
             headers: { Authorization: `Bearer ${accessToken}` },
             cache: 'no-store'
         });

@@ -1,7 +1,16 @@
 import { getSupabaseBearerToken, getSupabaseUser } from '../lib/supabase-auth.js';
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const supabaseUrl = (process.env.SUPABASE_URL || '')
+  .replace(/\/rest\/v1\/?$/, '')
+  .replace(/\/+$/, '');
 const supabaseApiKey = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const supabase = supabaseUrl && serviceRoleKey
+  ? createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    })
+  : null;
 const goldWorkerUrl = (process.env.GOLD_WORKER_URL || '').trim().replace(/\/+$/, '');
 const goldWorkerApiKey = (process.env.GOLD_WORKER_API_KEY || '').trim();
 
@@ -224,7 +233,7 @@ function bearer(req) {
   return authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
 }
 
-function hasActiveVanguardPlan(profile) {
+export function hasActiveVanguardPlan(profile) {
   const types = new Set([
     String(profile?.membership_type || '').toLowerCase(),
     ...(Array.isArray(profile?.membership_types)
@@ -247,22 +256,17 @@ function hasActiveVanguardPlan(profile) {
 }
 
 async function hasVanguardMembership(accessToken) {
-  if (!supabaseUrl || !supabaseApiKey) throw new Error('Supabase configuration is missing');
+  if (!supabase) throw new Error('Supabase configuration is missing');
   const user = await getSupabaseUser(accessToken);
   if (!user) {
     return false;
   }
-  const profileUrl = new URL(`${supabaseUrl}/rest/v1/User%20control`);
-  profileUrl.search = new URLSearchParams({
-    select: 'membership_type,membership_expires_at,membership_types,plan_expires_at',
-    id: `eq.${user.id}`
-  });
-  const response = await fetch(profileUrl, {
-    headers: { apikey: supabaseApiKey, Authorization: `Bearer ${supabaseApiKey}` },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw new Error(`Membership lookup failed (${response.status})`);
-  const rows = await response.json();
+  const { data: rows, error } = await supabase
+    .from('User control')
+    .select('membership_type,membership_expires_at,membership_types,plan_expires_at')
+    .eq('id', user.id)
+    .limit(1);
+  if (error) throw new Error(`Membership lookup failed: ${error.message}`);
   return Array.isArray(rows) && rows[0] ? hasActiveVanguardPlan(rows[0]) : false;
 }
 
