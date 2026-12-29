@@ -189,6 +189,7 @@ export function calculateVanguardPositions(klines) {
     entry: position.entry,
     stopLoss: position.stopLoss,
     tpLevels: position.tpLevels,
+    tpLevelIndices: position.tpLevelIndices,
     endTime: Number(klines[position.endIndex]?.[0]),
     endIndex: position.endIndex,
     closed: position.closed,

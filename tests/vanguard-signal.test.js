@@ -60,6 +60,16 @@ test("short signals close when price opens above their stop-loss", () => {
   assert.ok(stoppedShort.endIndex <= stoppedShort.closedIndex);
 });
 
+test("TP levels expose their exact local candle indices", () => {
+  const candles = createDecliningWaveCandles(500);
+  const positions = calculateVanguardPositions(candles);
+
+  assert.ok(positions.some(position =>
+    position.tpLevels.length === position.tpLevelIndices.length &&
+    position.tpLevelIndices.every(index => Number.isInteger(index) && index >= position.entryIndex)
+  ));
+});
+
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
   const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
