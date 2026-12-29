@@ -158,7 +158,7 @@
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
           context.fillText(
-            `TP${levelIndex + 1} ${Number(levelPrice).toFixed(2)}`,
+            `TP${levelIndex + 1}`,
             endX - 3,
             levelY - 4,
           );
@@ -203,7 +203,7 @@
         context.textAlign = "right";
         context.font = "9px ui-monospace, Consolas, monospace";
         context.fillText(
-          `SL ${Number(position.stopLoss).toFixed(2)}`,
+          `SL`,
           endX - 3,
           stopY + 12,
         );
