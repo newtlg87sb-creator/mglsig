@@ -114,11 +114,37 @@ const headerHTML = `
 const SB_URL = "https://bsdkbxyjwjljximdxdst.supabase.co"; 
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJzZGtieHlqd2psanhpbWR4ZHN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzODg1MTQsImV4cCI6MjA5MDk2NDUxNH0.Qwfpd0cEaAKwlv5B-Uh0MlTLR-WH8qt19HHlTxUnUYs";
 window.SUPABASE_API_KEY = SB_KEY;
-const sb = (typeof supabase !== 'undefined') ? supabase.createClient(SB_URL, SB_KEY) : null;
+window.supabaseClient = (typeof supabase !== 'undefined')
+    ? supabase.createClient(SB_URL, SB_KEY)
+    : null;
 
-window.supabaseClient = sb;
+window.ensureSupabaseClient = async function() {
+    if (window.supabaseClient) return window.supabaseClient;
+    if (!window.__mglSupabasePromise) {
+        window.__mglSupabasePromise = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+            script.crossOrigin = 'anonymous';
+            script.onload = () => {
+                if (typeof supabase === 'undefined') {
+                    reject(new Error('Supabase SDK could not be loaded'));
+                    return;
+                }
+                window.supabaseClient = supabase.createClient(SB_URL, SB_KEY);
+                resolve(window.supabaseClient);
+            };
+            script.onerror = () => reject(new Error('Supabase SDK could not be loaded'));
+            document.head.appendChild(script);
+        }).catch((error) => {
+            window.__mglSupabasePromise = null;
+            throw error;
+        });
+    }
+    return window.__mglSupabasePromise;
+};
 
 window.getSupabaseSessionToken = async function() {
+    await window.ensureSupabaseClient().catch(() => null);
     if (!window.supabaseClient) return null;
     const { data, error } = await window.supabaseClient.auth.getSession();
     if (error) return null;
@@ -363,6 +389,9 @@ async function checkUserLogin() {
                         return `<span class="text-brand-gold flex items-center"><i class="fas fa-crown mr-1.5"></i> ALPHA: ${username} <span class="ml-1.5 opacity-70 text-[9px]">(${diffDays}d left)</span></span>`;
                     }
                 }
+                if (mType !== 'free') {
+                    return `<span class="text-brand-gold flex items-center"><i class="fas fa-user-circle mr-1.5"></i> ${mType.toUpperCase()}: ${username}</span>`;
+                }
                 return `<span class="text-gray-400 flex items-center"><i class="fas fa-user-circle mr-1.5"></i> FREE: ${username}</span>`;
             };
 
@@ -457,11 +486,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const savedLang = localStorage.getItem('lang') || 'mn';
     changeLang(savedLang);
 
+    window.ensureSupabaseClient()
+        .then((supabaseClient) => {
+            supabaseClient.auth.onAuthStateChange(() => checkUserLogin());
+            return checkUserLogin();
+        })
+        .catch(() => checkUserLogin());
+
     window.addEventListener('load', () => {
         checkUserLogin();
-        if (window.supabaseClient) {
-            window.supabaseClient.auth.onAuthStateChange(() => checkUserLogin());
-        }
     }, { once: true });
     
     // Анх ачаалагдахад маскийг гүйлгэх
