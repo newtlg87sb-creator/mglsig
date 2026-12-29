@@ -15,11 +15,12 @@ MGL Signal provides public information about trading signals, market tools, news
 
 The pricing page currently displays:
 
-- Free: ₮0 per month. Basic signals, market news, new-project information, and the knowledge base; Alpha signals are locked.
-- Alpha: $20 per month as displayed. Basic signals, news and projects, the knowledge base, Alpha signals, and listed exclusive features.
-- Beta: $10 per month as displayed. The interactive Iceberg signal, basic signals, news, projects, and the knowledge base; Alpha signals are excluded.
-- Gamma: $10 per month as displayed. Access to the Trendcatcher paid signal.
-- Delta and Epsilon: inactive on the page.
+- Free: ₮0 per month. Basic signals, market news, new-project information, and the knowledge base.
+- Alpha: $50 per month as displayed. The displayed plan includes all basic signals, news and projects, the knowledge base, Alpha-exclusive signals, and listed exclusive features.
+- Beta: $10 per month as displayed, currently inactive. The page advertises the interactive Iceberg signal and basic services.
+- Gamma: $10 per month as displayed, currently inactive. The page advertises the Trendcatcher paid signal.
+- Delta: $5 per month as displayed, or Wire.mn QR ₮18,000 per month. The active plan includes Vanguard and basic services. Vanguard is available only through MGL Signal and is not a list of external paid signals.
+- Epsilon: $5 per month as displayed, currently inactive. The page advertises basic services and smart tools.
 
 Prices and plan contents are a snapshot and can change. The pricing page is the source of truth for what is displayed now. Do not infer billing, renewal, cancellation, refund, or payment status.
 
@@ -30,6 +31,7 @@ Prices and plan contents are a snapshot and can change. The pricing page is the 
 - Home: [MGL Signal](https://mglsignal.com/)
 - Signal overview: [Signals](https://mglsignal.com/main_signals.html)
 - Membership signals: [Alpha signals](https://mglsignal.com/main_alpha_signals.html)
+- Delta Vanguard signal: [Vanguard](https://mglsignal.com/signal_vanguard.html), available to active Delta, Alpha, or Epsilon memberships as the site access rules allow.
 - Gamma signal: [Trendcatcher access](https://mglsignal.com/signal_paidsignal2.html)
 - Plans: [Prices and plan features](https://mglsignal.com/main_pricing.html)
 - Market updates: [News](https://mglsignal.com/main_news.html)
