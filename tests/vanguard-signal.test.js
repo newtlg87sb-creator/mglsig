@@ -81,6 +81,20 @@ test("open positions expose a MACD phase end for horizontal TP/SL lines", () => 
   ));
 });
 
+test("TP levels have phase-specific end indices", () => {
+  const positions = calculateVanguardPositions(createDecliningWaveCandles(500));
+
+  assert.ok(positions.every(position =>
+    position.tpLevels.length === position.tpLevelIndices.length &&
+    position.tpLevels.length === position.tpLevelEndIndices.length
+  ));
+  assert.ok(positions.every(position =>
+    position.tpLevelEndIndices.every(index =>
+      Number.isInteger(index) && index >= position.entryIndex
+    )
+  ));
+});
+
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
   const future = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
   const past = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
