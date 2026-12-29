@@ -424,6 +424,69 @@
         });
     }
 
+    function intervalDuration(interval) {
+        const match = /^(\d+)([smhdwM])$/.exec(interval);
+        if (!match) return 60 * 1000;
+        const count = Number(match[1]);
+        const unit = match[2];
+        if (unit === "M" || unit === "w") return null;
+        return count * ({
+            s: 1000,
+            m: 60 * 1000,
+            h: 60 * 60 * 1000,
+            d: 24 * 60 * 60 * 1000
+        })[unit];
+    }
+
+    function goldBucketStart(timestamp, interval) {
+        const date = new Date(timestamp);
+        const match = /^(\d+)([smhdwM])$/.exec(interval);
+        if (!match) return timestamp;
+        const count = Number(match[1]);
+        const unit = match[2];
+
+        if (unit === "M") {
+            const monthIndex = date.getUTCFullYear() * 12 + date.getUTCMonth();
+            const bucketIndex = Math.floor(monthIndex / count) * count;
+            return Date.UTC(Math.floor(bucketIndex / 12), bucketIndex % 12, 1);
+        }
+        if (unit === "w") {
+            const day = 24 * 60 * 60 * 1000;
+            const start = Math.floor(timestamp / day) * day;
+            const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+            return start - daysSinceMonday * day;
+        }
+
+        const duration = intervalDuration(interval);
+        return duration ? Math.floor(timestamp / duration) * duration : timestamp;
+    }
+
+    function aggregateGoldCandles(candles, interval) {
+        if (interval === "1m") return candles;
+        const buckets = new Map();
+        for (const candle of candles) {
+            const timestamp = Number(candle[0]);
+            const open = Number(candle[1]);
+            const high = Number(candle[2]);
+            const low = Number(candle[3]);
+            const close = Number(candle[4]);
+            const volume = Number(candle[5] || 0);
+            if (![timestamp, open, high, low, close, volume].every(Number.isFinite)) continue;
+
+            const bucketStart = goldBucketStart(timestamp, interval);
+            const existing = buckets.get(bucketStart);
+            if (!existing) {
+                buckets.set(bucketStart, [bucketStart, open, high, low, close, volume]);
+                continue;
+            }
+            existing[2] = Math.max(existing[2], high);
+            existing[3] = Math.min(existing[3], low);
+            existing[4] = close;
+            existing[5] += volume;
+        }
+        return [...buckets.values()].sort((left, right) => left[0] - right[0]);
+    }
+
     function endpoint(limit, endTime = null) {
         const base = state.market === "futures" || state.market === "gold"
             ? "https://fapi.binance.com/fapi/v1/klines"
@@ -462,9 +525,10 @@
                 Number(candle[5] || 0)
             ]).filter((candle) => candle.every(Number.isFinite))
                 .forEach((candle) => goldMap.set(candle[0], candle));
-            return [...goldMap.values()]
+            const goldCandles = [...goldMap.values()]
                 .sort((a, b) => a[0] - b[0])
                 .slice(-HISTORY_LIMIT);
+            return aggregateGoldCandles(goldCandles, state.interval).slice(-HISTORY_LIMIT);
         }
 
         const candleMap = new Map();
@@ -651,15 +715,40 @@
             );
             if (!candle.every(Number.isFinite)) return;
 
-            const lastIndex = state.candles.length - 1;
-            const lastTime = state.candles[lastIndex]?.[0];
-            if (candle[0] < lastTime) return;
-            const added = candle[0] > lastTime;
-            if (added) {
-                state.candles.push(candle);
-                if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+            let added = false;
+            if (state.interval === "1m") {
+                const lastIndex = state.candles.length - 1;
+                const lastTime = state.candles[lastIndex]?.[0];
+                if (candle[0] < lastTime) return;
+                added = candle[0] > lastTime;
+                if (added) {
+                    state.candles.push(candle);
+                    if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+                } else if (lastIndex >= 0) {
+                    state.candles[lastIndex] = candle;
+                }
             } else {
-                state.candles[lastIndex] = candle;
+                const bucketStart = goldBucketStart(candle[0], state.interval);
+                const lastIndex = state.candles.length - 1;
+                if (candle[0] < (state.candles[lastIndex]?.[0] || 0)) return;
+                if (lastIndex >= 0 && state.candles[lastIndex][0] === bucketStart) {
+                    const existing = state.candles[lastIndex];
+                    existing[2] = Math.max(existing[2], candle[2]);
+                    existing[3] = Math.min(existing[3], candle[3]);
+                    existing[4] = candle[4];
+                    existing[5] = candle[5] || 0;
+                } else {
+                    state.candles.push([
+                        bucketStart,
+                        candle[1],
+                        candle[2],
+                        candle[3],
+                        candle[4],
+                        candle[5] || 0
+                    ]);
+                    added = true;
+                    if (state.candles.length > HISTORY_LIMIT) state.candles.shift();
+                }
             }
             if (state.offset > 0 && added) {
                 state.offset = Math.min(state.offset + 1, Math.max(0, state.candles.length - state.visible));

@@ -291,7 +291,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       market,
       symbol: market === 'gold' ? 'XAUUSD' : symbol,
-      interval: market === 'gold' ? '1m' : interval,
+      interval,
       positions: calculateVanguardPositions(klines)
     });
   }

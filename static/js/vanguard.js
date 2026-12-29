@@ -243,7 +243,7 @@
         body: JSON.stringify({
           market: selectedMarket,
           symbol: symbolInput.value.trim().toUpperCase(),
-          interval: selectedMarket === "gold" ? "1m" : intervalInput.value,
+          interval: intervalInput.value,
           candles: sourceCandles,
         }),
       });
