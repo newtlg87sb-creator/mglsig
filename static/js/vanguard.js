@@ -165,7 +165,7 @@
         });
       }
 
-      if (position.closed || isShort) {
+      if (Array.isArray(position.tpLevels) && position.tpLevels.length) {
         const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
         const reachedTarget = tpLevels.length
           ? (isShort ? Math.min(...tpLevels.map(Number)) : Math.max(...tpLevels.map(Number)))

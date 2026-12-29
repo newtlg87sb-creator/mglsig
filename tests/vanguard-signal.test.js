@@ -37,27 +37,38 @@ test("Vanguard returns long and short signals with directionally correct levels"
   ));
 });
 
-test("open short signals add targets on each lower MACD trough", () => {
+test("open short signals keep a target inside their negative MACD phase", () => {
   const candles = createDecliningWaveCandles(500);
   const shorts = calculateVanguardPositions(candles)
     .filter(position => position.side === "short");
-  const extendedShort = shorts.find(position => !position.closed && position.tpLevels.length > 1);
+  const openShort = shorts.find(position => !position.closed);
 
-  assert.ok(extendedShort);
-  assert.ok(extendedShort.endIndex < candles.length - 1);
-  assert.ok(extendedShort.tpLevels.every((level, index, levels) =>
-    index === 0 || level < levels[index - 1]
-  ));
+  assert.ok(openShort);
+  assert.ok(openShort.endIndex < candles.length - 1);
+  assert.ok(openShort.tpLevels.every(level => level < openShort.entry));
 });
 
-test("short signals close when price opens above their stop-loss", () => {
+test("short signals close on the positive MACD zero cross", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
-  const stoppedShort = shorts.find(position => position.closed && Number.isFinite(position.stopLoss));
+  const crossedShort = shorts.find(position =>
+    position.closed && position.closedReason === "macd_zero_cross"
+  );
 
-  assert.ok(stoppedShort);
-  assert.ok(stoppedShort.closedAt > stoppedShort.stopLoss);
-  assert.ok(stoppedShort.endIndex <= stoppedShort.closedIndex);
+  assert.ok(crossedShort);
+  assert.ok(crossedShort.closedIndex === crossedShort.endIndex);
+});
+
+test("long signals close on the negative MACD zero cross", () => {
+  const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
+    .filter(position => position.side === "long");
+  const crossedLong = longs.find(position =>
+    position.closed && position.closedReason === "macd_zero_cross"
+  );
+
+  assert.ok(crossedLong);
+  assert.ok(crossedLong.closedIndex === crossedLong.endIndex);
+  assert.ok(crossedLong.tpLevels.every(level => level > crossedLong.entry));
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
