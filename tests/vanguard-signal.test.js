@@ -48,27 +48,26 @@ test("open short signals keep a target inside their negative MACD phase", () => 
   assert.ok(openShort.tpLevels.every(level => level < openShort.entry));
 });
 
-test("short signals close on the positive MACD zero cross", () => {
+test("short signals remain open until price opens above their stop-loss", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
-  const crossedShort = shorts.find(position =>
-    position.closed && position.closedReason === "macd_zero_cross"
+  const openShort = shorts.find(position =>
+    !position.closed && Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(crossedShort);
-  assert.ok(crossedShort.closedIndex === crossedShort.endIndex);
+  assert.ok(openShort);
+  assert.notEqual(openShort.closedReason, "macd_zero_cross");
 });
 
-test("long signals close on the negative MACD zero cross", () => {
+test("long signals remain open until price opens below their stop-loss", () => {
   const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
     .filter(position => position.side === "long");
-  const crossedLong = longs.find(position =>
-    position.closed && position.closedReason === "macd_zero_cross"
+  const openLong = longs.find(position =>
+    !position.closed && Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(crossedLong);
-  assert.ok(crossedLong.closedIndex === crossedLong.endIndex);
-  assert.ok(crossedLong.tpLevels.every(level => level > crossedLong.entry));
+  assert.ok(openLong);
+  assert.notEqual(openLong.closedReason, "macd_zero_cross");
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {

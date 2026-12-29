@@ -55,13 +55,6 @@ export function calculateVanguardPositions(klines) {
     if (!Number.isFinite(openPrice)) continue;
 
     if (previous <= 0 && value > 0) {
-      if (activeShort) {
-        activeShort.closed = true;
-        activeShort.closedIndex = candleIndex;
-        activeShort.closedAt = openPrice;
-        activeShort.endIndex = candleIndex;
-        activeShort.closedReason = 'macd_zero_cross';
-      }
       activeShort = null;
 
       const stopLoss = activeTrough?.minPrice > 0 &&
@@ -84,13 +77,6 @@ export function calculateVanguardPositions(klines) {
       activeTrough = null;
       activePeak = { startIndex: candleIndex, peakIndex: candleIndex, maxPrice: openPrice };
     } else if (previous >= 0 && value < 0) {
-      if (activeLong) {
-        activeLong.closed = true;
-        activeLong.closedIndex = candleIndex;
-        activeLong.closedAt = openPrice;
-        activeLong.endIndex = candleIndex;
-        activeLong.closedReason = 'macd_zero_cross';
-      }
       activeLong = null;
 
       const stopLoss = activePeak?.maxPrice > 0 &&
