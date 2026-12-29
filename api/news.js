@@ -1,10 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 
 const CACHE_KEY = 'cryptocompare_latest';
-const REFRESH_INTERVAL_SECONDS = 15 * 60;
+const REFRESH_INTERVAL_SECONDS = 24 * 60 * 60;
 const REFRESH_INTERVAL_MS = REFRESH_INTERVAL_SECONDS * 1000;
-const CACHE_CONTROL = 'public, max-age=300, s-maxage=900, stale-while-revalidate=900';
-const STALE_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=900';
+const CACHE_CONTROL = 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400';
+const STALE_CACHE_CONTROL = 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400';
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
