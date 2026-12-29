@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateVanguardPositions, hasActiveVanguardPlan } from "../api/vanguard-signal.js";
+import {
+  calculateVanguardPositions,
+  hasActiveVanguardPlan,
+  isVanguardStopLossHit
+} from "../api/vanguard-signal.js";
 
 function createDecliningWaveCandles(count) {
   return Array.from({ length: count }, (_, index) => {
@@ -68,6 +72,15 @@ test("long signals remain open until price opens below their stop-loss", () => {
 
   assert.ok(openLong);
   assert.notEqual(openLong.closedReason, "macd_zero_cross");
+});
+
+test("latest open close rule uses strict directional stop-loss comparisons", () => {
+  assert.equal(isVanguardStopLossHit("short", 101, 100), true);
+  assert.equal(isVanguardStopLossHit("short", 100, 100), false);
+  assert.equal(isVanguardStopLossHit("short", 99, 100), false);
+  assert.equal(isVanguardStopLossHit("long", 99, 100), true);
+  assert.equal(isVanguardStopLossHit("long", 100, 100), false);
+  assert.equal(isVanguardStopLossHit("long", 101, 100), false);
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
