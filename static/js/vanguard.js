@@ -97,7 +97,7 @@
     context.textBaseline = "middle";
 
     // Keep status labels below the chart's time-axis labels.
-    const statusTop = layout.plotBottom + 1;
+    const statusTop = layout.plotBottom - 40;
     context.strokeStyle = "rgba(109, 128, 151, 0.42)";
     context.lineWidth = 1;
     context.beginPath();
