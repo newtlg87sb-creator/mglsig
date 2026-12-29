@@ -186,7 +186,6 @@
             });
             if (error) return showRegisterError(error);
             if (data?.session) {
-                await ensureSupabaseProfile(data.user, username);
                 window.location.replace('index.html');
             } else {
                 showRegisterError({ message: 'Баталгаажуулах имэйл илгээгдлээ. Имэйлээ шалгаад бүртгэлээ баталгаажуулна уу.' });
@@ -204,20 +203,6 @@
                 googleRegisterButton.disabled = false;
             }
         });
-
-        async function ensureSupabaseProfile(user, username) {
-            if (!user?.id) return;
-            await window.supabaseClient.from('User control').upsert({
-                id: user.id,
-                username,
-                email: user.email,
-                membership_type: 'free',
-                membership_expires_at: null,
-                membership_types: [],
-                plan_expires_at: {},
-                updated_at: new Date().toISOString()
-            }, { onConflict: 'id' });
-        }
 
         function showRegisterError(error) {
             errorDiv.textContent = error?.message || 'Бүртгүүлэхэд алдаа гарлаа.';

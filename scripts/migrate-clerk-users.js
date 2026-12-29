@@ -1,11 +1,31 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
+
+function loadLocalEnv() {
+  for (const envPath of ['.env.local', '.env', '../NEW/.env.local', '../NEW/.env']) {
+    if (!fs.existsSync(envPath)) continue;
+    for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const separator = line.indexOf('=');
+      if (separator < 1) continue;
+      const key = line.slice(0, separator).trim();
+      if (!process.env[key]) {
+        process.env[key] = line.slice(separator + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+      }
+    }
+  }
+}
+
+loadLocalEnv();
 import { createClient } from '@supabase/supabase-js';
 
 const applyChanges = process.argv.includes('--apply');
 const sendResetEmails = process.argv.includes('--send-reset');
 const clerkSecretKey = process.env.CLERK_SECRET_KEY || '';
-const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+const supabaseUrl = (process.env.SUPABASE_URL || '')
+  .replace(/\/rest\/v1\/?$/, '')
+  .replace(/\/+$/, '');
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 const supabaseAnonKey =
   process.env.SUPABASE_ANON_KEY ||

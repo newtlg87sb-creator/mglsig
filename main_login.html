@@ -180,16 +180,6 @@
                     password: document.getElementById('password').value
                 });
                 if (error) throw error;
-                await window.supabaseClient.from('User control').upsert({
-                    id: data.user.id,
-                    email: data.user.email,
-                    username: data.user.user_metadata?.username || data.user.email?.split('@')[0],
-                    membership_type: 'free',
-                    membership_expires_at: null,
-                    membership_types: [],
-                    plan_expires_at: {},
-                    updated_at: new Date().toISOString()
-                }, { onConflict: 'id' });
                 await completeSignIn(data.session.access_token);
             } catch (error) {
                 showLoginError(error);
