@@ -96,7 +96,8 @@
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
-    const statusTop = rect.height - 20;
+    // Keep status labels below the chart's time-axis labels.
+    const statusTop = layout.plotBottom + 12;
     context.strokeStyle = "rgba(109, 128, 151, 0.42)";
     context.lineWidth = 1;
     context.beginPath();
