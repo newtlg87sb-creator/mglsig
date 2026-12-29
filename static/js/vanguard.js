@@ -127,6 +127,11 @@
       const endX = localEndIndexClamped >= layout.start
         ? indexToX(layout, localEndIndexClamped)
         : layout.plotLeft + layout.plotWidth;
+      const boxLeft = Math.max(markerX, layout.plotLeft);
+      const boxRight = Math.min(
+        endX,
+        layout.plotLeft + layout.plotWidth,
+      );
 
       if (entryVisible) {
         context.fillStyle = entryColor;
@@ -148,6 +153,42 @@
       context.moveTo(markerX, entryY);
       context.lineTo(endX, entryY);
       context.stroke();
+
+      const tpForBox = Array.isArray(position.tpLevels)
+        ? position.tpLevels.map(Number).filter(Number.isFinite)
+        : [];
+      const reachedTp = isShort
+        ? (tpForBox.length ? Math.min(...tpForBox) : null)
+        : (tpForBox.length ? Math.max(...tpForBox) : null);
+      const boxBottomPrice = Number.isFinite(position.stopLoss)
+        ? (isShort
+          ? Math.max(entryY, priceToY(Number(position.stopLoss)))
+          : Math.max(entryY, priceToY(Number(position.stopLoss))))
+        : entryY;
+      const boxTopPrice = Number.isFinite(reachedTp)
+        ? (isShort
+          ? Math.min(entryY, priceToY(reachedTp))
+          : Math.min(entryY, priceToY(reachedTp)))
+        : entryY;
+      const boxTop = Math.max(layout.plotTop, Math.min(boxTopPrice, boxBottomPrice));
+      const boxBottom = Math.min(
+        layout.plotTop + layout.mainHeight,
+        Math.max(boxTopPrice, boxBottomPrice),
+      );
+      if (boxRight > boxLeft + 1 && boxBottom > boxTop + 1) {
+        context.strokeStyle = isShort
+          ? "rgba(245, 158, 11, 0.28)"
+          : "rgba(56, 217, 150, 0.28)";
+        context.lineWidth = 0.7;
+        context.setLineDash([2, 3]);
+        context.strokeRect(
+          boxLeft,
+          boxTop,
+          boxRight - boxLeft,
+          boxBottom - boxTop,
+        );
+        context.setLineDash([]);
+      }
 
       context.fillStyle = entryColor;
       context.textAlign = "left";
