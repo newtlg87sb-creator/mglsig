@@ -22,6 +22,7 @@ __pycache__/
 supa_user.json
 *supabase*user*.json
 supabase-user.json
+clerk-supabase-recovery-links.json
 
 # IDE and OS files
 .vscode/

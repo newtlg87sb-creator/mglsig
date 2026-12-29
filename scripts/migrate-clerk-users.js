@@ -94,6 +94,7 @@ async function findSupabaseUser(email) {
 
 const clerkUsers = await fetchClerkUsers();
 const report = [];
+const recoveryLinks = [];
 
 for (const clerkUser of clerkUsers) {
   const email = getPrimaryEmail(clerkUser);
@@ -148,7 +149,25 @@ for (const clerkUser of clerkUsers) {
       const { error } = await publicSupabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${siteUrl}/main_reset-password.html`
       });
-      resetEmailStatus = error ? `failed: ${error.message}` : 'sent';
+      if (error) {
+        const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
+          type: 'recovery',
+          email,
+          options: { redirectTo: `${siteUrl}/main_reset-password.html` }
+        });
+        if (linkError || !linkData?.properties?.action_link) {
+          resetEmailStatus = `failed: ${error.message}`;
+        } else {
+          resetEmailStatus = 'recovery-link-generated';
+          recoveryLinks.push({
+            email,
+            userId: supabaseUser.id,
+            actionLink: linkData.properties.action_link
+          });
+        }
+      } else {
+        resetEmailStatus = 'sent';
+      }
     }
   }
 
@@ -164,7 +183,13 @@ for (const clerkUser of clerkUsers) {
 }
 
 const reportPath = 'clerk-supabase-migration-report.json';
-if (applyChanges) fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
+const recoveryLinksPath = 'clerk-supabase-recovery-links.json';
+if (applyChanges) {
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2));
+  if (recoveryLinks.length) {
+    fs.writeFileSync(recoveryLinksPath, JSON.stringify(recoveryLinks, null, 2));
+  }
+}
 console.log(
   applyChanges
     ? `Migrated ${report.length} Clerk users. Report: ${reportPath}`
