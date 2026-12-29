@@ -348,7 +348,7 @@ async function checkUserLogin() {
         const token = await window.getSupabaseSessionToken();
         if (!token) throw new Error("No Supabase session");
 
-        const response = await fetch('/api/session-profile', {
+        const response = await fetch(`/api/session-profile?t=${Date.now()}`, {
             headers: { Authorization: `Bearer ${token}` },
             cache: 'no-store'
         });
