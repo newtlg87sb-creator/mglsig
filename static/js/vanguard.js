@@ -96,7 +96,7 @@
     context.font = "9px ui-monospace, Consolas, monospace";
     context.textBaseline = "middle";
 
-    const statusTop = rect.height - 28;
+    const statusTop = rect.height - 20;
     context.strokeStyle = "rgba(109, 128, 151, 0.42)";
     context.lineWidth = 1;
     context.beginPath();
@@ -192,13 +192,13 @@
       const status = position.closed ? "CLOSED" : "OPENED";
       const statusColor = position.closed ? "#ff6874" : "#38d996";
       const boxWidth = 64;
-      const boxHeight = 14;
+      const boxHeight = 12;
       const desiredCenter = markerX + (endX - markerX) / 2;
       const boxX = Math.max(
         layout.plotLeft,
         Math.min(layout.plotLeft + layout.plotWidth - boxWidth, desiredCenter - boxWidth / 2),
       );
-      const boxY = statusTop + 7;
+      const boxY = statusTop + 4;
 
       context.strokeStyle = statusColor;
       context.lineWidth = 1;
