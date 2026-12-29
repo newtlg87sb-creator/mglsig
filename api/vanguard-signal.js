@@ -34,17 +34,6 @@ function calculateMacdSeries(klines, fast = 12, slow = 26, signalPeriod = 9) {
   return { macd, macdSignal, histogram: macd.map((value, index) => value - macdSignal[index]) };
 }
 
-export function isVanguardStopLossHit(side, openPrice, stopLoss) {
-  if (!Number.isFinite(openPrice) || !Number.isFinite(stopLoss) || stopLoss <= 0) {
-    return false;
-  }
-  return side === 'short'
-    ? openPrice > stopLoss
-    : side === 'long'
-      ? openPrice < stopLoss
-      : false;
-}
-
 export function calculateVanguardPositions(klines) {
   if (!Array.isArray(klines) || klines.length < 35) {
     return [];
@@ -151,10 +140,13 @@ export function calculateVanguardPositions(klines) {
 
   for (const position of positions) {
     for (let index = position.entryIndex + 1;
-      index < klines.length;
+      index < klines.length && index <= position.endIndex;
       index += 1) {
       const openPrice = Number(klines[index]?.[1]);
-      if (isVanguardStopLossHit(position.side, openPrice, position.stopLoss)) {
+      const stopLossHit = position.side === 'short'
+        ? openPrice > position.stopLoss
+        : openPrice < position.stopLoss;
+      if (Number.isFinite(openPrice) && position.stopLoss && stopLossHit) {
         position.closed = true;
         position.closedIndex = index;
         position.closedAt = openPrice;

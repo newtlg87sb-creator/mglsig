@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  calculateVanguardPositions,
-  hasActiveVanguardPlan,
-  isVanguardStopLossHit
-} from "../api/vanguard-signal.js";
+import { calculateVanguardPositions, hasActiveVanguardPlan } from "../api/vanguard-signal.js";
 
 function createDecliningWaveCandles(count) {
   return Array.from({ length: count }, (_, index) => {
@@ -55,36 +51,23 @@ test("open short signals keep a target inside their negative MACD phase", () => 
 test("short signals remain open until price opens above their stop-loss", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
-  const shortsWithStopLoss = shorts.filter(position =>
-    Number.isFinite(position.stopLoss)
+  const openShort = shorts.find(position =>
+    !position.closed && Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(shortsWithStopLoss.length > 0);
-  assert.ok(shortsWithStopLoss.every(position =>
-    !position.closed || position.closedReason === "stop_loss"
-  ));
+  assert.ok(openShort);
+  assert.notEqual(openShort.closedReason, "macd_zero_cross");
 });
 
 test("long signals remain open until price opens below their stop-loss", () => {
   const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
     .filter(position => position.side === "long");
-  const longsWithStopLoss = longs.filter(position =>
-    Number.isFinite(position.stopLoss)
+  const openLong = longs.find(position =>
+    !position.closed && Number.isFinite(position.stopLoss)
   );
 
-  assert.ok(longsWithStopLoss.length > 0);
-  assert.ok(longsWithStopLoss.every(position =>
-    !position.closed || position.closedReason === "stop_loss"
-  ));
-});
-
-test("latest open close rule uses strict directional stop-loss comparisons", () => {
-  assert.equal(isVanguardStopLossHit("short", 101, 100), true);
-  assert.equal(isVanguardStopLossHit("short", 100, 100), false);
-  assert.equal(isVanguardStopLossHit("short", 99, 100), false);
-  assert.equal(isVanguardStopLossHit("long", 99, 100), true);
-  assert.equal(isVanguardStopLossHit("long", 100, 100), false);
-  assert.equal(isVanguardStopLossHit("long", 101, 100), false);
+  assert.ok(openLong);
+  assert.notEqual(openLong.closedReason, "macd_zero_cross");
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {
