@@ -13,6 +13,12 @@
 
     const canvas = document.getElementById("chart");
     if (!canvas) return;
+    const chartWallButton = document.getElementById("toggle-chart-wall");
+    const chartWallStorageKey = "mgl-vanguard-chart-wall";
+    let chartWall = chartWallButton && localStorage.getItem(chartWallStorageKey) === "light"
+        ? "light"
+        : "dark";
+    document.body.dataset.chartWall = chartWall;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const chartControls = window.ChartControls || {};
@@ -864,6 +870,29 @@
     function draw() {
         const bounds = canvas.getBoundingClientRect();
         if (!bounds.width || !bounds.height) return;
+        const wallColors = chartWall === "light"
+            ? {
+                background: "#f8fafc",
+                grid: "#d7e0ea",
+                timeGrid: "#e7edf4",
+                axisText: "#475569",
+                crosshair: "rgba(51, 65, 85, .55)",
+                hoverPriceBackground: "#e2e8f0",
+                hoverLabelBackground: "#e2e8f0",
+                hoverLabelBorder: "#94a3b8",
+                hoverLabelText: "#1e293b"
+            }
+            : {
+                background: "#080b10",
+                grid: "#17202b",
+                timeGrid: "#111923",
+                axisText: "#8795a7",
+                crosshair: "rgba(214, 225, 238, .5)",
+                hoverPriceBackground: "#252014",
+                hoverLabelBackground: "#151d28",
+                hoverLabelBorder: "#384658",
+                hoverLabelText: "#d5deea"
+            };
 
         const ratio = window.devicePixelRatio || 1;
         const width = Math.round(bounds.width * ratio);
@@ -874,11 +903,11 @@
         }
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, bounds.width, bounds.height);
-        ctx.fillStyle = window.getSiteAccentButtonTextColor();
+        ctx.fillStyle = wallColors.background;
         ctx.fillRect(0, 0, bounds.width, bounds.height);
 
         if (!state.candles.length) {
-            ctx.fillStyle = "#758397";
+            ctx.fillStyle = wallColors.axisText;
             ctx.font = "13px Inter, Arial, sans-serif";
             ctx.textAlign = "center";
             ctx.fillText("Лааны өгөгдөл хүлээж байна", bounds.width / 2, bounds.height / 2);
@@ -966,12 +995,12 @@
         for (let tick = 0; tick <= 6; tick++) {
             const price = maxPrice - (maxPrice - minPrice) * tick / 6;
             const y = plotTop + mainHeight * tick / 6;
-            ctx.strokeStyle = "#17202b";
+            ctx.strokeStyle = wallColors.grid;
             ctx.beginPath();
             ctx.moveTo(plotLeft, y);
             ctx.lineTo(plotLeft + plotWidth, y);
             ctx.stroke();
-            ctx.fillStyle = "#8795a7";
+            ctx.fillStyle = wallColors.axisText;
             ctx.fillText(formatPrice(price), plotLeft + plotWidth + 5, y);
         }
 
@@ -981,12 +1010,12 @@
             macdTop !== null ? macdTop + macdHeight : plotTop + mainHeight;
         for (let index = 0; index < candles.length; index += tickStep) {
             const x = plotLeft + (index + 0.5) * barWidth;
-            ctx.strokeStyle = "#111923";
+            ctx.strokeStyle = wallColors.timeGrid;
             ctx.beginPath();
             ctx.moveTo(x, plotTop);
             ctx.lineTo(x, chartBottom);
             ctx.stroke();
-            ctx.fillStyle = "#8795a7";
+            ctx.fillStyle = wallColors.axisText;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
             ctx.fillText(formatTime(candles[index][0]), x, plotBottom + 5);
@@ -1060,7 +1089,7 @@
 
         if (insideChart && (insidePlotX || hover.x > plotLeft + plotWidth)) {
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(214, 225, 238, .5)";
+        ctx.strokeStyle = wallColors.crosshair;
         ctx.beginPath();
         if (insidePlotX) {
             const crossX = plotLeft + (hoverIndex - start + 0.5) * barWidth;
@@ -1074,7 +1103,7 @@
 
         if (insidePricePanel) {
             const crossPrice = maxPrice - ((hover.y - plotTop) / mainHeight) * (maxPrice - minPrice);
-            ctx.fillStyle = "#252014";
+            ctx.fillStyle = wallColors.hoverPriceBackground;
             ctx.fillRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
             ctx.strokeStyle = window.getSiteAccentColor();
             ctx.strokeRect(plotLeft + plotWidth + 2, hover.y - 10, RIGHT - 4, 20);
@@ -1098,11 +1127,11 @@
             const crossX = plotLeft + (hoverIndex - start + 0.5) * barWidth;
             const labelX = Math.max(plotLeft, Math.min(crossX - labelWidth / 2, plotLeft + plotWidth - labelWidth));
             const labelY = Math.min(bounds.height - 22, plotBottom + 3);
-            ctx.fillStyle = "#151d28";
+            ctx.fillStyle = wallColors.hoverLabelBackground;
             ctx.fillRect(labelX, labelY, labelWidth, 18);
-            ctx.strokeStyle = "#384658";
+            ctx.strokeStyle = wallColors.hoverLabelBorder;
             ctx.strokeRect(labelX, labelY, labelWidth, 18);
-            ctx.fillStyle = "#d5deea";
+            ctx.fillStyle = wallColors.hoverLabelText;
             ctx.font = "10px Inter, Arial, sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
@@ -1238,6 +1267,26 @@
     showMa2Input?.addEventListener("change", draw);
     window.addEventListener("candleColorsChanged", draw);
     window.addEventListener("mglaccentchange", draw);
+
+    function updateChartWallButton() {
+        if (!chartWallButton) return;
+        const switchToLight = chartWall !== "light";
+        chartWallButton.textContent = switchToLight ? "Wall: Light" : "Wall: Dark";
+        chartWallButton.title = switchToLight
+            ? "Графикийн дэвсгэрийг цайвар болгох"
+            : "Графикийн дэвсгэрийг бараан болгох";
+        chartWallButton.setAttribute("aria-label", chartWallButton.title);
+        chartWallButton.setAttribute("aria-pressed", String(chartWall === "light"));
+    }
+    updateChartWallButton();
+    chartWallButton?.addEventListener("click", () => {
+        chartWall = chartWall === "light" ? "dark" : "light";
+        localStorage.setItem(chartWallStorageKey, chartWall);
+        document.body.dataset.chartWall = chartWall;
+        updateChartWallButton();
+        draw();
+    });
+
     tradeActionButtons.forEach(button => {
         button.addEventListener("click", () => {
             selectedTradeAction = button.dataset.action;

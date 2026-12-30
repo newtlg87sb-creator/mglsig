@@ -443,11 +443,22 @@
         ["#a3e635", "#ec4899"],
         ["#22d3ee", "#ef4444"]
     ];
+    const lightPalettes = [
+        ["#12845f", "#d8434f"],
+        ["#0284c7", "#db2777"],
+        ["#a16207", "#6d28d9"],
+        ["#0f766e", "#c2410c"],
+        ["#4d7c0f", "#be185d"],
+        ["#0e7490", "#dc2626"]
+    ];
 
     let paletteIndex = 0;
 
     function get(rising) {
-        return palettes[paletteIndex][rising ? 0 : 1];
+        const palette = document.body.dataset.chartWall === "light"
+            ? lightPalettes[paletteIndex]
+            : palettes[paletteIndex];
+        return palette[rising ? 0 : 1];
     }
 
     function randomize() {
@@ -484,6 +495,7 @@
         return { macd, signal, histogram: macd.map((value, i) => value - signal[i]) };
     }
     function draw(ctx, data, periods, { start, candles, plotLeft, plotWidth, top, height, barWidth, hoverIndex }) {
+        const lightWall = document.body.dataset.chartWall === "light";
         const macd = data.macd.slice(start, start + candles.length);
         const signal = data.signal.slice(start, start + candles.length);
         const histogram = data.histogram.slice(start, start + candles.length);
@@ -495,9 +507,9 @@
         const innerHeight = Math.max(1, height - 20);
         const valueToY = value => innerTop + (max - value) / (max - min) * innerHeight;
         const zeroY = valueToY(0);
-        ctx.strokeStyle = "#26303d";
+        ctx.strokeStyle = lightWall ? "#cbd5e1" : "#26303d";
         ctx.beginPath(); ctx.moveTo(plotLeft, top); ctx.lineTo(plotLeft + plotWidth, top); ctx.stroke();
-        ctx.fillStyle = "#7e8da0"; ctx.font = "10px Inter, Arial, sans-serif";
+        ctx.fillStyle = lightWall ? "#475569" : "#7e8da0"; ctx.font = "10px Inter, Arial, sans-serif";
         ctx.textAlign = "left"; ctx.textBaseline = "top";
         ctx.fillText(`MACD (${periods.fast}, ${periods.slow}, ${periods.signal})`, plotLeft + 5, top + 3);
         ctx.beginPath(); ctx.moveTo(plotLeft, zeroY); ctx.lineTo(plotLeft + plotWidth, zeroY); ctx.stroke();
@@ -566,17 +578,18 @@
     }
 
     function draw(ctx, values, period, { start, candles, plotLeft, plotWidth, top, height, barWidth, hoverIndex }) {
+        const lightWall = document.body.dataset.chartWall === "light";
         const innerHeight = Math.max(1, height * 0.80);
         const innerTop = top + (height - innerHeight) / 2;
         const valueToY = value => innerTop + (100 - value) / 100 * innerHeight;
 
-        ctx.strokeStyle = "#26303d";
+        ctx.strokeStyle = lightWall ? "#cbd5e1" : "#26303d";
         ctx.beginPath();
         ctx.moveTo(plotLeft, top);
         ctx.lineTo(plotLeft + plotWidth, top);
         ctx.stroke();
 
-        ctx.fillStyle = "#7e8da0";
+        ctx.fillStyle = lightWall ? "#475569" : "#7e8da0";
         ctx.font = "10px Inter, Arial, sans-serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
@@ -585,7 +598,9 @@
         ctx.setLineDash([3, 3]);
         [70, 50, 30].forEach(value => {
             const y = valueToY(value);
-            ctx.strokeStyle = value === 50 ? "#26303d" : "rgba(214, 225, 238, .28)";
+            ctx.strokeStyle = value === 50
+                ? lightWall ? "#cbd5e1" : "#26303d"
+                : lightWall ? "rgba(100, 116, 139, .32)" : "rgba(214, 225, 238, .28)";
             ctx.beginPath();
             ctx.moveTo(plotLeft, y);
             ctx.lineTo(plotLeft + plotWidth, y);
@@ -593,7 +608,7 @@
         });
         ctx.setLineDash([]);
 
-        ctx.fillStyle = "#8795a7";
+        ctx.fillStyle = lightWall ? "#64748b" : "#8795a7";
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
         [100, 70, 50, 30, 0].forEach(value => {

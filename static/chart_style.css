@@ -618,6 +618,31 @@ body {
     background: #080b10;
 }
 
+body[data-chart-wall="light"] .chart-frame {
+    background: #f8fafc;
+}
+
+body[data-chart-wall="light"] .ohlc {
+    color: #334155;
+}
+
+body[data-chart-wall="light"] .ohlc b {
+    color: #64748b;
+}
+
+body[data-chart-wall="light"] #status {
+    color: #475569;
+}
+
+body[data-chart-wall="light"] #status[data-state="live"] {
+    color: #12805c;
+}
+
+.chart-app #toggle-chart-wall[aria-pressed="true"] {
+    border-color: var(--site-accent, #c5a059);
+    color: var(--site-accent, #c5a059);
+}
+
 .chart-frame canvas {
     display: block;
     width: 100%;
