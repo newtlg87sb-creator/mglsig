@@ -185,6 +185,21 @@
             detail: { interval: input.value }
         }));
     });
+
+    const quickIntervalButtons = [
+        ["quick-candle-day", "1d"],
+        ["quick-candle-month", "1M"]
+    ];
+    quickIntervalButtons.forEach(([buttonId, interval]) => {
+        const button = document.getElementById(buttonId);
+        button?.addEventListener("click", () => {
+            if (input.value === interval) return;
+            input.value = interval;
+            window.dispatchEvent(new CustomEvent("chart:interval-change", {
+                detail: { interval }
+            }));
+        });
+    });
 })();
 
 
@@ -450,6 +465,13 @@
         return palettes[paletteIndex][rising ? 0 : 1];
     }
 
+    function setPalette(index) {
+        const nextIndex = Number(index);
+        if (!Number.isInteger(nextIndex) || !palettes[nextIndex]) return;
+        paletteIndex = nextIndex;
+        window.dispatchEvent(new CustomEvent("candleColorsChanged"));
+    }
+
     function randomize() {
         let nextIndex;
         do {
@@ -459,10 +481,10 @@
         window.dispatchEvent(new CustomEvent("candleColorsChanged"));
     }
 
-    const button = document.getElementById("toggle-candle-color");
-    button?.addEventListener("click", randomize);
+    const paletteSelect = document.getElementById("candle-color-palette");
+    paletteSelect?.addEventListener("change", () => setPalette(paletteSelect.value));
 
-    window.ChartCandleColors = { get, randomize };
+    window.ChartCandleColors = { get, randomize, setPalette };
 })();
 
 

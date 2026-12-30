@@ -97,8 +97,21 @@
                     <span id="status" class="status" role="status" aria-live="polite">График ачаалж байна...</span>
                 </div>
                 <div class="chart-panel-toggles" role="group" aria-label="Тохиргооны хэсгүүд">
-                    <button class="chart-panel-toggle" id="toggle-candle-color" type="button"
-                        title="Лааны өнгө өөрчлөх" aria-label="Лааны өнгө өөрчлөх">Color</button>
+                    <button class="chart-panel-toggle" id="quick-candle-day" type="button"
+                        title="Өдрийн лаа" aria-label="Өдрийн лаа">1D</button>
+                    <button class="chart-panel-toggle" id="quick-candle-month" type="button"
+                        title="Сарын лаа" aria-label="Сарын лаа">1M</button>
+                    <label class="candle-color-picker" title="Лааны өнгө">
+                        <span>Color</span>
+                        <select id="candle-color-palette" aria-label="Лааны өнгө сонгох">
+                            <option value="0">Mint / Red</option>
+                            <option value="1">Blue / Pink</option>
+                            <option value="2">Gold / Purple</option>
+                            <option value="3">Teal / Orange</option>
+                            <option value="4">Lime / Pink</option>
+                            <option value="5">Cyan / Red</option>
+                        </select>
+                    </label>
                     <button class="chart-panel-toggle" id="toggle-chart-settings" type="button"
                         aria-controls="chart-settings" aria-expanded="false">Chart Set</button>
                     <button class="chart-panel-toggle indicator-set-toggle" id="toggle-indicator-settings" type="button"
