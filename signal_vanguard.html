@@ -105,6 +105,8 @@
                         aria-controls="indicator-settings" aria-expanded="false">Indicator Set</button>
                     <button class="chart-panel-toggle" id="toggle-trade-settings" type="button"
                         aria-controls="trade-settings" aria-expanded="false">Trade Set</button>
+                    <button class="chart-panel-toggle" id="open-signal-rules" type="button"
+                        aria-haspopup="dialog" aria-controls="signal-rules-dialog">Дүрэм, Заавар</button>
                     <section id="trade-settings" class="trade-settings" aria-label="Арилжааны тохиргоо" hidden>
                         <div class="trade-actions" role="group" aria-label="Арилжааны чиглэл">
                             <button class="trade-action" type="button" data-action="buy" aria-pressed="false">BUY</button>
@@ -220,12 +222,73 @@
       </div>
     </main>
 
+    <dialog id="signal-rules-dialog" class="signal-rules-dialog" aria-labelledby="signal-rules-title">
+        <div class="signal-rules-shell">
+            <header class="signal-rules-header">
+                <h2 id="signal-rules-title">Дүрэм, Заавар</h2>
+                <button id="close-signal-rules" class="signal-rules-close" type="button"
+                    aria-label="Цонх хаах">×</button>
+            </header>
+            <div class="signal-rules-body">
+                <pre id="signal-rules-text" class="signal-rules-text">Ачаалж байна...</pre>
+                <p>Сигналыг ашиглахаасаа өмнө Нууцлалын бодлого, Үйлчилгээний нөхцөл болон Эрсдэлийн анхааруулгатай заавал танилцана уу.</p>
+                <nav class="signal-rules-links" aria-label="Хуулийн мэдээлэл">
+                    <a href="/main_privacy.html">Нууцлалын бодлого</a>
+                    <a href="/main_terms.html">Үйлчилгээний нөхцөл</a>
+                    <a href="/main_risk.html">Эрсдэлийн анхааруулга</a>
+                </nav>
+            </div>
+        </div>
+    </dialog>
+
     <script src="/static/js/market.js"></script>
     
     <script src="/static/js/paidsignal1.js"></script>
     <script src="/static/js/vanguard.js"></script>
     <script src="/static/js/footer.js"></script>
     <script src="/static/js/access_control.js"></script>
+    <script>
+    (() => {
+      const openButton = document.getElementById("open-signal-rules");
+      const dialog = document.getElementById("signal-rules-dialog");
+      const closeButton = document.getElementById("close-signal-rules");
+      const rulesText = document.getElementById("signal-rules-text");
+      if (!openButton || !dialog || !closeButton || !rulesText) return;
+
+      let rulesLoaded = false;
+
+      async function loadRules() {
+        if (rulesLoaded) return;
+        try {
+          const response = await fetch("/static/wwea.txt", { cache: "no-store" });
+          if (!response.ok) throw new Error("Rules unavailable");
+          rulesText.textContent = await response.text();
+          rulesLoaded = true;
+        } catch (error) {
+          rulesText.textContent = "Дүрэм, зааврыг ачаалж чадсангүй.";
+          console.error("[SIGNAL RULES]", error.message);
+        }
+      }
+
+      openButton.addEventListener("click", () => {
+        loadRules();
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+      });
+
+      closeButton.addEventListener("click", () => {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+      });
+
+      dialog.addEventListener("click", event => {
+        if (event.target === dialog) {
+          if (typeof dialog.close === "function") dialog.close();
+          else dialog.removeAttribute("open");
+        }
+      });
+    })();
+    </script>
 </body>
 </html>
 
