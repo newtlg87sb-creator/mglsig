@@ -62,6 +62,38 @@ export function applyVanguardStopLossClosures(positions, klines) {
   return positions;
 }
 
+export function addVanguardTakeProfit(position, price, candleIndex) {
+  if (!position || position.closed) return;
+  const nextPrice = Number(price);
+  if (!Number.isFinite(nextPrice) || nextPrice <= 0) return;
+
+  const entry = Number(position.entry);
+  if (!Number.isFinite(entry)) return;
+  if (position.side === 'long' && nextPrice <= entry) return;
+  if (position.side === 'short' && nextPrice >= entry) return;
+
+  if (!Array.isArray(position.tpLevels)) position.tpLevels = [];
+  if (!Array.isArray(position.tpLevelIndices)) position.tpLevelIndices = [];
+
+  if (!position.tpLevels.some(level => Number(level) === nextPrice)) {
+    position.tpLevels.push(nextPrice);
+    position.tpLevelIndices.push(Number(candleIndex));
+  }
+
+  const combined = position.tpLevels
+    .map((level, levelIndex) => ({
+      level: Number(level),
+      candleIndex: Number(position.tpLevelIndices[levelIndex])
+    }))
+    .filter(item => Number.isFinite(item.level))
+    .sort((left, right) => position.side === 'short'
+      ? right.level - left.level
+      : left.level - right.level);
+
+  position.tpLevels = combined.map(item => item.level);
+  position.tpLevelIndices = combined.map(item => item.candleIndex);
+}
+
 export function calculateVanguardPositions(klines) {
   if (!Array.isArray(klines) || klines.length < 35) {
     return [];
@@ -140,9 +172,9 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeLong) {
         activeLong.endIndex = candleIndex;
-        if (activePeak.maxPrice > activeLong.entry) {
-          activeLong.tpLevels = [activePeak.maxPrice];
-          activeLong.tpLevelIndices = [activePeak.peakIndex];
+        const nextMacd = Number(macd[index + 1]);
+        if (value > Number(previous) && Number.isFinite(nextMacd) && value >= nextMacd) {
+          addVanguardTakeProfit(activeLong, openPrice, candleIndex);
         }
       }
     } else if (value < 0) {
@@ -158,9 +190,9 @@ export function calculateVanguardPositions(klines) {
       }
       if (activeShort) {
         activeShort.endIndex = candleIndex;
-        if (activeTrough.minPrice < activeShort.entry) {
-          activeShort.tpLevels = [activeTrough.minPrice];
-          activeShort.tpLevelIndices = [activeTrough.troughIndex];
+        const nextMacd = Number(macd[index + 1]);
+        if (value < Number(previous) && Number.isFinite(nextMacd) && value <= nextMacd) {
+          addVanguardTakeProfit(activeShort, openPrice, candleIndex);
         }
       }
     }
