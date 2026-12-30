@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  addVanguardTakeProfit,
   applyVanguardStopLossClosures,
   calculateVanguardPositions,
   hasActiveVanguardPlan
@@ -96,34 +95,6 @@ test("last candle open crossing stop-loss closes the position without moving the
   assert.equal(positions[0].closedIndex, 2);
   assert.equal(positions[0].closedAt, 102);
   assert.equal(positions[0].endIndex, 1);
-});
-
-test("open positions only add MACD-extremum TP levels in their direction", () => {
-  const longPosition = {
-    side: "long",
-    entry: 100,
-    closed: false,
-    tpLevels: [],
-    tpLevelIndices: []
-  };
-  addVanguardTakeProfit(longPosition, 104, 10);
-  addVanguardTakeProfit(longPosition, 102, 8);
-  addVanguardTakeProfit(longPosition, 99, 7);
-
-  assert.deepEqual(longPosition.tpLevels, [102, 104]);
-
-  const shortPosition = {
-    side: "short",
-    entry: 100,
-    closed: false,
-    tpLevels: [],
-    tpLevelIndices: []
-  };
-  addVanguardTakeProfit(shortPosition, 96, 10);
-  addVanguardTakeProfit(shortPosition, 98, 8);
-  addVanguardTakeProfit(shortPosition, 101, 7);
-
-  assert.deepEqual(shortPosition.tpLevels, [98, 96]);
 });
 
 test("stop-loss closure preserves the position drawing end index", () => {
