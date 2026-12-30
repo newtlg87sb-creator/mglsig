@@ -7,6 +7,7 @@ const footerTranslations = {
         "assistant-question-about": "MGL Signal гэж юу вэ?",
         "assistant-question-services": "Ямар үйлчилгээ, хэрэгслүүд байдаг вэ?",
         "assistant-question-plans": "Багц болон үнийн мэдээллийг хаанаас харах вэ?",
+        "assistant-question-vanguard": "Vanguard сигналын тухай?",
         "assistant-placeholder": "Асуултаа бичнэ үү...",
         "assistant-send": "Илгээх",
         "assistant-loading": "Хариулт бэлдэж байна...",
@@ -31,6 +32,7 @@ const footerTranslations = {
         "assistant-question-about": "What is MGL Signal?",
         "assistant-question-services": "What services and tools are available?",
         "assistant-question-plans": "Where can I see plans and pricing?",
+        "assistant-question-vanguard": "How do I sign up for and use the Vanguard signal?",
         "assistant-placeholder": "Type your question...",
         "assistant-send": "Send",
         "assistant-loading": "Preparing an answer...",
@@ -124,6 +126,7 @@ const footerHTML = `
                             <button type="button" data-question-mn="MGL Signal гэж юу вэ?" data-question-en="What is MGL Signal?" data-i18n="assistant-question-about">MGL Signal гэж юу вэ?</button>
                             <button type="button" data-question-mn="Ямар үйлчилгээ, хэрэгслүүд байдаг вэ?" data-question-en="What services and tools are available?" data-i18n="assistant-question-services">Ямар үйлчилгээ, хэрэгслүүд байдаг вэ?</button>
                             <button type="button" data-question-mn="Багц болон үнийн мэдээллийг хаанаас харах вэ?" data-question-en="Where can I see plans and pricing?" data-i18n="assistant-question-plans">Багц болон үнийн мэдээллийг хаанаас харах вэ?</button>
+                            <button type="button" data-question-mn="Vanguard сигналын тухай?" data-question-en="How do I sign up for and use the Vanguard signal?" data-i18n="assistant-question-vanguard">Vanguard сигналын тухай?</button>
                         </div>
                         <form id="site-assistant-form" class="assistant-form">
                             <label class="sr-only" for="site-assistant-input" data-i18n="assistant-placeholder">Асуултаа бичнэ үү...</label>

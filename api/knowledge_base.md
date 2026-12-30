@@ -24,6 +24,14 @@ The pricing page currently displays:
 
 Prices and plan contents are a snapshot and can change. The pricing page is the source of truth for what is displayed now. Do not infer billing, renewal, cancellation, refund, or payment status.
 
+### Vanguard registration and use
+
+- To create an account, use the [registration page](https://mglsignal.com/main_register.html) with a username, email, and password, or the Google registration option. Email registration asks the user to confirm their email.
+- Then [sign in](https://mglsignal.com/main_login.html) and choose a plan that currently includes Vanguard. The Delta plan currently lists Vanguard; active Alpha or Epsilon memberships may also pass the Vanguard page's access check. Check the [pricing page](https://mglsignal.com/main_pricing.html) for current availability and price.
+- After membership access is active, open the [Vanguard signal page](https://mglsignal.com/signal_vanguard.html). In Chart Set, select Spot, Futures, or Gold, then choose the symbol and interval.
+- Read LONG ENTRY / SHORT ENTRY, TP, SL, and OPENED / CLOSED labels as chart information. The signal is not personalized financial advice and does not guarantee a result.
+- The assistant cannot create accounts, process payments, verify membership, or activate Vanguard access. For access or payment issues, use the [contact page](https://mglsignal.com/main_contact.html).
+
 ## Page directory
 
 ### Main pages
