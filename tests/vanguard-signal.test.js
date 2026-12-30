@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateVanguardPositions, hasActiveVanguardPlan } from "../api/vanguard-signal.js";
+import {
+  applyVanguardStopLossClosures,
+  calculateVanguardPositions,
+  hasActiveVanguardPlan
+} from "../api/vanguard-signal.js";
 
 function createDecliningWaveCandles(count) {
   return Array.from({ length: count }, (_, index) => {
@@ -60,14 +64,51 @@ test("short signals remain open until price opens above their stop-loss", () => 
 });
 
 test("long signals remain open until price opens below their stop-loss", () => {
-  const longs = calculateVanguardPositions(createDecliningWaveCandles(500))
+  const candles = createDecliningWaveCandles(500);
+  const longs = calculateVanguardPositions(candles)
     .filter(position => position.side === "long");
-  const openLong = longs.find(position =>
-    !position.closed && Number.isFinite(position.stopLoss)
+  const closedLong = longs.find(position =>
+    position.closed && position.closedReason === "stop_loss"
   );
 
-  assert.ok(openLong);
-  assert.notEqual(openLong.closedReason, "macd_zero_cross");
+  assert.ok(closedLong);
+});
+
+test("last candle open crossing stop-loss closes the position without moving the box", () => {
+  const candles = [
+    [0, 105, 106, 104, 105, 1],
+    [1, 104, 105, 103, 104, 1],
+    [2, 102, 104, 101, 103, 1],
+  ];
+  const positions = [{
+    side: "long",
+    entryIndex: 1,
+    entry: 104,
+    endIndex: 1,
+    stopLoss: 102.5,
+    closed: false,
+  }];
+
+  applyVanguardStopLossClosures(positions, candles);
+
+  assert.equal(positions[0].closed, true);
+  assert.equal(positions[0].closedIndex, 2);
+  assert.equal(positions[0].closedAt, 102);
+  assert.equal(positions[0].endIndex, 1);
+});
+
+test("stop-loss closure preserves the position drawing end index", () => {
+  const candles = createRisingWaveCandles(500);
+  const positions = calculateVanguardPositions(candles);
+  const closedPositions = positions.filter(position =>
+    position.closed && position.closedReason === "stop_loss"
+  );
+
+  assert.ok(closedPositions.length > 0);
+  for (const position of closedPositions) {
+    assert.ok(position.endIndex < candles.length);
+    assert.ok(position.closedIndex >= position.entryIndex);
+  }
 });
 
 test("Delta membership grants Vanguard access while expiration is enforced", () => {

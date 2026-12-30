@@ -34,6 +34,34 @@ function calculateMacdSeries(klines, fast = 12, slow = 26, signalPeriod = 9) {
   return { macd, macdSignal, histogram: macd.map((value, index) => value - macdSignal[index]) };
 }
 
+export function applyVanguardStopLossClosures(positions, klines) {
+  if (!Array.isArray(positions) || !Array.isArray(klines)) return positions;
+
+  for (const position of positions) {
+    const entryIndex = Number(position.entryIndex);
+    const stopLoss = Number(position.stopLoss);
+    if (!Number.isInteger(entryIndex) || !Number.isFinite(stopLoss)) continue;
+
+    for (let index = entryIndex + 1; index < klines.length; index += 1) {
+      const openPrice = Number(klines[index]?.[1]);
+      if (!Number.isFinite(openPrice)) continue;
+
+      const stopLossHit = position.side === 'short'
+        ? openPrice > stopLoss
+        : openPrice < stopLoss;
+      if (stopLossHit) {
+        position.closed = true;
+        position.closedIndex = index;
+        position.closedAt = openPrice;
+        position.closedReason = 'stop_loss';
+        break;
+      }
+    }
+  }
+
+  return positions;
+}
+
 export function calculateVanguardPositions(klines) {
   if (!Array.isArray(klines) || klines.length < 35) {
     return [];
@@ -138,29 +166,7 @@ export function calculateVanguardPositions(klines) {
     }
   }
 
-  for (const position of positions) {
-    for (let index = position.entryIndex + 1;
-      index < klines.length && index <= position.endIndex;
-      index += 1) {
-      const openPrice = Number(klines[index]?.[1]);
-      const stopLossHit = position.side === 'short'
-        ? openPrice > position.stopLoss
-        : openPrice < position.stopLoss;
-      if (Number.isFinite(openPrice) && position.stopLoss && stopLossHit) {
-        position.closed = true;
-        position.closedIndex = index;
-        position.closedAt = openPrice;
-        position.closedReason = 'stop_loss';
-        position.endIndex = index;
-        const reachedIndices = position.tpLevelIndices.filter(levelIndex => levelIndex <= index);
-        position.tpLevels = position.tpLevels.filter((_, levelIndex) =>
-          position.tpLevelIndices[levelIndex] <= index
-        );
-        position.tpLevelIndices = reachedIndices;
-        break;
-      }
-    }
-  }
+  applyVanguardStopLossClosures(positions, klines);
 
   return positions.map(position => ({
     timestamp: position.timestamp,
