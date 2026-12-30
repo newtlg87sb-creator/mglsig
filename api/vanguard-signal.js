@@ -75,11 +75,10 @@ export function calculateVanguardPositions(klines) {
   let activeLong = null;
   let activeShort = null;
 
-  for (let index = 1; index < macd.length; index += 1) {
+  for (let index = 1; index < macd.length - 1; index += 1) {
     const value = macd[index];
     const previous = macd[index - 1];
     const candleIndex = index + offset;
-    const isCurrentCandle = candleIndex === klines.length - 1;
     const openPrice = Number(klines[candleIndex]?.[1]);
     if (!Number.isFinite(openPrice)) continue;
 
@@ -140,7 +139,7 @@ export function calculateVanguardPositions(klines) {
         if (activePeak.maxPrice === openPrice) activePeak.peakIndex = candleIndex;
       }
       if (activeLong) {
-        if (!isCurrentCandle) activeLong.endIndex = candleIndex;
+        activeLong.endIndex = candleIndex;
         if (activePeak.maxPrice > activeLong.entry) {
           activeLong.tpLevels = [activePeak.maxPrice];
           activeLong.tpLevelIndices = [activePeak.peakIndex];
@@ -158,7 +157,7 @@ export function calculateVanguardPositions(klines) {
         if (activeTrough.minPrice === openPrice) activeTrough.troughIndex = candleIndex;
       }
       if (activeShort) {
-        if (!isCurrentCandle) activeShort.endIndex = candleIndex;
+        activeShort.endIndex = candleIndex;
         if (activeTrough.minPrice < activeShort.entry) {
           activeShort.tpLevels = [activeTrough.minPrice];
           activeShort.tpLevelIndices = [activeTrough.troughIndex];
@@ -177,7 +176,6 @@ export function calculateVanguardPositions(klines) {
     entry: position.entry,
     stopLoss: position.stopLoss,
     tpLevels: position.tpLevels,
-    tpLevelIndices: position.tpLevelIndices,
     endTime: Number(klines[position.endIndex]?.[0]),
     endIndex: position.endIndex,
     closed: position.closed,

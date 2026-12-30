@@ -155,26 +155,20 @@
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
           const levelY = priceToY(layout, Number(levelPrice));
-          const levelIndexValue = Array.isArray(position.tpLevelIndices)
-            ? Number(position.tpLevelIndices[levelIndex])
-            : Number.NaN;
-          const levelEndX = Number.isInteger(levelIndexValue) && levelIndexValue >= layout.start
-            ? indexToX(layout, Math.min(levelIndexValue, layout.start + layout.candles.length - 1))
-            : endX;
           context.strokeStyle = levelIndex === position.tpLevels.length - 1
             ? "rgba(56, 217, 150, 0.95)"
             : "rgba(56, 217, 150, 0.58)";
           context.lineWidth = levelIndex === position.tpLevels.length - 1 ? 0.9 : 0.7;
           context.beginPath();
           context.moveTo(markerX, levelY);
-          context.lineTo(levelEndX, levelY);
+          context.lineTo(endX, levelY);
           context.stroke();
           context.fillStyle = "#38d996";
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
           context.fillText(
             `TP${levelIndex + 1}`,
-            levelEndX - 3,
+            endX - 3,
             levelY - 4,
           );
         });
