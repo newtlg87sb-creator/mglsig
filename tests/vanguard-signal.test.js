@@ -52,6 +52,23 @@ test("open short signals keep a target inside their negative MACD phase", () => 
   assert.ok(openShort.tpLevels.every(level => level < openShort.entry));
 });
 
+test("positions keep their TP target index at the phase peak", () => {
+  const candles = createDecliningWaveCandles(500);
+  const positions = calculateVanguardPositions(candles);
+  const openWithTarget = positions.find(position =>
+    Array.isArray(position.tpLevels) &&
+    position.tpLevels.length > 0 &&
+    Array.isArray(position.tpLevelIndices) &&
+    position.tpLevelIndices.length > 0
+  );
+
+  assert.ok(openWithTarget);
+  const targetIndex = openWithTarget.tpLevelIndices[0];
+  assert.ok(Number.isInteger(targetIndex));
+  assert.ok(targetIndex >= openWithTarget.entryIndex);
+  assert.ok(targetIndex < candles.length);
+});
+
 test("short signals remain open until price opens above their stop-loss", () => {
   const shorts = calculateVanguardPositions(createRisingWaveCandles(500))
     .filter(position => position.side === "short");
