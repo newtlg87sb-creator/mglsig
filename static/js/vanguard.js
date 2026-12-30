@@ -29,6 +29,7 @@
   let lastSuccessfulCandleSignature = "";
   let refreshPending = false;
   let lastRequestAt = 0;
+  const goldQuantityOzAt001Lot = 1;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -169,8 +170,16 @@
           context.fillStyle = "#38d996";
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
+          const isGold = marketInput.value === "gold" ||
+            symbolInput.value.trim().toUpperCase() === "XAUUSD";
+          const profitUsd = isShort
+            ? (Number(position.entry) - Number(levelPrice)) * goldQuantityOzAt001Lot
+            : (Number(levelPrice) - Number(position.entry)) * goldQuantityOzAt001Lot;
+          const profitLabel = isGold && Number.isFinite(profitUsd)
+            ? ` ${profitUsd >= 0 ? "+" : "-"}$${Math.abs(profitUsd).toFixed(2)}`
+            : "";
           context.fillText(
-            `TP${levelIndex + 1}`,
+            `TP${levelIndex + 1}${profitLabel}`,
             endX - 3,
             levelY - 4,
           );
