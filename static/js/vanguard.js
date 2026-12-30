@@ -108,6 +108,8 @@
 
     for (const position of positions) {
       const isShort = position.side === "short";
+      const isGold = marketInput.value === "gold" ||
+        symbolInput.value.trim().toUpperCase() === "XAUUSD";
       const entryColor = isShort ? "#f59e0b" : "#38d996";
       const entryIndex = Number.isFinite(Number(position.entryTime))
         ? indexAtTime(position.entryTime)
@@ -154,7 +156,14 @@
       context.fillStyle = entryColor;
       context.textAlign = "left";
       context.font = "8px ui-monospace, Consolas, monospace";
-      if (entryVisible) context.fillText(isShort ? "SHORT ENTRY" : "LONG ENTRY", markerX + 5, entryY - 6);
+      const entryLabel = isShort ? "SHORT ENTRY" : "LONG ENTRY";
+      if (entryVisible) {
+        context.fillText(
+          isGold ? `${entryLabel} · 0.01 LOT` : entryLabel,
+          markerX + 5,
+          entryY - 6,
+        );
+      }
 
       if (!position.closed && Array.isArray(position.tpLevels)) {
         position.tpLevels.forEach((levelPrice, levelIndex) => {
@@ -170,8 +179,6 @@
           context.fillStyle = "#38d996";
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
-          const isGold = marketInput.value === "gold" ||
-            symbolInput.value.trim().toUpperCase() === "XAUUSD";
           const profitUsd = isShort
             ? (Number(position.entry) - Number(levelPrice)) * goldQuantityOzAt001Lot
             : (Number(levelPrice) - Number(position.entry)) * goldQuantityOzAt001Lot;
