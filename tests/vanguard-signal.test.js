@@ -22,6 +22,14 @@ function createRisingWaveCandles(count) {
   });
 }
 
+function createTrendingWaveCandles(count, slope) {
+  return Array.from({ length: count }, (_, index) => {
+    const open = 100 + slope * index + 2 * Math.sin(index * 2 * Math.PI / 50);
+    const close = 100 + slope * (index + 0.5) + 2 * Math.sin((index + 0.5) * 2 * Math.PI / 50);
+    return [index, open, Math.max(open, close), Math.min(open, close), close, 1];
+  });
+}
+
 test("Vanguard returns long and short signals with directionally correct levels", () => {
   const candles = createDecliningWaveCandles(500);
   const positions = calculateVanguardPositions(candles);
@@ -50,6 +58,33 @@ test("open short signals keep a target inside their negative MACD phase", () => 
   assert.ok(openShort);
   assert.ok(openShort.endIndex < candles.length - 1);
   assert.ok(openShort.tpLevels.every(level => level < openShort.entry));
+});
+
+test("open signals accumulate successive higher and lower phase peaks as TP levels", () => {
+  const risingPositions = calculateVanguardPositions(createTrendingWaveCandles(500, 0.05));
+  const long = risingPositions.find(position =>
+    !position.closed &&
+    position.side === "long" &&
+    position.tpLevels.length >= 3
+  );
+
+  assert.ok(long);
+  assert.ok(long.endIndex < 499);
+  assert.ok(long.tpLevels.every((level, index) =>
+    index === 0 || level > long.tpLevels[index - 1]
+  ));
+
+  const fallingPositions = calculateVanguardPositions(createTrendingWaveCandles(500, -0.05));
+  const short = fallingPositions.find(position =>
+    !position.closed &&
+    position.side === "short" &&
+    position.tpLevels.length >= 3
+  );
+
+  assert.ok(short);
+  assert.ok(short.tpLevels.every((level, index) =>
+    index === 0 || level < short.tpLevels[index - 1]
+  ));
 });
 
 test("short signals remain open until price opens above their stop-loss", () => {
@@ -95,6 +130,24 @@ test("last candle open crossing stop-loss closes the position without moving the
   assert.equal(positions[0].closedIndex, 2);
   assert.equal(positions[0].closedAt, 102);
   assert.equal(positions[0].endIndex, 1);
+});
+
+test("positions without a stop-loss remain open", () => {
+  const positions = [{
+    side: "short",
+    entryIndex: 0,
+    entry: 10,
+    endIndex: 0,
+    stopLoss: null,
+    tpLevels: [],
+    tpLevelIndices: [],
+    tpLevelPhaseIndices: [],
+    closed: false,
+  }];
+
+  applyVanguardStopLossClosures(positions, [[0, 10], [1, 11]]);
+
+  assert.equal(positions[0].closed, false);
 });
 
 test("stop-loss closure preserves the position drawing end index", () => {

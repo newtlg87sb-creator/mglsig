@@ -38,6 +38,7 @@ export function applyVanguardStopLossClosures(positions, klines) {
   if (!Array.isArray(positions) || !Array.isArray(klines)) return positions;
 
   for (const position of positions) {
+    if (position.stopLoss === null || position.stopLoss === undefined) continue;
     const entryIndex = Number(position.entryIndex);
     const stopLoss = Number(position.stopLoss);
     if (!Number.isInteger(entryIndex) || !Number.isFinite(stopLoss)) continue;
@@ -54,6 +55,14 @@ export function applyVanguardStopLossClosures(positions, klines) {
         position.closedIndex = index;
         position.closedAt = openPrice;
         position.closedReason = 'stop_loss';
+        const tpIndices = Array.isArray(position.tpLevelIndices) ? position.tpLevelIndices : [];
+        const tpLevels = Array.isArray(position.tpLevels) ? position.tpLevels : [];
+        const reachedIndices = tpIndices.filter(levelIndex => levelIndex <= index);
+        position.tpLevels = tpLevels.filter((_, levelIndex) => tpIndices[levelIndex] <= index);
+        position.tpLevelIndices = reachedIndices;
+        position.tpLevelPhaseIndices = (
+          Array.isArray(position.tpLevelPhaseIndices) ? position.tpLevelPhaseIndices : []
+        ).filter(phaseIndex => phaseIndex <= index);
         break;
       }
     }
@@ -74,6 +83,34 @@ export function calculateVanguardPositions(klines) {
   let activeTrough = null;
   let activeLong = null;
   let activeShort = null;
+
+  function updateTakeProfit(position, phase, side) {
+    if (!position || position.entryIndex > phase.startIndex) return;
+    const lastLevelIndex = position.tpLevels.length - 1;
+    const lastPhaseIndex = position.tpLevelPhaseIndices.length - 1;
+    const samePhase = position.tpLevelPhaseIndices[lastPhaseIndex] === phase.startIndex;
+    const previousTarget = lastLevelIndex >= 0
+      ? position.tpLevels[lastLevelIndex]
+      : position.entry;
+    const improvesTarget = side === 'long'
+      ? phase.maxPrice > previousTarget
+      : phase.minPrice < previousTarget;
+
+    if (samePhase) {
+      if (improvesTarget) {
+        position.tpLevels[lastLevelIndex] = side === 'long'
+          ? phase.maxPrice
+          : phase.minPrice;
+        position.tpLevelIndices[lastLevelIndex] = side === 'long'
+          ? phase.peakIndex
+          : phase.troughIndex;
+      }
+    } else if (improvesTarget) {
+      position.tpLevels.push(side === 'long' ? phase.maxPrice : phase.minPrice);
+      position.tpLevelIndices.push(side === 'long' ? phase.peakIndex : phase.troughIndex);
+      position.tpLevelPhaseIndices.push(phase.startIndex);
+    }
+  }
 
   for (let index = 1; index < macd.length - 1; index += 1) {
     const value = macd[index];
@@ -97,6 +134,7 @@ export function calculateVanguardPositions(klines) {
         stopLoss,
         tpLevels: [],
         tpLevelIndices: [],
+        tpLevelPhaseIndices: [],
         endIndex: candleIndex,
         closed: false
       };
@@ -119,6 +157,7 @@ export function calculateVanguardPositions(klines) {
         stopLoss,
         tpLevels: [],
         tpLevelIndices: [],
+        tpLevelPhaseIndices: [],
         endIndex: candleIndex,
         closed: false
       };
@@ -138,12 +177,9 @@ export function calculateVanguardPositions(klines) {
         activePeak.maxPrice = Math.max(activePeak.maxPrice, openPrice);
         if (activePeak.maxPrice === openPrice) activePeak.peakIndex = candleIndex;
       }
-      if (activeLong) {
-        activeLong.endIndex = candleIndex;
-        if (activePeak.maxPrice > activeLong.entry) {
-          activeLong.tpLevels = [activePeak.maxPrice];
-          activeLong.tpLevelIndices = [activePeak.peakIndex];
-        }
+      if (activeLong) activeLong.endIndex = candleIndex;
+      for (const position of positions) {
+        if (position.side === 'long') updateTakeProfit(position, activePeak, 'long');
       }
     } else if (value < 0) {
       if (!activeTrough) {
@@ -156,12 +192,9 @@ export function calculateVanguardPositions(klines) {
         activeTrough.minPrice = Math.min(activeTrough.minPrice, openPrice);
         if (activeTrough.minPrice === openPrice) activeTrough.troughIndex = candleIndex;
       }
-      if (activeShort) {
-        activeShort.endIndex = candleIndex;
-        if (activeTrough.minPrice < activeShort.entry) {
-          activeShort.tpLevels = [activeTrough.minPrice];
-          activeShort.tpLevelIndices = [activeTrough.troughIndex];
-        }
+      if (activeShort) activeShort.endIndex = candleIndex;
+      for (const position of positions) {
+        if (position.side === 'short') updateTakeProfit(position, activeTrough, 'short');
       }
     }
   }

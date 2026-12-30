@@ -106,9 +106,6 @@
     context.stroke();
 
     for (const position of positions) {
-      context.save();
-      context.globalAlpha = position.closed ? 0.3 : 1;
-
       const isShort = position.side === "short";
       const entryColor = isShort ? "#f59e0b" : "#38d996";
       const entryIndex = Number.isFinite(Number(position.entryTime))
@@ -121,6 +118,9 @@
         ? indexAtTime(position.endTime)
         : Number(position.endIndex);
       if (entryIndex >= visibleEnd || endIndex < layout.start) continue;
+
+      context.save();
+      context.globalAlpha = position.closed ? 0.3 : 1;
 
       const entryVisible = entryIndex >= layout.start;
       const markerX = indexToX(layout, Math.max(entryIndex, layout.start));
