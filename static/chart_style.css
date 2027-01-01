@@ -576,7 +576,7 @@ body {
     gap: 3px;
 }
 
-.market-mover {
+.chart-app .market-mover {
     display: flex;
     width: 100%;
     min-height: 27px;
@@ -591,7 +591,7 @@ body {
     font: 9px/1 ui-monospace, Consolas, monospace;
 }
 
-.market-mover:hover {
+.chart-app .market-mover:hover {
     border-color: #344151;
     background: #18212c;
 }
