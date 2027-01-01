@@ -1357,14 +1357,8 @@
         window.addEventListener("resize", draw);
     }
 
-    const initialGoldStatus = goldMarketStatus();
-    if (initialGoldStatus.state === "open") {
-        marketInput.value = "gold";
-        symbolInput.value = "XAUUSD";
-    } else {
-        marketInput.value = "futures";
-        symbolInput.value = "BTCUSDT";
-    }
+    marketInput.value = "spot";
+    symbolInput.value = "BTCUSDT";
 
     chartControls.ticker?.setSelectedMarket?.(marketInput.value);
     chartControls.ticker?.load?.(marketInput.value);
