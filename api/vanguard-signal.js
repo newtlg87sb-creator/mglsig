@@ -71,10 +71,11 @@ export function applyVanguardStopLossClosures(positions, klines) {
   return positions;
 }
 
-export function calculateVanguardPositions(klines) {
+export function calculateVanguardPositions(klines, options = {}) {
   if (!Array.isArray(klines) || klines.length < 35) {
     return [];
   }
+  const market = String(options.market || 'futures').toLowerCase();
 
   const { macd } = calculateMacdSeries(klines);
   const offset = klines.length - macd.length;
@@ -201,7 +202,7 @@ export function calculateVanguardPositions(klines) {
 
   applyVanguardStopLossClosures(positions, klines);
 
-  return positions.map(position => ({
+  return positions.filter(position => market !== 'spot' || position.side !== 'short').map(position => ({
     timestamp: position.timestamp,
     side: position.side,
     entryTime: Number(klines[position.entryIndex]?.[0]),
@@ -331,7 +332,7 @@ export default async function handler(req, res) {
       market,
       symbol: market === 'gold' ? 'XAUUSD' : symbol,
       interval,
-      positions: calculateVanguardPositions(klines)
+      positions: calculateVanguardPositions(klines, { market })
     });
   }
 
@@ -370,7 +371,7 @@ export default async function handler(req, res) {
         symbol: 'XAUUSD',
         interval: '1m',
         candles: klines,
-        positions: calculateVanguardPositions(klines)
+        positions: calculateVanguardPositions(klines, { market })
       });
     }
 
@@ -404,7 +405,7 @@ export default async function handler(req, res) {
       symbol,
       interval,
       candles: klines,
-      positions: calculateVanguardPositions(klines)
+      positions: calculateVanguardPositions(klines, { market })
     });
   } catch (error) {
     console.error('[VANGUARD SIGNAL] candle request failed:', error.message);

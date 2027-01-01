@@ -49,6 +49,14 @@ test("Vanguard returns long and short signals with directionally correct levels"
   ));
 });
 
+test("Spot market returns only long signals", () => {
+  const candles = createRisingWaveCandles(500);
+  const positions = calculateVanguardPositions(candles, { market: "spot" });
+
+  assert.ok(positions.length > 0);
+  assert.ok(positions.every(position => position.side === "long"));
+});
+
 test("open short signals keep a target inside their negative MACD phase", () => {
   const candles = createDecliningWaveCandles(500);
   const shorts = calculateVanguardPositions(candles)

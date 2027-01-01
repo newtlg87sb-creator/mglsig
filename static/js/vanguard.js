@@ -343,7 +343,10 @@
       const payload = await response.json();
       if (id !== requestId) return;
       if (!response.ok) throw new Error(payload.error || "Vanguard signal unavailable");
-      positions = Array.isArray(payload.positions) ? payload.positions : [];
+      positions = Array.isArray(payload.positions)
+        ? payload.positions.filter(position =>
+          marketInput.value !== "spot" || position?.side !== "short")
+        : [];
       lastSuccessfulCandleSignature = candleSignature;
       draw();
     } catch (error) {
