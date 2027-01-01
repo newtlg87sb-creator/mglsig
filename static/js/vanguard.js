@@ -7,6 +7,8 @@
   const marketInput = document.getElementById("market");
   const symbolInput = document.getElementById("symbol");
   const intervalInput = document.getElementById("interval");
+  const marginInput = document.getElementById("trade-margin");
+  const leverageInput = document.getElementById("trade-leverage");
   if (!marketInput || !symbolInput || !intervalInput) return;
 
   const overlay = document.createElement("canvas");
@@ -30,6 +32,38 @@
   let refreshPending = false;
   let lastRequestAt = 0;
   const goldQuantityOzAt001Lot = 1;
+
+  function setDefaultTradeSettings(market) {
+    if (market === "spot") {
+      if (marginInput) marginInput.value = "6";
+      if (leverageInput) leverageInput.value = "1";
+    } else if (market === "futures") {
+      if (marginInput) marginInput.value = "0.30";
+      if (leverageInput) leverageInput.value = "20";
+    }
+  }
+
+  function getTradeMetrics() {
+    const market = marketInput.value;
+    const margin = marginInput ? Number(marginInput.value) : 0;
+    const leverage = leverageInput ? Number(leverageInput.value) : 1;
+    if (market === "futures") {
+      return {
+        market,
+        positionSize: Number.isFinite(margin) && margin > 0
+          ? margin * (Number.isFinite(leverage) && leverage > 0 ? leverage : 1)
+          : 6,
+        margin: Number.isFinite(margin) && margin > 0 ? margin : 0.30,
+        leverage: Number.isFinite(leverage) && leverage > 0 ? leverage : 20,
+      };
+    }
+    return {
+      market,
+      positionSize: Number.isFinite(margin) && margin > 0 ? margin : 6,
+      margin: Number.isFinite(margin) && margin > 0 ? margin : 6,
+      leverage: 1,
+    };
+  }
 
   const style = document.createElement("style");
   style.textContent = `
@@ -110,6 +144,9 @@
       const isShort = position.side === "short";
       const isGold = marketInput.value === "gold" ||
         symbolInput.value.trim().toUpperCase() === "XAUUSD";
+      const isFutures = marketInput.value === "futures";
+      const isSpot = marketInput.value === "spot";
+      const tradeMetrics = getTradeMetrics();
       const entryColor = isShort ? "#f59e0b" : "#38d996";
       const entryIndex = Number.isFinite(Number(position.entryTime))
         ? indexAtTime(position.entryTime)
@@ -158,8 +195,15 @@
       context.font = "8px ui-monospace, Consolas, monospace";
       const entryLabel = isShort ? "SHORT ENTRY" : "LONG ENTRY";
       if (entryVisible) {
+        const tradeLabel = isFutures
+          ? `${entryLabel} · $${tradeMetrics.margin.toFixed(2)} · ${tradeMetrics.leverage}x`
+          : isSpot
+            ? `${entryLabel} · $${tradeMetrics.positionSize.toFixed(2)}`
+            : isGold
+              ? `${entryLabel} · 0.01 LOT`
+              : entryLabel;
         context.fillText(
-          isGold ? `${entryLabel} · 0.01 LOT` : entryLabel,
+          tradeLabel,
           markerX + 5,
           entryY - 6,
         );
@@ -179,10 +223,16 @@
           context.fillStyle = "#38d996";
           context.textAlign = "right";
           context.font = "9px ui-monospace, Consolas, monospace";
-          const profitUsd = isShort
-            ? (Number(position.entry) - Number(levelPrice)) * goldQuantityOzAt001Lot
-            : (Number(levelPrice) - Number(position.entry)) * goldQuantityOzAt001Lot;
-          const profitLabel = isGold && Number.isFinite(profitUsd)
+          const entryPrice = Number(position.entry);
+          const moveRatio = entryPrice > 0
+            ? (isShort
+              ? (entryPrice - Number(levelPrice)) / entryPrice
+              : (Number(levelPrice) - entryPrice) / entryPrice)
+            : 0;
+          const profitUsd = isGold
+            ? (isShort ? entryPrice - Number(levelPrice) : Number(levelPrice) - entryPrice) * goldQuantityOzAt001Lot
+            : tradeMetrics.positionSize * moveRatio;
+          const profitLabel = Number.isFinite(profitUsd)
             ? ` ${profitUsd >= 0 ? "+" : "-"}$${Math.abs(profitUsd).toFixed(2)}`
             : "";
           context.fillText(
@@ -329,11 +379,13 @@
     }
   });
   marketInput.addEventListener("change", () => {
+    setDefaultTradeSettings(marketInput.value);
     requestId += 1;
     lastCandleSignature = "";
     lastSuccessfulCandleSignature = "";
     lastRequestAt = 0;
   });
+  setDefaultTradeSettings(marketInput.value);
   symbolInput.addEventListener("change", () => {
     requestId += 1;
     lastCandleSignature = "";
