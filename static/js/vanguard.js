@@ -32,6 +32,7 @@
   let refreshPending = false;
   let lastRequestAt = 0;
   const goldQuantityOzAt001Lot = 1;
+  const goldUsdAt001Lot = 10;
 
   function setDefaultTradeSettings(market) {
     if (market === "spot") {
@@ -200,7 +201,7 @@
           : isSpot
             ? `${entryLabel} · $${tradeMetrics.positionSize.toFixed(2)}`
             : isGold
-              ? `${entryLabel} · 0.01 LOT`
+              ? `${entryLabel} · 0.01 LOT · $${goldUsdAt001Lot.toFixed(2)}`
               : entryLabel;
         context.fillText(
           tradeLabel,
@@ -230,10 +231,15 @@
               : (Number(levelPrice) - entryPrice) / entryPrice)
             : 0;
           const profitUsd = isGold
-            ? (isShort ? entryPrice - Number(levelPrice) : Number(levelPrice) - entryPrice) * goldQuantityOzAt001Lot
+            ? moveRatio * goldUsdAt001Lot
             : tradeMetrics.positionSize * moveRatio;
-          const profitLabel = Number.isFinite(profitUsd)
-            ? ` ${profitUsd >= 0 ? "+" : "-"}$${Math.abs(profitUsd).toFixed(2)}`
+          const profitPercent = isGold
+            ? (profitUsd / goldUsdAt001Lot) * 100
+            : isFutures
+              ? (profitUsd / tradeMetrics.margin) * 100
+              : (profitUsd / tradeMetrics.positionSize) * 100;
+          const profitLabel = Number.isFinite(profitUsd) && Number.isFinite(profitPercent)
+            ? ` ${profitPercent >= 0 ? "+" : "-"}${Math.abs(profitPercent).toFixed(2)}% · ${profitUsd >= 0 ? "+" : "-"}$${Math.abs(profitUsd).toFixed(2)}`
             : "";
           context.fillText(
             `TP${levelIndex + 1}${profitLabel}`,
