@@ -490,9 +490,8 @@
     const symbolInput = document.getElementById("symbol");
     if (!button || !panel || !status || !gainers || !losers) return;
 
-    let selectedMarket = "spot";
+    let selectedMarket = marketInput?.value === "futures" ? "futures" : "spot";
     let requestId = 0;
-    let refreshTimer = null;
 
     function setTab(market) {
         selectedMarket = market;
@@ -587,11 +586,6 @@
         if (willOpen) {
             setTab(selectedMarket);
             loadTopMovers();
-            window.clearInterval(refreshTimer);
-            refreshTimer = window.setInterval(loadTopMovers, 10000);
-        } else {
-            window.clearInterval(refreshTimer);
-            refreshTimer = null;
         }
     });
 
@@ -606,13 +600,9 @@
         if (!panel.hidden && !panel.contains(event.target) && !button.contains(event.target)) {
             panel.hidden = true;
             button.setAttribute("aria-expanded", "false");
-            window.clearInterval(refreshTimer);
-            refreshTimer = null;
         }
     });
 
-    setTab("spot");
-    loadTopMovers();
     window.ChartTopMovers = { load: loadTopMovers };
 })();
 

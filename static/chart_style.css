@@ -542,9 +542,8 @@ body {
 }
 
 .market-movers-tabs button[aria-selected="true"] {
-    border-color: #38bdf8;
-    background: #172431;
-    color: #38bdf8;
+    border-color: var(--site-accent, #c5a059);
+    color: var(--site-accent, #c5a059);
 }
 
 .market-movers-status {
@@ -593,7 +592,7 @@ body {
 }
 
 .market-mover:hover {
-    border-color: #38bdf8;
+    border-color: var(--site-accent, #c5a059);
     background: #1a222e;
 }
 
@@ -615,13 +614,6 @@ body {
     border-color: var(--site-accent, #c5a059);
     background: #18212c;
     color: var(--site-accent, #c5a059);
-    box-shadow: none;
-}
-
-.chart-app #toggle-market-movers[aria-expanded="true"] {
-    border-color: #38bdf8;
-    background: #18212c;
-    color: #38bdf8;
     box-shadow: none;
 }
 
