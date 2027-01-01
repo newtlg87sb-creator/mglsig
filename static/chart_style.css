@@ -497,6 +497,113 @@ body {
     box-shadow: none;
 }
 
+.market-movers {
+    position: absolute;
+    z-index: 20;
+    top: 28px;
+    right: 0;
+    width: min(390px, calc(100vw - 32px));
+    padding: 8px;
+    border: 1px solid #222b38;
+    border-radius: 8px;
+    background: #10151df7;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55);
+    pointer-events: auto;
+}
+
+.market-movers[hidden] {
+    display: none;
+}
+
+.market-movers-header,
+.market-movers-tabs {
+    display: flex;
+    align-items: center;
+}
+
+.market-movers-header {
+    justify-content: space-between;
+    color: #c4d0de;
+    font-size: 10px;
+}
+
+.market-movers-tabs {
+    gap: 3px;
+}
+
+.market-movers-tabs button {
+    min-height: 22px;
+    padding: 0 7px;
+    border: 1px solid #344151;
+    border-radius: 5px;
+    background: #18212c;
+    color: #8b98a8;
+    font-size: 9px;
+}
+
+.market-movers-tabs button[aria-selected="true"] {
+    border-color: var(--site-accent, #c5a059);
+    color: var(--site-accent, #c5a059);
+}
+
+.market-movers-status {
+    min-height: 14px;
+    margin-top: 5px;
+    color: #708095;
+    font-size: 9px;
+}
+
+.market-movers-status[data-error="true"] {
+    color: #ff7b82;
+}
+
+.market-movers-content {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.market-movers-column h3 {
+    margin: 3px 0 4px;
+    color: #9aa7b6;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.market-movers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.market-mover {
+    display: flex;
+    width: 100%;
+    min-height: 27px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 1px solid #1d2632;
+    border-radius: 5px;
+    background: #151b24;
+    color: #d8e0e9;
+    font: 9px/1 ui-monospace, Consolas, monospace;
+}
+
+.market-mover:hover {
+    border-color: var(--site-accent, #c5a059);
+    background: #1a222e;
+}
+
+.market-mover[data-direction="gain"] strong {
+    color: #38d996;
+}
+
+.market-mover[data-direction="loss"] strong {
+    color: #ff6874;
+}
+
 .chart-app #toggle-chart-settings {
     border-color: #344151;
     background: #18212c;

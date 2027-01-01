@@ -477,6 +477,136 @@
 })();
 
 
+/// Binance top movers
+(function () {
+    "use strict";
+
+    const button = document.getElementById("toggle-market-movers");
+    const panel = document.getElementById("market-movers");
+    const status = document.getElementById("market-movers-status");
+    const gainers = document.getElementById("market-gainers");
+    const losers = document.getElementById("market-losers");
+    const marketInput = document.getElementById("market");
+    const symbolInput = document.getElementById("symbol");
+    if (!button || !panel || !status || !gainers || !losers) return;
+
+    let selectedMarket = marketInput?.value === "futures" ? "futures" : "spot";
+    let requestId = 0;
+
+    function setTab(market) {
+        selectedMarket = market;
+        panel.querySelectorAll("[data-market]").forEach(tab => {
+            tab.setAttribute("aria-selected", String(tab.dataset.market === market));
+        });
+    }
+
+    function formatPercent(value) {
+        const number = Number(value);
+        return Number.isFinite(number)
+            ? `${number >= 0 ? "+" : ""}${number.toFixed(2)}%`
+            : "—";
+    }
+
+    function renderRows(target, rows, direction) {
+        target.replaceChildren();
+        for (const item of rows) {
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "market-mover";
+            row.dataset.direction = direction;
+            row.title = `${item.symbol} график нээх`;
+
+            const symbol = document.createElement("span");
+            symbol.textContent = item.symbol;
+            const change = document.createElement("strong");
+            change.textContent = formatPercent(item.priceChangePercent);
+
+            row.append(symbol, change);
+            row.addEventListener("click", () => {
+                if (marketInput) {
+                    marketInput.value = selectedMarket;
+                    window.dispatchEvent(new CustomEvent("chart:market-change", {
+                        detail: { market: selectedMarket }
+                    }));
+                }
+                if (symbolInput) {
+                    symbolInput.value = item.symbol;
+                    window.dispatchEvent(new CustomEvent("chart:ticker-change", {
+                        detail: { ticker: item.symbol }
+                    }));
+                }
+                panel.hidden = true;
+                button.setAttribute("aria-expanded", "false");
+            });
+            target.append(row);
+        }
+    }
+
+    async function loadTopMovers() {
+        const currentRequest = ++requestId;
+        status.dataset.error = "false";
+        status.textContent = "Ачаалж байна...";
+        gainers.replaceChildren();
+        losers.replaceChildren();
+
+        const url = selectedMarket === "futures"
+            ? "https://fapi.binance.com/fapi/v1/ticker/24hr"
+            : "https://api.binance.com/api/v3/ticker/24hr";
+
+        try {
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error("Ticker мэдээлэл буруу байна.");
+            if (currentRequest !== requestId) return;
+
+            const rows = data
+                .filter(item => typeof item.symbol === "string" &&
+                    item.symbol.endsWith("USDT") &&
+                    Number.isFinite(Number(item.priceChangePercent)))
+                .sort((a, b) =>
+                    Number(b.priceChangePercent) - Number(a.priceChangePercent));
+
+            renderRows(gainers, rows.slice(0, 5), "gain");
+            renderRows(losers, [...rows].sort((a, b) =>
+                Number(a.priceChangePercent) - Number(b.priceChangePercent)).slice(0, 5), "loss");
+            status.textContent = `${selectedMarket === "futures" ? "Futures" : "Spot"} · 24 цагийн үнэлгээ`;
+        } catch (error) {
+            if (currentRequest !== requestId) return;
+            status.dataset.error = "true";
+            status.textContent = "Binance мэдээлэл авах боломжгүй.";
+            console.error("[BINANCE TOP MOVERS]", error);
+        }
+    }
+
+    button.addEventListener("click", () => {
+        const willOpen = panel.hidden;
+        panel.hidden = !willOpen;
+        button.setAttribute("aria-expanded", String(willOpen));
+        if (willOpen) {
+            setTab(selectedMarket);
+            loadTopMovers();
+        }
+    });
+
+    panel.querySelectorAll("[data-market]").forEach(tab => {
+        tab.addEventListener("click", () => {
+            setTab(tab.dataset.market);
+            loadTopMovers();
+        });
+    });
+
+    document.addEventListener("click", event => {
+        if (!panel.hidden && !panel.contains(event.target) && !button.contains(event.target)) {
+            panel.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+        }
+    });
+
+    window.ChartTopMovers = { load: loadTopMovers };
+})();
+
+
 /// macd
 (function () {
     "use strict";

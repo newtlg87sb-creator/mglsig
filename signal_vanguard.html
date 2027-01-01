@@ -107,6 +107,28 @@
                         aria-controls="trade-settings" aria-expanded="false">Trade Set</button>
                     <button class="chart-panel-toggle" id="open-signal-rules" type="button"
                         aria-haspopup="dialog" aria-controls="signal-rules-dialog">Дүрэм, Заавар</button>
+                    <button class="chart-panel-toggle" id="toggle-market-movers" type="button"
+                        aria-controls="market-movers" aria-expanded="false">Top</button>
+                    <section id="market-movers" class="market-movers" aria-label="Binance-ийн шилдэг өсөлт, уналт" hidden>
+                        <div class="market-movers-header">
+                            <span>Binance 24h</span>
+                            <div class="market-movers-tabs" role="tablist" aria-label="Зах зээл">
+                                <button type="button" data-market="spot" role="tab" aria-selected="true">Spot</button>
+                                <button type="button" data-market="futures" role="tab" aria-selected="false">Futures</button>
+                            </div>
+                        </div>
+                        <div class="market-movers-status" id="market-movers-status" role="status" aria-live="polite">Ачаалж байна...</div>
+                        <div class="market-movers-content">
+                            <div class="market-movers-column">
+                                <h3>Top 5 өсөлт</h3>
+                                <div id="market-gainers" class="market-movers-list"></div>
+                            </div>
+                            <div class="market-movers-column">
+                                <h3>Top 5 уналт</h3>
+                                <div id="market-losers" class="market-movers-list"></div>
+                            </div>
+                        </div>
+                    </section>
                     <section id="trade-settings" class="trade-settings" aria-label="Арилжааны тохиргоо" hidden>
                         <div class="trade-actions" role="group" aria-label="Арилжааны чиглэл">
                             <button class="trade-action" type="button" data-action="buy" aria-pressed="false">BUY</button>
