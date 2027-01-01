@@ -542,8 +542,8 @@ body {
 }
 
 .market-movers-tabs button[aria-selected="true"] {
-    border-color: var(--site-accent, #c5a059);
-    color: var(--site-accent, #c5a059);
+    border-color: var(--site-accent, #101722);
+    color: var(--site-accent, #101722);
 }
 
 .market-movers-status {
