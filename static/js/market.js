@@ -492,6 +492,7 @@
 
     let selectedMarket = marketInput?.value === "futures" ? "futures" : "spot";
     let requestId = 0;
+    const topGainerCache = new Map();
 
     function setTab(market) {
         selectedMarket = market;
@@ -526,7 +527,7 @@
                 if (marketInput) {
                     marketInput.value = selectedMarket;
                     window.dispatchEvent(new CustomEvent("chart:market-change", {
-                        detail: { market: selectedMarket }
+                        detail: { market: selectedMarket, preserveTicker: true }
                     }));
                 }
                 if (symbolInput) {
@@ -567,6 +568,8 @@
                 .sort((a, b) =>
                     Number(b.priceChangePercent) - Number(a.priceChangePercent));
 
+            topGainerCache.set(selectedMarket, rows[0]?.symbol || null);
+
             renderRows(gainers, rows.slice(0, 5), "gain");
             renderRows(losers, [...rows].sort((a, b) =>
                 Number(a.priceChangePercent) - Number(b.priceChangePercent)).slice(0, 5), "loss");
@@ -603,7 +606,33 @@
         }
     });
 
-    window.ChartTopMovers = { load: loadTopMovers };
+    async function getTopGainer(market) {
+        if (topGainerCache.has(market)) return topGainerCache.get(market);
+
+        const url = market === "futures"
+            ? "https://fapi.binance.com/fapi/v1/ticker/24hr"
+            : "https://api.binance.com/api/v3/ticker/24hr";
+
+        try {
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const data = await response.json();
+            if (!Array.isArray(data)) throw new Error("Ticker мэдээлэл буруу байна.");
+            const topGainer = data
+                .filter(item => typeof item.symbol === "string" &&
+                    item.symbol.endsWith("USDT") &&
+                    Number.isFinite(Number(item.priceChangePercent)))
+                .sort((a, b) =>
+                    Number(b.priceChangePercent) - Number(a.priceChangePercent))[0]?.symbol || null;
+            topGainerCache.set(market, topGainer);
+            return topGainer;
+        } catch (error) {
+            console.error("[BINANCE TOP GAINER]", error);
+            return null;
+        }
+    }
+
+    window.ChartTopMovers = { load: loadTopMovers, getTopGainer };
 })();
 
 

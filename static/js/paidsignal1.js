@@ -1343,8 +1343,20 @@
         draw();
     });
 
-    window.addEventListener("chart:market-change", () => {
+    window.addEventListener("chart:market-change", event => {
         syncTimezoneForMarket(marketInput.value);
+        const market = marketInput.value;
+        if ((market === "spot" || market === "futures") &&
+            event.detail?.preserveTicker !== true) {
+            window.ChartTopMovers?.getTopGainer(market).then(symbol => {
+                if (!symbol || marketInput.value !== market) return;
+                symbolInput.value = symbol;
+                window.dispatchEvent(new CustomEvent("chart:ticker-change", {
+                    detail: { ticker: symbol }
+                }));
+            });
+            return;
+        }
         loadHistory();
     });
     window.addEventListener("chart:interval-change", () => loadHistory());
@@ -1361,15 +1373,27 @@
     if (initialGoldStatus.state === "open") {
         marketInput.value = "gold";
         symbolInput.value = "XAUUSD";
+        chartControls.ticker?.setSelectedMarket?.(marketInput.value);
+        chartControls.ticker?.load?.(marketInput.value);
+        syncTimezoneForMarket(marketInput.value, true);
+        loadHistory();
     } else {
         marketInput.value = "futures";
-        symbolInput.value = "BTCUSDT";
+        chartControls.ticker?.setSelectedMarket?.(marketInput.value);
+        chartControls.ticker?.load?.(marketInput.value);
+        syncTimezoneForMarket(marketInput.value, true);
+        window.ChartTopMovers?.getTopGainer("futures").then(symbol => {
+            if (symbol) {
+                symbolInput.value = symbol;
+                window.dispatchEvent(new CustomEvent("chart:ticker-change", {
+                    detail: { ticker: symbol }
+                }));
+            } else {
+                symbolInput.value = "BTCUSDT";
+                loadHistory();
+            }
+        });
     }
-
-    chartControls.ticker?.setSelectedMarket?.(marketInput.value);
-    chartControls.ticker?.load?.(marketInput.value);
-    syncTimezoneForMarket(marketInput.value, true);
-    loadHistory();
     updateCountdown();
     window.setInterval(updateCountdown, 1000);
 })();
