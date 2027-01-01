@@ -584,24 +584,24 @@ body {
     justify-content: space-between;
     gap: 6px;
     padding: 4px 6px;
-    border: 1px solid #1d2632;
+    border: 1px solid #e0bd72;
     border-radius: 5px;
-    background: #151b24;
-    color: #d8e0e9;
+    background: var(--site-accent, #c5a059);
+    color: #080b10;
     font: 9px/1 ui-monospace, Consolas, monospace;
 }
 
 .market-mover:hover {
-    border-color: var(--site-accent, #c5a059);
-    background: #1a222e;
+    border-color: #f0cf89;
+    background: #d3b46f;
 }
 
 .market-mover[data-direction="gain"] strong {
-    color: #38d996;
+    color: #080b10;
 }
 
 .market-mover[data-direction="loss"] strong {
-    color: #ff6874;
+    color: #080b10;
 }
 
 .chart-app #toggle-chart-settings {
